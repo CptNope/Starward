@@ -19,6 +19,7 @@ import { makeInteriorEnv } from './interior.js';
 import { planetTexture, nebulaTexture, starfield, glowSprite, litMat, texJobs } from './models.js';
 import { Q, PRESETS, detectTier, FrameGovernor, applyPreset } from './quality.js';
 import { Touch } from './touch.js';
+import { loadHeroes } from './heroes.js';
 import { RNG } from './rng.js';
 
 const SAVE_KEY = 'starward-save-v1';
@@ -37,6 +38,7 @@ class Game {
     let tier = this.settings.quality === 'auto' ? detectTier(this.renderer) : +this.settings.quality;
     if (this.settings.quality === 'auto' && this.settings.autoTier !== undefined) tier = Math.min(tier, this.settings.autoTier);
     this.tier = tier; applyPreset(tier);
+    loadHeroes(); // hero hull models load in the background; ships built before they arrive stay procedural
     this.composer = new EffectComposer(this.renderer);
     this.renderPass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera());
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.75, 0.5, 0.82);

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — Hero ship models
+
+### Added
+- Fighters and Gunships can now fly detailed, painted hulls made with a local ComfyUI image-to-3D pipeline (TRELLIS.2). The seed still picks the hull tone and the faction colour paints the accents and canopy, so no two ships look the same. Each model is about 200–260 KB.
+- Every ship falls back to its procedural hull on the Low preset or if a model can't load.
+
+### Developer notes
+- `scripts/game-ready-model.mjs` turns a raw TRELLIS GLB into a game model (simplify, orient, level, WebP, meshopt). See `docs/MODELS.md`.
+- `tests/hero-compare.js` renders procedural and hero hulls side by side.
+
 ## 0.7.1 — 2026-11-23 — Phone layout and fresh screenshots
 
 ### Fixed
