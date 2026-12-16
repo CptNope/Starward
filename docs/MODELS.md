@@ -14,7 +14,7 @@ load, a ship was built before the models arrived, or the Low quality preset is o
 |---|---|---|---|
 | Small ship (scout to gunship) | 3,000–4,000 | 1024 WebP | ~200–260 KB |
 | Large ship (corvette to frigate) | 5,000–8,000 | 1024 WebP | ~300–450 KB |
-| Dreadnought | up to 12,000 | 2048 WebP | ~500 KB (none shipped yet: the first try came out too soft) |
+| Dreadnought | 12,000 | 2048 WebP | ~620 KB |
 
 Metal/roughness is kept at 512; the normal map is dropped (the game's look is flat panels). The
 geometry uses meshopt compression, decoded by three.js's `MeshoptDecoder`.
@@ -50,6 +50,19 @@ geometry uses meshopt compression, decoded by three.js's `MeshoptDecoder`.
    npx esbuild tests/hero-compare.js --bundle --format=iife --outfile=dist/compare.js
    # serve dist/ and open compare.html?cls=fighter
    ```
+
+## Stations, creatures and characters
+
+The manifest has four sets: `hulls` (by hull class), `stations` (by station kind: wheel, spire,
+citadel, yard, hub, outpost, rock), `creatures` (by body plan: beast, raptor, crawler, spider,
+floater, flyer, golem) and `characters`.
+
+- Stations are scaled so their largest side matches the procedural station, keeping docking and
+  collision as they were. Beacons that would float outside the model are dropped.
+- Creatures and characters go through `heroRig`: the model is fitted over the procedural body,
+  each triangle goes to the nearest procedural body part, and each joint gets one mesh of what it
+  won. The existing walk, flap, lunge and aim animation then moves the model. Concepts must match
+  the body plan (a four-legged beast for `beast`, legs apart) so the parts line up.
 
 ## Code
 

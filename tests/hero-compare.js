@@ -1,11 +1,14 @@
 // Renders procedural (top) vs hero (bottom) hulls in three faction colours. See docs/MODELS.md.
-// npx esbuild tests/hero-compare.js --bundle --format=iife --outfile=dist/compare.js; serve dist/ and open compare.html?cls=fighter
+// npx esbuild tests/hero-compare.js --bundle --format=iife --outfile=dist/compare.js; serve dist/ and open compare.html?cls=fighter or ?station=wheel
 import * as THREE from 'three';
 import { buildShip } from '../src/ships.js';
+import { buildStation } from '../src/stations.js';
 import { loadHeroes } from '../src/heroes.js';
 import { HULL_CLASSES } from '../src/data.js';
-const cls = new URLSearchParams(location.search).get('cls') || 'fighter';
-const size = (HULL_CLASSES.find(h => h.id === cls) || { size: 1 }).size;
+const qs = new URLSearchParams(location.search);
+const station = qs.get('station'); // a station kind (wheel, spire, citadel, yard, hub, outpost, rock) instead of a hull class
+const cls = qs.get('cls') || 'fighter';
+const size = station ? 40 : (HULL_CLASSES.find(h => h.id === cls) || { size: 1 }).size;
 const W = 1500, H = 760;
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.toneMapping = THREE.ACESFilmicToneMapping; document.body.appendChild(r.domElement);
 const sc = new THREE.Scene(); sc.background = new THREE.Color(0x05070d);
@@ -15,7 +18,7 @@ const cam = new THREE.PerspectiveCamera(28, W / H, 0.1, 5000);
 const cols = [0x4dd6ff, 0xff5a3c, 0x8cff6a];
 const seeds = (new URLSearchParams(location.search).get('seeds') || '1234,1311,1388').split(',').map(Number);
 function row(y) {
-  return cols.map((c, i) => { const s = buildShip(seeds[i], size, c, cls); s.position.set((i - 1) * 4.2 * size, y * size, 0); s.rotation.set(0.35, 2.4, 0.1); sc.add(s); return s; });
+  return cols.map((c, i) => { const s = station ? buildStation(seeds[i], c, station) : buildShip(seeds[i], size, c, cls); s.position.set((i - 1) * 4.2 * size, y * size, 0); s.rotation.set(station ? 0.5 : 0.35, 2.4, station ? 0 : 0.1); sc.add(s); return s; });
 }
 row(1.9);
 loadHeroes('models/').then(() => {

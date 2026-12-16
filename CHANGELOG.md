@@ -3,12 +3,14 @@
 ## Unreleased — Hero ship models
 
 ### Added
-- Scouts, Fighters (two designs), Interceptors, Gunships, Corvettes, Freighters and Frigates now fly detailed, painted hulls made with a local ComfyUI image-to-3D pipeline (TRELLIS.2). The seed still picks the design, the hull tone and the faction colour that paints the accents and canopy, so no two ships look the same. All eight models together are about 1.9 MB. Dreadnoughts keep their procedural hull for now.
+- Scouts, Fighters (two designs), Interceptors, Gunships, Corvettes, Freighters and Frigates now fly detailed, painted hulls made with a local ComfyUI image-to-3D pipeline (TRELLIS.2). The seed still picks the design, the hull tone and the faction colour that paints the accents and canopy, so no two ships look the same. Dreadnoughts got a new sharp-wedge capital-ship hull. All nine models together are about 2.5 MB.
 - Every ship falls back to its procedural hull on the Low preset or if a model can't load.
 
 ### Developer notes
 - `scripts/game-ready-model.mjs` turns a raw TRELLIS GLB into a game model (simplify, orient, level, WebP, meshopt). See `docs/MODELS.md`.
-- `tests/hero-compare.js` renders procedural and hero hulls side by side.
+- `tests/hero-compare.js` renders procedural and hero hulls side by side (`?cls=` for ships, `?station=` for stations).
+- Stations, creatures and characters can take hero models too (manifest sets `stations`, `creatures`, `characters`). Creatures and characters use `heroRig`, which splits the model over the procedural joints so the existing animation drives it.
+- Hero materials are shared by nearby hull tones, so a long session doesn't keep making new ones.
 
 ## 0.7.1 — 2026-11-23 — Phone layout and fresh screenshots
 

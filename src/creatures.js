@@ -8,6 +8,7 @@ import { RNG } from './rng.js';
 import { mat, bake } from './models.js';
 import { PROFILES, loft, wing, mirrorX } from './geo.js';
 import { Q } from './quality.js';
+import { heroRig } from './heroes.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const _up = V(0, 1, 0);
@@ -217,6 +218,9 @@ export function buildCreature(seed, level = 1, kind = null) {
   for (const [grp, skip] of segs) bake(grp, skip);
   bake(B, skipB);
   ud.body = B;
+  // a ComfyUI-made hero model for this body plan, when one is loaded, takes over the rig
+  const hero = heroRig('creatures', plan, seed >>> 0, g, col(0, -0.2, 0.25), accent);
+  if (hero) ud.hero = hero;
   g.userData = ud;
   return g;
 }
