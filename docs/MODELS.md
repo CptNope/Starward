@@ -14,7 +14,7 @@ load, a ship was built before the models arrived, or the Low quality preset is o
 |---|---|---|---|
 | Small ship (scout to gunship) | 3,000–4,000 | 1024 WebP | ~200–260 KB |
 | Large ship (corvette to frigate) | 5,000–8,000 | 1024 WebP | ~300–450 KB |
-| Dreadnought | up to 12,000 | 2048 WebP | ~1 MB |
+| Dreadnought | up to 12,000 | 2048 WebP | ~500 KB (none shipped yet: the first try came out too soft) |
 
 Metal/roughness is kept at 512; the normal map is dropped (the game's look is flat panels). The
 geometry uses meshopt compression, decoded by three.js's `MeshoptDecoder`.

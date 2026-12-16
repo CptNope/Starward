@@ -1,1 +1,26 @@
-{"hulls":{"fighter":["fighter-a.glb"],"gunship":["gunship-a.glb"]}}
+{
+  "hulls": {
+    "scout": [
+      "scout-a.glb"
+    ],
+    "fighter": [
+      "fighter-a.glb",
+      "fighter-b.glb"
+    ],
+    "interceptor": [
+      "interceptor-a.glb"
+    ],
+    "gunship": [
+      "gunship-a.glb"
+    ],
+    "corvette": [
+      "corvette-a.glb"
+    ],
+    "freighter": [
+      "freighter-a.glb"
+    ],
+    "frigate": [
+      "frigate-a.glb"
+    ]
+  }
+}

@@ -1,5 +1,5 @@
 // game-ready-model.mjs: turn a raw TRELLIS.2 GLB into a small Starward hero model.
-//   node scripts/game-ready-model.mjs in.glb models/out.glb [--tris 3600] [--tex 1024] [--mr 512] [--forward +z] [--level 0.8] [--normal]
+//   node scripts/game-ready-model.mjs in.glb models/out.glb [--tris 3600] [--tex 1024] [--mr 512] [--forward +z|-z|+x|-x|degrees] [--level 0.8] [--normal]
 // Welds and simplifies to about --tris triangles, centres the model, scales its longest side
 // to 1 unit and turns it so the nose points -Z (Starward's forward). The colour texture is
 // resized to --tex and stored as WebP. Metal/roughness goes to --mr (0 drops it). The normal
@@ -27,7 +27,10 @@ const before = triCount();
 await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: Math.min(1, targetTris / before), error: 0.01 }));
 
 // orient (nose to -Z), centre, unit length
-const turn = { '+z': Math.PI, '-z': 0, '+x': Math.PI / 2, '-x': -Math.PI / 2 }[forward] ?? 0;
+// --forward is where the nose points in the raw file: +z, -z, +x, -x, or an angle in degrees
+// measured from +z towards +x (TRELLIS sometimes leaves a ship at a slant)
+const noseDeg = { '+z': 0, '-z': 180, '+x': 90, '-x': -90 }[forward] ?? +forward;
+const turn = Math.PI - noseDeg * Math.PI / 180;
 for (const mesh of root.listMeshes()) {
   const m = mat4.fromQuat(mat4.create(), quat.setAxisAngle(quat.create(), [0, 1, 0], turn));
   transformMesh(mesh, m);

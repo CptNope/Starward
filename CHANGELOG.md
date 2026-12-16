@@ -3,7 +3,7 @@
 ## Unreleased — Hero ship models
 
 ### Added
-- Fighters and Gunships can now fly detailed, painted hulls made with a local ComfyUI image-to-3D pipeline (TRELLIS.2). The seed still picks the hull tone and the faction colour paints the accents and canopy, so no two ships look the same. Each model is about 200–260 KB.
+- Scouts, Fighters (two designs), Interceptors, Gunships, Corvettes, Freighters and Frigates now fly detailed, painted hulls made with a local ComfyUI image-to-3D pipeline (TRELLIS.2). The seed still picks the design, the hull tone and the faction colour that paints the accents and canopy, so no two ships look the same. All eight models together are about 1.9 MB. Dreadnoughts keep their procedural hull for now.
 - Every ship falls back to its procedural hull on the Low preset or if a model can't load.
 
 ### Developer notes
