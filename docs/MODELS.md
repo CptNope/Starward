@@ -41,6 +41,8 @@ geometry uses meshopt compression, decoded by three.js's `MeshoptDecoder`.
 
 ## The pipeline
 
+![Concept art from MOSS-Image, the TRELLIS.2 model made from it, and the result in the game](images/pipeline.jpg)
+
 ```
 prompt ──MOSS-Image──▶ concept ──TRELLIS.2──▶ raw GLB (60k faces, 4K) ──game-ready-model.mjs──▶ models/*.glb
 ```

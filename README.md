@@ -46,6 +46,10 @@ Every ship, station, creature and character is built in code, then dressed in a 
 
 ![Procedural models and the detailed models that dress them](docs/images/hero-models.jpg)
 
+From concept art to the game:
+
+![Concept art from MOSS-Image, the TRELLIS.2 model made from it, and the result in the game](docs/images/pipeline.jpg)
+
 How they were made, with the ComfyUI workflows and every dependency linked: **[docs/MODELS.md](docs/MODELS.md)** and **[tools/model-pipeline](tools/model-pipeline/README.md)** (also usable as a Claude skill). Every new model in one view (the plain procedural models are still in the game on the Low preset):
 
 ![All the new ship, station, creature and character models](docs/images/models.jpg)
