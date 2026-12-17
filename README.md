@@ -35,7 +35,7 @@ Made by **[Jeremy Anderson Tech](https://jeremyanderson.tech/)**
 
 | | |
 |---|---|
-| ![Your captain, soldiers and ruin guardians at the landing pad](docs/images/planet.jpg) | ![Boarding a ship](docs/images/boarding.jpg) |
+| ![Your captain, crew and a raptor pack at the landing pad](docs/images/planet.jpg) | ![Boarding a ship](docs/images/boarding.jpg) |
 | ![The landing survey map](docs/images/v070-landing-map.jpg) | ![Your ship touching down on a planet](docs/images/v070-touchdown.jpg) |
 | ![A hostile Dreadnought with fighter escorts](docs/images/capital.jpg) | ![Talking to people at a station bar](docs/images/bar.jpg) |
 | ![Docking at a shipyard](docs/images/dock.jpg) | ![Station mission board](docs/images/station.jpg) |
@@ -46,9 +46,9 @@ Every ship, station, creature and character is built in code, then dressed in a 
 
 ![Procedural models and the detailed models that dress them](docs/images/hero-models.jpg)
 
-How they were made, with the ComfyUI workflows and every dependency linked: **[docs/MODELS.md](docs/MODELS.md)** and **[tools/model-pipeline](tools/model-pipeline/README.md)** (also usable as a Claude skill). The plain procedural models are still in the game on the Low preset:
+How they were made, with the ComfyUI workflows and every dependency linked: **[docs/MODELS.md](docs/MODELS.md)** and **[tools/model-pipeline](tools/model-pipeline/README.md)** (also usable as a Claude skill). Every new model in one view (the plain procedural models are still in the game on the Low preset):
 
-![Ships, stations, creatures and characters](docs/images/models.jpg)
+![All the new ship, station, creature and character models](docs/images/models.jpg)
 
 ## Quick start
 

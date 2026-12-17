@@ -1,11 +1,17 @@
 # Changelog
 
+## 0.8.1 — 2026-12-16 — Real faces
+
+### Fixed
+- Engineers, scientists, medics, smugglers, merchants and captains no longer wear the old blocky species head (cones and boxes) on top of their new model: every character now has the model's own head and face.
+- README and page images: the model gallery and the landing-pad shot show the new creatures and characters.
+
 ## 0.8.0 — 2026-12-16 — Detailed models
 
 ### Added
 - Scouts, Fighters (two designs), Interceptors, Gunships, Corvettes, Freighters and Frigates now fly detailed, painted hulls made with a local ComfyUI image-to-3D pipeline (TRELLIS.2). The seed still picks the design, the hull tone and the faction colour that paints the accents and canopy, so no two ships look the same. Dreadnoughts got two new capital-ship hulls. All ten ship models together are about 3.2 MB.
 - Creatures: beasts, raptors, scorpion crawlers, spiders, jellyfish floaters, winged flyers and ruin golems have detailed painted models that walk, charge and breathe with the same animation as before, bending smoothly at the joints. Each seed still tints their glowing markings.
-- Characters: soldiers, gunners, pilots, engineers, scientists, medics, smugglers, merchants and captains (you included) wear detailed models in faction colours. Helmeted roles wear the model's helmet; everyone else keeps their species' own head.
+- Characters: soldiers, gunners, pilots, engineers, scientists, medics, smugglers, merchants and captains (you included) wear detailed models in faction colours. Helmeted roles wear the model's helmet; everyone else keeps their species' own head (replaced by the model's own head in 0.8.1).
 - Stations: all seven kinds (wheel, spire, citadel, shipyard, trade exchange, outpost and pirate asteroid base) have new detailed models (about 0.5–0.9 MB each), sized to match the old ones so docking works the same. Their lit windows and faction-coloured bays glow.
 - All the models together are about 11 MB and load in the background after the title screen. The Low preset keeps the procedural models and skips the download, and anything that can't load falls back to procedural.
 
