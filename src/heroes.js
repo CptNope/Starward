@@ -98,9 +98,11 @@ const _m4 = new THREE.Matrix4(), _v = new THREE.Vector3(), _c = new THREE.Vector
 function triData(h) {
   if (h.tris) return h.tris;
   const g = h.geometry.index ? h.geometry.toNonIndexed() : h.geometry;
-  const pos = g.attributes.position.array, n = pos.length / 9, cen = new Float32Array(n * 3);
+  // meshopt models store quantized (normalized integer) attributes: read them through the accessors
+  const floats = (a, k) => { if (!a) return null; const out = new Float32Array(a.count * k); for (let i = 0; i < a.count; i++) for (let c = 0; c < k; c++) out[i * k + c] = a.getComponent(i, c); return out; };
+  const pos = floats(g.attributes.position, 3), n = pos.length / 9, cen = new Float32Array(n * 3);
   for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) cen[t * 3 + k] = (pos[t * 9 + k] + pos[t * 9 + 3 + k] + pos[t * 9 + 6 + k]) / 3;
-  h.tris = { pos: Float32Array.from(pos), nrm: g.attributes.normal ? Float32Array.from(g.attributes.normal.array) : null, uv: g.attributes.uv ? Float32Array.from(g.attributes.uv.array) : null, cen, n };
+  h.tris = { pos, nrm: floats(g.attributes.normal, 3), uv: floats(g.attributes.uv, 2), cen, n };
   if (g !== h.geometry) g.dispose();
   return h.tris;
 }
