@@ -4,7 +4,7 @@
 
 ### Added
 - Scouts, Fighters (two designs), Interceptors, Gunships, Corvettes, Freighters and Frigates now fly detailed, painted hulls made with a local ComfyUI image-to-3D pipeline (TRELLIS.2). The seed still picks the design, the hull tone and the faction colour that paints the accents and canopy, so no two ships look the same. Dreadnoughts got two new capital-ship hulls. All ten ship models together are about 3.2 MB.
-- Creatures: beasts, raptors, scorpion crawlers, spiders, jellyfish floaters and ruin golems have detailed painted models that walk, charge and breathe with the same animation as before, bending smoothly at the joints. Each seed still tints their glowing markings. Flyers keep their procedural body for now.
+- Creatures: beasts, raptors, scorpion crawlers, spiders, jellyfish floaters, winged flyers and ruin golems have detailed painted models that walk, charge and breathe with the same animation as before, bending smoothly at the joints. Each seed still tints their glowing markings.
 - Characters: soldiers, gunners, pilots, engineers, scientists, medics, smugglers, merchants and captains (you included) wear detailed models in faction colours. Helmeted roles wear the model's helmet; everyone else keeps their species' own head.
 - Stations: all seven kinds (wheel, spire, citadel, shipyard, trade exchange, outpost and pirate asteroid base) have new detailed models (about 0.5–0.9 MB each), sized to match the old ones so docking works the same. Their lit windows and faction-coloured bays glow.
 - Every ship falls back to its procedural hull on the Low preset or if a model can't load.

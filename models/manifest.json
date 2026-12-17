@@ -68,6 +68,9 @@
     ],
     "golem": [
       "creature-golem.glb"
+    ],
+    "flyer": [
+      "creature-flyer.glb"
     ]
   },
   "characters": {
