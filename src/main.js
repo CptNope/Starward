@@ -19,6 +19,7 @@ import { makeInteriorEnv } from './interior.js';
 import { planetTexture, nebulaTexture, starfield, glowSprite, litMat, texJobs } from './models.js';
 import { Q, PRESETS, detectTier, FrameGovernor, applyPreset } from './quality.js';
 import { Touch } from './touch.js';
+import { loadHeroes } from './heroes.js';
 import { RNG } from './rng.js';
 
 const SAVE_KEY = 'starward-save-v1';
@@ -37,6 +38,7 @@ class Game {
     let tier = this.settings.quality === 'auto' ? detectTier(this.renderer) : +this.settings.quality;
     if (this.settings.quality === 'auto' && this.settings.autoTier !== undefined) tier = Math.min(tier, this.settings.autoTier);
     this.tier = tier; applyPreset(tier);
+    if (!Q.lambert) loadHeroes(); // hero models load in the background (not on Low, which never shows them); things built before they arrive stay procedural
     this.composer = new EffectComposer(this.renderer);
     this.renderPass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera());
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.75, 0.5, 0.82);
@@ -79,6 +81,7 @@ class Game {
   setTier(t, auto) {
     if (t === this.tier) return;
     this.tier = t; applyPreset(t);
+    if (!Q.lambert) loadHeroes(); // raised from Low: fetch the hero models now (no-op if already loaded)
     if (auto) { this.settings.autoTier = t; this.ui.toast(`Graphics set to ${PRESETS[t].name} to keep things smooth`, '#9fd8ff'); }
     this.persistSettings();
     this.applyResolution();

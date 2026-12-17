@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { RNG } from './rng.js';
 import { mat, bake, glowSprite } from './models.js';
 import { PROFILES, loft, prim } from './geo.js';
+import { heroStation } from './heroes.js';
 
 const KIND_BY_WORD = { Station: 'wheel', Spire: 'spire', Citadel: 'citadel', Dock: 'yard', Exchange: 'hub', Outpost: 'outpost', Haven: 'rock' };
 export function stationKind(name = '') { return KIND_BY_WORD[name.trim().split(' ').pop()] || 'wheel'; }
@@ -176,7 +177,18 @@ export function buildStation(seed, color, kind = 'wheel') {
     mast(0, R * 0.95 + 10, 0, R * 0.22);
     g.userData.radius = R + 20;
   }
+  const bb = new THREE.Box3().setFromObject(g);
   bake(g);
+  // a ComfyUI-made hero model, when one is loaded for this kind, replaces the baked meshes;
+  // beacons that would float in empty space around it are dropped
+  const hero = heroStation(kind, seed >>> 0, bb, color);
+  if (hero) {
+    for (const o of [...g.children]) { g.remove(o); o.geometry.dispose(); }
+    g.add(hero); g.userData.hero = hero.userData.heroFile;
+    hero.updateMatrixWorld(true);
+    const hb = new THREE.Box3().setFromObject(hero).expandByScalar(8);
+    for (let i = beacons.length - 1; i >= 0; i--) if (!hb.containsPoint(beacons[i].position)) beacons.splice(i, 1);
+  }
   for (const b of beacons) g.add(b);
   g.userData.kind = kind;
   return g;

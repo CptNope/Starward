@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { RNG } from './rng.js';
 import { mat, bake, glowPoints } from './models.js';
 import { PROFILES, loft, wing, mirrorX, prim } from './geo.js';
+import { heroHull } from './heroes.js';
 
 const CONTAINER_COLS = [0x8a4b3a, 0x3f6f78, 0x7d7f86, 0xa08a3c, 0x4d6a4a, 0x6a5078];
 
@@ -199,6 +200,15 @@ export function buildShip(seed, size = 1, color = 0x88aaff, cls = 'fighter') {
   // measure before baking: the hull's own size sets collision radius and camera fit
   const bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3());
   bake(g); g.remove(k);
+  // a ComfyUI-made hero hull, when one is loaded for this class, replaces the baked meshes;
+  // engines are pushed back to its stern so the flares sit on its nozzles
+  const hero = heroHull(cls, seed >>> 0, bb, hcol(), color);
+  if (hero) {
+    for (const o of [...g.children]) { g.remove(o); o.geometry.dispose(); }
+    g.add(hero); g.userData.hero = hero.userData.heroFile;
+    const stern = bb.max.z / size - 0.02;
+    for (const f of flares) f.p.z = Math.max(f.p.z, stern);
+  }
   const fl = glowPoints(flares.map(f => f.p.clone().multiplyScalar(size)), color, 1.05 * size * (flares.reduce((s, f) => s + f.s, 0) / flares.length / 0.4), 0.75); g.add(fl);
   g.userData.engines = [fl];
   g.userData.radius = Math.max(sz.z * 0.42, sz.x * 0.48);
