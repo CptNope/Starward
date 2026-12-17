@@ -23,7 +23,8 @@
       "frigate-a.glb"
     ],
     "dreadnought": [
-      "dreadnought-a.glb"
+      "dreadnought-a.glb",
+      "dreadnought-b.glb"
     ]
   },
   "stations": {
@@ -44,6 +45,9 @@
     ],
     "outpost": [
       "station-outpost.glb"
+    ],
+    "rock": [
+      "station-rock.glb"
     ]
   }
 }
