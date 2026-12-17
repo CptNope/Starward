@@ -41,6 +41,9 @@
     ],
     "hub": [
       "station-hub.glb"
+    ],
+    "outpost": [
+      "station-outpost.glb"
     ]
   }
 }
