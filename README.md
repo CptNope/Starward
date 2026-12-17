@@ -97,6 +97,10 @@ See **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)** for the architecture and how 
 
 Every push to `main` builds the game and publishes it to GitHub Pages using [`.github/workflows/pages.yml`](.github/workflows/pages.yml). In the repo settings, set **Pages → Source** to **GitHub Actions**.
 
+## Support Starward
+
+Starward is free, with no ads and no purchases, and it will stay that way. If you enjoy it, you can support it with a donation of any size on **[itch.io](https://cptnope.itch.io/starward/purchase)** (the **Sponsor** button at the top of this repo goes there too). Starring the repo, sharing the game and reporting bugs help just as much.
+
 ## About
 
 Starward is built by **Jeremy Anderson** of **[Jeremy Anderson Tech](https://jeremyanderson.tech/)**, a software architect and WordPress engineer in Shrewsbury, Massachusetts, who builds websites, plugins, web apps and browser games.
