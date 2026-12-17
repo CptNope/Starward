@@ -286,10 +286,10 @@ export function buildCharacter(sp, seed, outfit = 0x445566, opts = {}) {
   segs.push([spine, new Set([AL.sh, AR.sh])], [hips, new Set([spine, LL.hip, LR.hip, ...(ud.tail ? [ud.tail] : [])])]);
 
   // a ComfyUI-made hero model for this role, when one is loaded, takes over the rig before baking.
-  // The gun stays procedural; bare-headed roles keep the species head, which swallows the model's own.
-  const heroKey = { gunner: 'soldier', merchant: 'smuggler', medic: 'scientist' }[role] || role, helmeted = kit.helm === 'full' || kit.helm === 'pilot';
+  // The gun stays procedural; the model's own head replaces the blocky species head for every role.
+  const heroKey = { gunner: 'soldier', merchant: 'smuggler', medic: 'scientist' }[role] || role;
   const under = (o, p) => { for (let q = o; q; q = q.parent) if (q === p) return true; return false; };
-  const heroFile = heroRig('characters', heroKey, seed >>> 0, g, outfit, accent, o => under(o, gun), helmeted ? null : o => under(o, head));
+  const heroFile = heroRig('characters', heroKey, seed >>> 0, g, outfit, accent, o => under(o, gun));
   if (heroFile) ud.hero = heroFile;
   for (const [grp, skip] of segs) bake(grp, skip);
   ud.pose = { aim: 0, kick: 0, breath: r.next() * 6 };

@@ -18,7 +18,7 @@ const sections = [
   { title: 'Ships: all 8 hull classes', items: HULL_CLASSES.map((h, i) => ({ label: h.name, make: () => buildShip(1234 + i * 7, h.size, COLORS[i % 8], h.id), view: [0.35, 2.4] })) },
   { title: 'Stations: 7 kinds', items: ['wheel', 'spire', 'citadel', 'yard', 'hub', 'outpost', 'rock'].map((k, i) => ({ label: k, make: () => buildStation(77 + i, COLORS[i], k), view: [0.45, 2.4] })) },
   { title: 'Creatures: 6 body plans and ruin guardians', items: ['beast', 'raptor', 'crawler', 'spider', 'floater', 'flyer', 'golem'].map((p) => { const seed = findPlan(p); return { label: p === 'golem' ? 'ruin guardian' : p, make: () => buildCreature(seed, 5, p === 'golem' ? 'guardian' : null), view: [0.2, 2.5] }; }) },
-  { title: 'Characters: gear by job, species head when bare-headed', items: ['soldier', 'pilot', 'engineer', 'scientist', 'smuggler', 'captain'].map((r, i) => ({ label: r, make: () => buildCharacter(U.species[i % U.species.length], 500 + i, new THREE.Color(COLORS[i]).multiplyScalar(0.6).getHex(), { role: r }), view: [0.1, 2.75] })) },
+  { title: 'Characters: gear by job', items: ['soldier', 'pilot', 'engineer', 'scientist', 'smuggler', 'captain'].map((r, i) => ({ label: r, make: () => buildCharacter(U.species[i % U.species.length], 500 + i, new THREE.Color(COLORS[i]).multiplyScalar(0.6).getHex(), { role: r }), view: [0.1, 2.75] })) },
 ];
 let rows = 0; for (const s of sections) rows += Math.ceil(s.items.length / (COLS / 2));
 const W = CW * COLS, Hpx = rows * CH + sections.length * HEAD;

@@ -133,8 +133,9 @@ the procedural joints at runtime.
   `tools/model-pipeline/three/rigToJoints.js`): the model is fitted over the procedural body and
   skinned to it. Each joint gets a bone; each vertex is weighted to the nearest body part's joint,
   blended with the next joint near the seams. The existing walk, flap, lunge and aim animation
-  bends the model. Characters keep the procedural gun, and bare-headed roles keep their species'
-  own head, which swallows the model's. Concepts must match the body plan (four legs apart for
+  bends the model. Characters keep the procedural gun and use the model's own head (an
+  `absorb` test can instead keep a procedural part, such as a species head, and drop the
+  model's triangles nearest it). Concepts must match the body plan (four legs apart for
   `beast`, an A-pose for characters) so the parts line up.
 
 ## Code
