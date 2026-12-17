@@ -11,6 +11,8 @@
 
 ### Developer notes
 - `scripts/game-ready-model.mjs` turns a raw TRELLIS GLB into a game model (simplify, orient, level, WebP, meshopt). See `docs/MODELS.md`.
+- `tools/model-pipeline/`: the ComfyUI workflows (MOSS-Image concept, TRELLIS.2 image-to-3D), a standard-library ComfyUI client with a folder queue, Blender scripts to rig, animate and edit models, and links to every dependency. The folder is also a Claude skill. See `docs/MODELS.md`.
+- New screenshots (space, capital ship, landing pad, docking) and `docs/images/hero-models.jpg`, made with `tests/gallery.js`.
 - `tests/hero-compare.js` renders procedural and hero hulls side by side (`?cls=` for ships, `?station=` for stations).
 - Stations, creatures and characters can take hero models too (manifest sets `stations`, `creatures`, `characters`). Creatures and characters use `heroRig`, which skins the model to the procedural joints (one bone per joint, weights blended near the seams) so the existing animation drives it without tearing.
 - Hero materials are shared by nearby hull tones, so a long session doesn't keep making new ones.

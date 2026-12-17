@@ -1,0 +1,64 @@
+[
+ {
+  "dir": "diffusion_models",
+  "file": "moss_image_sft_int8_convrot.safetensors",
+  "url": "https://huggingface.co/Comfy-Org/MOSS-Image/resolve/main/diffusion_models/moss_image_sft_int8_convrot.safetensors",
+  "gb": 5.41,
+  "for": "concept",
+  "license": "Apache-2.0"
+ },
+ {
+  "dir": "text_encoders",
+  "file": "qwen3.5_9b_w4a8_gptq.safetensors",
+  "url": "https://huggingface.co/Comfy-Org/MOSS-Image/resolve/main/text_encoders/qwen3.5_9b_w4a8_gptq.safetensors",
+  "for": "concept",
+  "license": "Apache-2.0"
+ },
+ {
+  "dir": "vae",
+  "file": "flux2-vae_small.safetensors",
+  "url": "https://huggingface.co/Comfy-Org/MOSS-Image/resolve/main/vae/flux2-vae_small.safetensors",
+  "for": "concept",
+  "license": "Apache-2.0"
+ },
+ {
+  "dir": "diffusion_models",
+  "file": "trellis_2_int8_convrot.safetensors",
+  "url": "https://huggingface.co/Comfy-Org/TRELLIS.2/resolve/main/diffusion_models/trellis_2_int8_convrot.safetensors",
+  "gb": 5.25,
+  "for": "3d",
+  "license": "MIT"
+ },
+ {
+  "dir": "vae",
+  "file": "trellis_2_shape_vae_bf16.safetensors",
+  "url": "https://huggingface.co/Comfy-Org/TRELLIS.2/resolve/main/vae/trellis_2_shape_vae_bf16.safetensors",
+  "gb": 1.1,
+  "for": "3d",
+  "license": "MIT"
+ },
+ {
+  "dir": "vae",
+  "file": "trellis_2_texture_vae_bf16.safetensors",
+  "url": "https://huggingface.co/Comfy-Org/TRELLIS.2/resolve/main/vae/trellis_2_texture_vae_bf16.safetensors",
+  "gb": 0.95,
+  "for": "3d",
+  "license": "MIT"
+ },
+ {
+  "dir": "clip_vision",
+  "file": "dino_v3_L_naf_fp32.safetensors",
+  "url": "https://huggingface.co/Comfy-Org/Pixal3D/resolve/main/clip_vision/dino_v3_L_naf_fp32.safetensors",
+  "gb": 1.22,
+  "for": "3d",
+  "license": "see Comfy-Org/Pixal3D"
+ },
+ {
+  "dir": "background_removal",
+  "file": "birefnet.safetensors",
+  "url": "https://huggingface.co/Comfy-Org/BiRefNet/resolve/main/background_removal/birefnet.safetensors",
+  "gb": 0.44,
+  "for": "3d",
+  "license": "MIT"
+ }
+]

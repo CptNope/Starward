@@ -37,6 +37,7 @@ src/
   interior.js         ship interior environment (rooms + corridors grid, crew, loot)
   projectiles.js      shared projectile + particle FX system (instanced, one draw for FX)
   models.js           materials, geometry baking, characters (rig + role kits), time-sliced textures
+  heroes.js           hero models: manifest loader, faction-tint shader, hero hulls/stations, heroRig skinning
   geo.js              modelling kit: lofted hulls, tapered wings, mirroring, outward-facing fix
   ships.js            one recipe per hull class (turrets, cockpit camera point, muzzles)
   stations.js         seven station kinds chosen by the station's name
@@ -48,6 +49,10 @@ src/
   input.js            keyboard, mouse/pointer lock, gamepad, touch merge
   audio.js            tiny WebAudio synth effects
 scripts/build-docs.js generates docs/PLAYER_GUIDE.md
+scripts/game-ready-model.mjs  shrinks a raw TRELLIS.2 GLB into a hero model (see docs/MODELS.md)
+models/               hero model GLBs and manifest.json (copied into dist/ by the build)
+tools/model-pipeline/ ComfyUI workflows, ComfyUI client, Blender rig/edit scripts (also a Claude skill)
+tests/hero-compare.js procedural vs hero models side by side
 docs/                 guides and screenshots
 .github/workflows/    GitHub Pages deploy
 ```
@@ -109,6 +114,8 @@ Damage resolves shields first, using the per-type multipliers in `DAMAGE_TYPES`,
 - **Projectiles** are two `InstancedMesh`es. All flashes and explosions are one `Points` draw with a custom shader.
 - No logarithmic depth buffer; the space camera uses near 1, far 210000.
 - The HUD caches DOM writes, so unchanged values are never re-rendered, and the radar redraws at about 20 Hz.
+
+- **Hero models** (`heroes.js`, `models/`) replace the baked procedural meshes with detailed GLBs made in ComfyUI, on Medium and High only. The procedural model is still built first: it supplies the fit, guns, engines, docking, collision and (for creatures and characters) the joints the hero model is skinned to. See **[MODELS.md](MODELS.md)**.
 
 When adding visuals, prefer `mat()` (cached, tier-aware) or `litMat()` over new `MeshStandardMaterial`s, and run `bake()` on new multi-part models.
 
