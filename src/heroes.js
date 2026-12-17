@@ -108,21 +108,24 @@ function triData(h) {
 }
 export function heroAvailable(set, key) { return !Q.lambert && !!(sets[set][key] && sets[set][key].length); }
 
-// keep(o): true for meshes that stay procedural and win no triangles (a held gun, a species head)
-export function heroRig(set, key, seed, root, hullHex, accentHex, keep = () => false) {
+// keep(o): true for meshes that stay procedural and win no triangles (a held gun).
+// absorb(o): true for meshes that stay procedural and swallow the triangles nearest them, which
+// are dropped (a species head that replaces the model's own head).
+export function heroRig(set, key, seed, root, hullHex, accentHex, keep = () => false, absorb = null) {
   if (!heroAvailable(set, key)) return null;
   const list = sets[set][key], h = list[(seed >>> 3) % list.length], T = triData(h);
   root.updateMatrixWorld(true);
   const rootInv = new THREE.Matrix4().copy(root.matrixWorld).invert();
   const pieces = [], body = new THREE.Box3();
   root.traverse((o) => {
-    if (!o.isMesh || o.isInstancedMesh || keep(o)) return;
+    if (!o.isMesh || o.isInstancedMesh || o.userData.noBake || keep(o)) return;
     for (let p = o.parent; p && p !== root; p = p.parent) if (keep(p)) return;
+    const drop = !!(absorb && absorb(o));
     o.geometry.computeBoundingBox();
     const toRoot = new THREE.Matrix4().multiplyMatrices(rootInv, o.matrixWorld);
-    body.union(o.geometry.boundingBox.clone().applyMatrix4(toRoot));
+    body.union(o.geometry.boundingBox.clone().applyMatrix4(toRoot)); // the fit includes absorbed parts: the model's head lands on the species head
     const bb = o.geometry.boundingBox, c = bb.getCenter(new THREE.Vector3());
-    pieces.push({ o, owner: o.parent, inv: toRoot.clone().invert(), bb, c, diag: bb.getSize(new THREE.Vector3()).length() || 1 });
+    pieces.push({ o, drop, owner: o.parent, inv: toRoot.clone().invert(), bb, c, diag: bb.getSize(new THREE.Vector3()).length() || 1 });
   });
   if (!pieces.length) return null;
   // fit: centre on the procedural body; scale each axis to its size, kept within 25% of uniform
@@ -144,9 +147,9 @@ export function heroRig(set, key, seed, root, hullHex, accentHex, keep = () => f
   }
   // one mesh per joint
   const byJoint = new Map();
-  for (let t = 0; t < T.n; t++) { const j = pieces[owner[t]].owner; if (!byJoint.has(j)) byJoint.set(j, []); byJoint.get(j).push(t); }
+  for (let t = 0; t < T.n; t++) { const pc = pieces[owner[t]]; if (pc.drop) continue; const j = pc.owner; if (!byJoint.has(j)) byJoint.set(j, []); byJoint.get(j).push(t); }
   const material = heroMaterial(h.material, hullHex, accentHex);
-  for (const p of pieces) { p.o.parent.remove(p.o); p.o.geometry.dispose(); }
+  for (const p of pieces) if (!p.drop) { p.o.parent.remove(p.o); p.o.geometry.dispose(); }
   for (const [j, tris] of byJoint) {
     const m = new THREE.Matrix4().copy(j.matrixWorld).invert().multiply(root.matrixWorld).multiply(fit);
     _n3.getNormalMatrix(m);
@@ -162,7 +165,8 @@ export function heroRig(set, key, seed, root, hullHex, accentHex, keep = () => f
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
     if (N) geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); else geo.computeVertexNormals();
     if (U) geo.setAttribute('uv', new THREE.BufferAttribute(U, 2));
-    j.add(new THREE.Mesh(geo, material));
+    const hm = new THREE.Mesh(geo, material); hm.userData.noBake = true; // a later bake() of this joint leaves it alone
+    j.add(hm);
   }
   return h.file;
 }
