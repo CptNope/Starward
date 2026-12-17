@@ -1,75 +1,159 @@
 # Hero models
 
-Starward builds every ship from code. Hero models are hand-picked GLB hulls, made with a local
-ComfyUI pipeline, that replace the procedural hull of a ship class while keeping everything else
-procedural: the seed still picks the model variant, the hull tone and the faction colour, and the
-guns, engines, turrets, cockpit camera and collision radius come from the class recipe.
+![Every hero model next to its procedural original](images/hero-models.jpg)
 
-Ships fall back to their procedural hull when no model is listed for the class, a model fails to
-load, a ship was built before the models arrived, or the Low quality preset is on.
+Starward builds every ship, station, creature and character from code. Hero models are detailed
+GLBs made with a local ComfyUI pipeline that replace those procedural meshes while the procedural
+systems keep running underneath: the seed still picks the model variant, the hull tone and the
+faction colour; guns, engines, turrets, cockpit camera, docking and collision still come from the
+procedural recipes; creatures and characters move with the same animation as before.
+
+Everything falls back to procedural when a model isn't listed, fails to load, or the Low quality
+preset is on (which also skips the download).
+
+The tools that made them, with every dependency linked, are in
+[`tools/model-pipeline/`](../tools/model-pipeline/README.md). That folder is also a Claude skill.
+
+## What's in the game
+
+| Set (manifest key) | Keys | Models |
+|---|---|---|
+| `hulls` | scout, fighter, interceptor, gunship, corvette, freighter, frigate, dreadnought | 10 (two fighter and two dreadnought designs) |
+| `stations` | wheel, spire, citadel, yard, hub, outpost, rock | 7 |
+| `creatures` | beast, raptor, crawler, spider, floater, flyer, golem | 7 |
+| `characters` | soldier (also gunner), pilot, engineer, scientist (also medic), smuggler (also merchant), captain | 6 |
+
+About 11 MB in total, loaded in the background after the title screen appears.
 
 ## Budget
 
 | Kind | Triangles | Colour texture | File |
 |---|---|---|---|
-| Small ship (scout to gunship) | 3,000–4,000 | 1024 WebP | ~200–260 KB |
-| Large ship (corvette to frigate) | 5,000–8,000 | 1024 WebP | ~300–450 KB |
-| Dreadnought | 12,000 | 2048 WebP | ~620 KB |
+| Small ship (scout to gunship) | 3,600–4,000 | 1024 WebP | ~190–260 KB |
+| Large ship (corvette to frigate) | 6,000–8,000 | 1024 WebP | ~240–330 KB |
+| Dreadnought | 12,000 | 2048 WebP | ~620–730 KB |
+| Station | 10,000 (shipyard 15,000) | 2048 WebP | ~0.5–0.9 MB |
+| Creature | 4,000–5,000 | 1024 WebP | ~140–350 KB |
+| Character | 4,000 | 1024 WebP | ~180–280 KB |
 
 Metal/roughness is kept at 512; the normal map is dropped (the game's look is flat panels). The
 geometry uses meshopt compression, decoded by three.js's `MeshoptDecoder`.
 
-## Making one
+## The pipeline
 
-1. **Concept** (ComfyUI, FLUX.2 klein through the sprite queue): one image of the ship,
-   three-quarter view from slightly above, whole ship in frame, plain light grey background.
-   Paint the hull light grey/off-white with **teal** accent stripes and a cyan canopy: the game
-   swaps teal and cyan for the faction colour.
-2. **3D** (ComfyUI, TRELLIS.2 image-to-3D, about 4 minutes on an 8 GB GPU): gives a ~60k-triangle
-   GLB with a 4K texture.
+```
+prompt ──MOSS-Image──▶ concept ──TRELLIS.2──▶ raw GLB (60k faces, 4K) ──game-ready-model.mjs──▶ models/*.glb
+```
+
+Everything below runs on a PC with [ComfyUI](https://www.comfy.org/download) 0.47+ and an 8 GB
+NVIDIA GPU. The models (about 16 GB, links and licences in
+[`tools/model-pipeline/README.md`](../tools/model-pipeline/README.md#models-about-16-gb)) download with
+`python tools/model-pipeline/scripts/comfy3d.py download --models-dir <ComfyUI>/models`.
+
+1. **Concept** ([MOSS-Image](https://huggingface.co/Comfy-Org/MOSS-Image),
+   `tools/model-pipeline/workflows/concept_moss_image_api.json`, ~1 minute each):
+
+   ```sh
+   python tools/model-pipeline/scripts/comfy3d.py concept --name fighter --count 4 --prompt "..."
+   ```
+
+   Pick the cleanest of four. The prompts that worked (fill in the subject):
+
+   - **Ships:** "stylized 3D game asset of a *sleek arrowhead starfighter with swept wings and
+     two wingtip cannons*, for a low-poly space combat game, three-quarter view from slightly
+     above and in front, entire ship in frame with margin, chunky readable silhouette, clean
+     hard-surface panels, light grey and off-white hull with dark grey machinery and teal accent
+     stripes, glowing cyan cockpit canopy, rear engine nozzles, simple large shapes, soft even
+     studio lighting, plain light grey background". Capital ships add "floating in empty space
+     with nothing underneath, no stand, no base".
+   - **Stations:** the same, "*classic rotating space station: a big flat ring habitat connected
+     by spokes to a central hub*, ... rows of small glowing warm windows, glowing cyan docking bay
+     openings".
+   - **Creatures:** "stylized 3D game asset of an alien *four-legged grazing beast with curved
+     horns*, full body, standing in a neutral pose with all legs clearly visible and apart,
+     three-quarter side view, ... bold flat colour blocks with a few glowing teal spots, plain light
+     grey background, no ground, no shadow". Flyers: "in mid flight, ... wings spread wide and
+     flat".
+   - **Characters:** "stylized 3D game character of a *space marine soldier in heavy armor with a
+     full closed helmet*, full body, front view, standing straight in a neutral A-pose with arms
+     held away from the body, empty hands, chunky stylized proportions, ... teal accent stripes".
+
+   Teal accents matter: the game swaps teal and cyan for the faction or creature colour.
+
+2. **3D** ([TRELLIS.2](https://docs.comfy.org/tutorials/3d/trellis2),
+   `tools/model-pipeline/workflows/trellis2_image_to_3d_api.json`, 3–25 minutes each on 8 GB):
+
+   ```sh
+   python tools/model-pipeline/scripts/comfy3d.py model --image concepts/fighter_3_1.png --name fighter
+   python tools/model-pipeline/scripts/render_views.py raw3d/fighter_1.glb views.jpg
+   ```
+
+   TRELLIS usually faces the model along +Z, but long ships often come out at about 45° (the
+   frigate and both dreadnoughts did) and some sideways: check the views.
+
 3. **Game-ready**:
 
    ```sh
-   node scripts/game-ready-model.mjs raw.glb models/fighter-a.glb --tris 3600
+   node scripts/game-ready-model.mjs raw3d/fighter_1.glb models/fighter-a.glb --tris 3600 --forward +z
    ```
 
-   It simplifies to the target triangle count, turns the nose to -Z (`--forward` says where the
-   nose points in the raw file; TRELLIS gives `+z`), centres the model, scales its longest side
-   to 1, lifts a dark-painted hull to a light one (`--level`), and compresses everything.
-4. **List it** in `models/manifest.json` under its hull class:
+   It simplifies, turns the nose to -Z (`--forward` is where the nose points in the raw file: an
+   axis or an angle in degrees), centres the model, scales its longest side to 1, lifts the dark
+   grey TRELLIS paint to the concept's light hull (`--level`, 0.7 for creatures), and compresses.
+
+4. **List it** in `models/manifest.json` under its set and key:
 
    ```json
-   { "hulls": { "fighter": ["fighter-a.glb", "fighter-b.glb"] } }
+   { "hulls": { "fighter": ["fighter-a.glb", "fighter-b.glb"] }, "creatures": { "beast": ["creature-beast.glb"] } }
    ```
 
-5. **Check it** with `tests/hero-compare.js`, which draws the procedural and hero versions of a
-   class side by side in three faction colours:
+5. **Check it** with `tests/hero-compare.js`, which draws procedural (top) and hero (bottom)
+   versions side by side in three colours, mid-walk for creatures and characters:
 
    ```sh
    npm run build
    npx esbuild tests/hero-compare.js --bundle --format=iife --outfile=dist/compare.js
-   # serve dist/ and open compare.html?cls=fighter
+   cp tests/compare.html dist/
+   # serve dist/ and open compare.html?cls=fighter, ?station=wheel, ?creature=beast&walk=0.25 or ?character=pilot&walk=0.3
    ```
 
-## Stations, creatures and characters
+For other games, `tools/model-pipeline/blender/auto_rig.py` rigs and animates a model from
+scratch, `rig_to_skeleton.py` reuses an existing skeleton's clips, and `edit_model.py` cleans
+models up in Blender. Starward doesn't need them: its creatures and characters are skinned onto
+the procedural joints at runtime.
 
-The manifest has four sets: `hulls` (by hull class), `stations` (by station kind: wheel, spire,
-citadel, yard, hub, outpost, rock), `creatures` (by body plan: beast, raptor, crawler, spider,
-floater, flyer, golem) and `characters`.
+## How each set fits in
 
-- Stations are scaled so their largest side matches the procedural station, keeping docking and
-  collision as they were. Beacons that would float outside the model are dropped.
-- Creatures and characters go through `heroRig`: the model is fitted over the procedural body and
+- **Ships:** fitted to the procedural hull's length, never much wider than it. Engine flares move
+  to the model's stern. Guns, turrets and the collision radius stay where the recipe put them.
+- **Stations:** fitted along the model's own longest axis (a ring's width, a spire's height), so
+  docking and collision feel the same. Warm window paint glows; beacons that would float outside
+  the model are dropped.
+- **Creatures and characters** go through `heroRig` (the same code as
+  `tools/model-pipeline/three/rigToJoints.js`): the model is fitted over the procedural body and
   skinned to it. Each joint gets a bone; each vertex is weighted to the nearest body part's joint,
-  blended with the next joint near the seams. The existing walk, flap, lunge and aim animation then
-  bends the model. Characters keep the procedural gun, and bare-headed roles keep the species head. Concepts must match
-  the body plan (a four-legged beast for `beast`, legs apart) so the parts line up.
+  blended with the next joint near the seams. The existing walk, flap, lunge and aim animation
+  bends the model. Characters keep the procedural gun, and bare-headed roles keep their species'
+  own head, which swallows the model's. Concepts must match the body plan (four legs apart for
+  `beast`, an A-pose for characters) so the parts line up.
 
 ## Code
 
-- `src/heroes.js` loads the manifest and models in the background (`loadHeroes`) and hands
-  `buildShip` a hull for a class and seed (`heroHull`). The shader recolours accents and tints the
-  hull per seed.
-- `src/ships.js` swaps the baked procedural meshes for the hero mesh and moves engine flares to
-  its stern.
+- `src/heroes.js` loads the manifest in the background (`loadHeroes`, skipped on Low), and builds
+  hero hulls (`heroHull`), stations (`heroStation`) and rigged creatures and characters
+  (`heroRig`). Its shader swaps the teal accent paint for the faction colour, tints the hull per
+  seed and makes warm windows glow. Hero materials are shared by nearby hull tones.
+- `src/ships.js`, `src/stations.js`, `src/creatures.js` and `buildCharacter` in `src/models.js`
+  call it after building the procedural version.
 - `npm run build` copies `models/` into `dist/` and both itch.io zips.
+
+## Lessons
+
+- Raw TRELLIS output reads dark next to flat-shaded art: level the texture, and keep metalness
+  around 0.35 when there's no environment map.
+- meshopt-quantized attributes must be read through `getComponent()`, not `.array`.
+- Shared GLB geometry is marked `userData.shared` so `disposeTree` doesn't free it under other
+  ships.
+- What didn't work: a dreadnought concept on a display stand (TRELLIS built the stand in), a
+  standing bat for the flyer (it looked wrong in flight), a glass jellyfish (no translucency), thin
+  solar panels (they come out broken).

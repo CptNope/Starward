@@ -18,7 +18,7 @@ Downloads: an offline copy of the game and the **original soundtrack** are attac
 
 Made by **[Jeremy Anderson Tech](https://jeremyanderson.tech/)**
 
-![Dogfight above an ocean world](docs/images/space.jpg)
+![A fighter and its patrol above a ringed world](docs/images/space.jpg)
 
 </div>
 
@@ -35,13 +35,18 @@ Made by **[Jeremy Anderson Tech](https://jeremyanderson.tech/)**
 
 | | |
 |---|---|
-| ![Captain and crew with wildlife at a faction outpost](docs/images/planet.jpg) | ![Boarding a ship](docs/images/boarding.jpg) |
+| ![Your captain, soldiers and ruin guardians at the landing pad](docs/images/planet.jpg) | ![Boarding a ship](docs/images/boarding.jpg) |
 | ![The landing survey map](docs/images/v070-landing-map.jpg) | ![Your ship touching down on a planet](docs/images/v070-touchdown.jpg) |
 | ![A hostile Dreadnought with fighter escorts](docs/images/capital.jpg) | ![Talking to people at a station bar](docs/images/bar.jpg) |
-| ![Station mission board](docs/images/station.jpg) | ![Upgrading gear in the Workshop](docs/images/workshop.jpg) |
-| ![Galaxy map](docs/images/map.jpg) | ![Touch controls on a phone](docs/images/touch.jpg) |
+| ![Docking at a shipyard](docs/images/dock.jpg) | ![Station mission board](docs/images/station.jpg) |
+| ![Upgrading gear in the Workshop](docs/images/workshop.jpg) | ![Galaxy map](docs/images/map.jpg) |
+| ![Touch controls on a phone](docs/images/touch.jpg) | ![The in-game Field Guide](docs/images/guide.jpg) |
 
-Every ship, station, creature and character is built in code. Here they all are as of v0.6:
+Every ship, station, creature and character is built in code, then dressed in a detailed model made with a local [ComfyUI](https://www.comfy.org/) pipeline (MOSS-Image concepts, TRELLIS.2 image-to-3D). The seed still picks the design, colours and gear, and creatures and characters move with the procedural animation. In each pair, the procedural model is on the left and the new model on the right.
+
+![Procedural models and the detailed models that dress them](docs/images/hero-models.jpg)
+
+How they were made, with the ComfyUI workflows and every dependency linked: **[docs/MODELS.md](docs/MODELS.md)** and **[tools/model-pipeline](tools/model-pipeline/README.md)** (also usable as a Claude skill). The plain procedural models are still in the game on the Low preset:
 
 ![Ships, stations, creatures and characters](docs/images/models.jpg)
 
@@ -74,6 +79,7 @@ The full manual is in **[docs/PLAYER_GUIDE.md](docs/PLAYER_GUIDE.md)**, and the 
 - Watches the frame rate while you play. It lowers render resolution first and drops a preset only if that isn't enough. You can override it under **Pause → Graphics**, which also has an FPS counter.
 - Planet and nebula textures are generated a few rows per frame, so entering a system never freezes the game.
 - Each ship, station and character is drawn in one or two draw calls, all shots are instanced, and every explosion and flash is a single particle draw.
+- The detailed models (about 11 MB, WebP textures and compressed geometry) load in the background after the title screen. The Low preset keeps the lighter procedural models and never downloads them.
 
 ## Run it locally
 
@@ -85,7 +91,7 @@ npm run build     # bundles src/ into dist/
 npx serve dist    # or any static file server
 ```
 
-See **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)** for the architecture and how to add weapons, skills, biomes, factions and more.
+See **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)** for the architecture and how to add weapons, skills, biomes, factions and more, and **[docs/MODELS.md](docs/MODELS.md)** to make new 3D models.
 
 ## Deployment
 
@@ -102,7 +108,7 @@ Starward is built by **Jeremy Anderson** of **[Jeremy Anderson Tech](https://jer
 - 🛰️ Project page: **[jeremyanderson.tech/project/starward-threejs-space-sandbox-rpg](https://jeremyanderson.tech/project/starward-threejs-space-sandbox-rpg/)**
 - 𝕏 **[@JAndersonTech](https://x.com/JAndersonTech)**
 
-Built with [three.js](https://threejs.org/) and [esbuild](https://esbuild.github.io/). The original soundtrack in `music/` (seven instrumental tracks) was made by Jeremy Anderson with [Suno](https://suno.com/).
+Built with [three.js](https://threejs.org/) and [esbuild](https://esbuild.github.io/). The detailed 3D models were made locally with [ComfyUI](https://www.comfy.org/), [MOSS-Image](https://huggingface.co/Comfy-Org/MOSS-Image) and [TRELLIS.2](https://huggingface.co/Comfy-Org/TRELLIS.2), and compressed with [glTF-Transform](https://gltf-transform.dev/). The original soundtrack in `music/` (seven instrumental tracks) was made by Jeremy Anderson with [Suno](https://suno.com/).
 
 ## License
 
