@@ -38,7 +38,7 @@ function heroMaterial(base, hullHex, accentHex) {
   const uHull = { value: new THREE.Color(hullHex) }, uTint = { value: new THREE.Color(accentHex) };
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uHull = uHull; sh.uniforms.uTint = uTint;
-    sh.fragmentShader = 'uniform vec3 uHull; uniform vec3 uTint; float vAccentF = 0.0;\n' + sh.fragmentShader
+    sh.fragmentShader = 'uniform vec3 uHull; uniform vec3 uTint; float vAccentF = 0.0; float vWarmF = 0.0; vec3 vWarmC = vec3(0.0);\n' + sh.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
         { vec3 c = diffuseColor.rgb; float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
           float sat = (mx - mn) / (mx + 1e-4);
@@ -46,8 +46,11 @@ function heroMaterial(base, hullHex, accentHex) {
           float acc = smoothstep(0.3, 0.55, sat) * smoothstep(0.02, 0.12, min(c.g, c.b) - c.r);
           vec3 hull = mix(c, c * uHull * 1.8, 0.5 * (1.0 - sat));
           diffuseColor.rgb = mix(hull, uTint * (0.35 + mx), acc);
-          vAccentF = acc; }`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += uTint * vAccentF * 0.55;');
+          vAccentF = acc;
+          // bright warm paint (lit windows) glows a little, so stations read at night like the procedural ones
+          vWarmF = smoothstep(0.55, 0.8, mx) * smoothstep(0.12, 0.3, c.r - c.b) * step(c.b, c.g);
+          vWarmC = c; }`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += uTint * vAccentF * 0.55 + vWarmC * vWarmF * 0.9;');
   };
   m.customProgramCacheKey = () => 'starward-hero';
   m.userData.shared = true;
@@ -78,8 +81,9 @@ export function heroStation(kind, seed, fit, accentHex) {
   if (!list || !list.length || Q.lambert) return null;
   const h = list[(seed >>> 3) % list.length];
   const mesh = new THREE.Mesh(h.geometry, heroMaterial(h.material, 0x8e949c, accentHex));
-  const fs = fit.getSize(new THREE.Vector3());
-  mesh.scale.setScalar(Math.max(fs.x, fs.y, fs.z) / Math.max(h.size.x, h.size.y, h.size.z));
+  // match the procedural station along the model's own longest axis (a ring's width, a spire's height)
+  const fs = fit.getSize(new THREE.Vector3()), ax = ['x', 'y', 'z'].reduce((a, b) => (h.size[b] > h.size[a] ? b : a));
+  mesh.scale.setScalar(fs[ax] / h.size[ax]);
   fit.getCenter(mesh.position);
   mesh.userData.heroFile = h.file;
   return mesh;

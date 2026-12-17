@@ -25,5 +25,22 @@
     "dreadnought": [
       "dreadnought-a.glb"
     ]
+  },
+  "stations": {
+    "wheel": [
+      "station-wheel.glb"
+    ],
+    "spire": [
+      "station-spire.glb"
+    ],
+    "citadel": [
+      "station-citadel.glb"
+    ],
+    "yard": [
+      "station-yard.glb"
+    ],
+    "hub": [
+      "station-hub.glb"
+    ]
   }
 }
