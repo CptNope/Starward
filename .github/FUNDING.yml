@@ -1,0 +1,3 @@
+# Shows the Sponsor button on the repo (turn on Settings > General > Features > Sponsorships).
+# Starward is free; donations go through the itch.io page.
+custom: ["https://cptnope.itch.io/starward/purchase"]
