@@ -29,11 +29,11 @@ function row(y) {
     if (character) { s = buildCharacter(UNI.species[i % UNI.species.length], seeds[i], c, { role: character }); if (walk) for (let t = 0; t < walk; t += 1 / 30) animateCharacter(s, 1 / 30, { walkT: t, speed: 4 }); }
     else if (creature) { for (let k = seeds[i]; ; k++) { s = buildCreature(k, 5, creature === 'golem' ? 'guardian' : null); if (s.userData.plan === creature) break; } }
     else s = station ? buildStation(seeds[i], c, station) : buildShip(seeds[i], size, c, cls);
-    if (creature && walk) for (let t = 0; t < walk; t += 1 / 30) animateCreature(s, 1 / 30, { walkT: t, speed: 5 }); if (character) s.position.set((i - 1) * 2.2, y * 1.25 - 1.2, 0); else if (creature) s.position.set((i - 1) * 5, y * 1.4 - 1, 0); else if (station) s.position.set((i - 1) * 300, y * 92, 0); else s.position.set((i - 1) * 4.2 * size, y * size, 0); if (character) s.rotation.set(0.1, 2.6, 0); else if (creature) s.rotation.set(0.15, 2.3, 0); else s.rotation.set(station ? 0.5 : 0.35, 2.4, station ? 0 : 0.1); sc.add(s); return s; });
+    if (creature && walk) for (let t = 0; t < walk; t += 1 / 30) animateCreature(s, 1 / 30, { walkT: t, speed: 5 }); if (character) s.position.set((i - 1) * 2.2, y * 1.5 - 1.1, 0); else if (creature) s.position.set((i - 1) * 5, y * 1.4 - 1, 0); else if (station) s.position.set((i - 1) * 300, y * 92, 0); else s.position.set((i - 1) * 4.2 * size, y * size, 0); if (character) s.rotation.set(0.1, 2.6, 0); else if (creature) s.rotation.set(0.15, 2.3, 0); else s.rotation.set(station ? 0.5 : 0.35, 2.4, station ? 0 : 0.1); sc.add(s); return s; });
 }
 row(1.9);
 loadHeroes('models/').then(() => { try {
   const ships = row(-1.9);
-  if (character) cam.position.set(0, -0.6, 14); else if (creature) cam.position.set(0, 1, 26); else if (station) cam.position.set(0, 60, 1180); else cam.position.set(0, 0.6 * size, 24 * size); cam.lookAt(0, character ? -0.8 : 0, 0);
+  if (character) cam.position.set(0, 0, 15); else if (creature) cam.position.set(0, 1, 26); else if (station) cam.position.set(0, 60, 1180); else cam.position.set(0, 0.6 * size, 24 * size); cam.lookAt(0, character ? -0.8 : 0, 0);
   r.render(sc, cam); document.title = 'done ' + ships.map(s => s.userData.hero || 'proc').join(',');
 } catch (e) { console.error('compare failed', e.stack); document.title = 'done error'; } });
