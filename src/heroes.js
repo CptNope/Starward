@@ -90,37 +90,31 @@ export function heroStation(kind, seed, fit, accentHex) {
 }
 
 // ---------- Rigged heroes (creatures, characters) ----------
-// Creatures and characters are rigged with plain joints, and each rigid body part is a baked mesh
-// under its joint. A hero model is fitted over the procedural body, every hero triangle goes to the
-// nearest procedural part, and each joint gets one mesh of the triangles it won. The existing
-// animation then drives the hero model, and the procedural part meshes are removed.
-const _m4 = new THREE.Matrix4(), _v = new THREE.Vector3(), _c = new THREE.Vector3(), _n3 = new THREE.Matrix3();
-function triData(h) {
-  if (h.tris) return h.tris;
-  const g = h.geometry.index ? h.geometry.toNonIndexed() : h.geometry;
-  const pos = g.attributes.position.array, n = pos.length / 9, cen = new Float32Array(n * 3);
-  for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) cen[t * 3 + k] = (pos[t * 9 + k] + pos[t * 9 + 3 + k] + pos[t * 9 + 6 + k]) / 3;
-  h.tris = { pos: Float32Array.from(pos), nrm: g.attributes.normal ? Float32Array.from(g.attributes.normal.array) : null, uv: g.attributes.uv ? Float32Array.from(g.attributes.uv.array) : null, cen, n };
-  if (g !== h.geometry) g.dispose();
-  return h.tris;
-}
+// Creatures and characters are rigged with plain joints, and each rigid body part is a mesh under
+// its joint. A hero model is fitted over the procedural body and skinned to it: every joint gets a
+// bone, every vertex is weighted to the nearest part's joint (blended with the next joint near the
+// seams), and the procedural part meshes are removed. The existing animation then drives the model.
+const _v = new THREE.Vector3(), _c = new THREE.Vector3();
 export function heroAvailable(set, key) { return !Q.lambert && !!(sets[set][key] && sets[set][key].length); }
 
-// keep(o): true for meshes that stay procedural and win no triangles (a held gun, a species head)
-export function heroRig(set, key, seed, root, hullHex, accentHex, keep = () => false) {
+// keep(o): true for meshes that stay procedural and win no triangles (a held gun).
+// absorb(o): true for meshes that stay procedural and swallow the triangles nearest them, which
+// are dropped (a species head that replaces the model's own head).
+export function heroRig(set, key, seed, root, hullHex, accentHex, keep = () => false, absorb = null) {
   if (!heroAvailable(set, key)) return null;
-  const list = sets[set][key], h = list[(seed >>> 3) % list.length], T = triData(h);
+  const list = sets[set][key], h = list[(seed >>> 3) % list.length];
   root.updateMatrixWorld(true);
   const rootInv = new THREE.Matrix4().copy(root.matrixWorld).invert();
   const pieces = [], body = new THREE.Box3();
   root.traverse((o) => {
-    if (!o.isMesh || o.isInstancedMesh || keep(o)) return;
+    if (!o.isMesh || o.isInstancedMesh || o.userData.noBake || keep(o)) return;
     for (let p = o.parent; p && p !== root; p = p.parent) if (keep(p)) return;
+    const drop = !!(absorb && absorb(o));
     o.geometry.computeBoundingBox();
     const toRoot = new THREE.Matrix4().multiplyMatrices(rootInv, o.matrixWorld);
-    body.union(o.geometry.boundingBox.clone().applyMatrix4(toRoot));
+    body.union(o.geometry.boundingBox.clone().applyMatrix4(toRoot)); // the fit includes absorbed parts: the model's head lands on the species head
     const bb = o.geometry.boundingBox, c = bb.getCenter(new THREE.Vector3());
-    pieces.push({ o, owner: o.parent, inv: toRoot.clone().invert(), bb, c, diag: bb.getSize(new THREE.Vector3()).length() || 1 });
+    pieces.push({ o, drop, owner: o.parent, inv: toRoot.clone().invert(), bb, c, diag: bb.getSize(new THREE.Vector3()).length() || 1 });
   });
   if (!pieces.length) return null;
   // fit: centre on the procedural body; scale each axis to its size, kept within 25% of uniform
@@ -128,39 +122,47 @@ export function heroRig(set, key, seed, root, hullHex, accentHex, keep = () => f
   const uni = Math.cbrt((bs.x * bs.y * bs.z) / (hs.x * hs.y * hs.z));
   const sc = ['x', 'y', 'z'].map(a => Math.min(uni * 1.25, Math.max(uni * 0.8, bs[a] / hs[a])));
   const fit = new THREE.Matrix4().makeTranslation(bc.x, bc.y, bc.z).multiply(new THREE.Matrix4().makeScale(...sc)).multiply(new THREE.Matrix4().makeTranslation(-hc.x, -hc.y, -hc.z));
-  // assign each triangle to the nearest part (distance to the part's box, ties by distance to its centre)
-  const owner = new Int32Array(T.n);
-  for (let t = 0; t < T.n; t++) {
-    _c.set(T.cen[t * 3], T.cen[t * 3 + 1], T.cen[t * 3 + 2]).applyMatrix4(fit);
-    let best = 0, bestS = Infinity;
+  // skin it: each vertex is weighted to its nearest joint, blended with the next-nearest joint
+  // near the seams, so the surface bends at hips and shoulders instead of tearing
+  const joints = [...new Set(pieces.map(p => p.owner))], jIndex = new Map(joints.map((j, i) => [j, i]));
+  const G = h.geometry, PA = G.attributes.position, NA = G.attributes.normal, UA = G.attributes.uv, nV = PA.count;
+  const nfit = new THREE.Matrix3().getNormalMatrix(fit), blend = 0.12 * bs.length();
+  const P = new Float32Array(nV * 3), N = NA ? new Float32Array(nV * 3) : null, U = UA ? new Float32Array(nV * 2) : null;
+  const SI = new Uint16Array(nV * 4), SW = new Float32Array(nV * 4), dropV = new Uint8Array(nV), best = new Float32Array(joints.length);
+  for (let v = 0; v < nV; v++) {
+    _c.set(PA.getX(v), PA.getY(v), PA.getZ(v)).applyMatrix4(fit); P[v * 3] = _c.x; P[v * 3 + 1] = _c.y; P[v * 3 + 2] = _c.z;
+    if (N) { _v.set(NA.getX(v), NA.getY(v), NA.getZ(v)).applyMatrix3(nfit).normalize(); N[v * 3] = _v.x; N[v * 3 + 1] = _v.y; N[v * 3 + 2] = _v.z; }
+    if (U) { U[v * 2] = UA.getX(v); U[v * 2 + 1] = UA.getY(v); }
+    best.fill(Infinity); let bp = 0, bs1 = Infinity;
     for (let i = 0; i < pieces.length; i++) {
       const p = pieces[i]; _v.copy(_c).applyMatrix4(p.inv);
-      const s = p.bb.distanceToPoint(_v) + 1e-3 * _v.distanceTo(p.c) / p.diag;
-      if (s < bestS) { bestS = s; best = i; }
+      const sc = p.bb.distanceToPoint(_v) + 1e-3 * _v.distanceTo(p.c) / p.diag, ji = jIndex.get(p.owner);
+      if (sc < best[ji]) best[ji] = sc;
+      if (sc < bs1) { bs1 = sc; bp = i; }
     }
-    owner[t] = best;
+    if (pieces[bp].drop) dropV[v] = 1;
+    const j1 = jIndex.get(pieces[bp].owner); let j2 = j1, s2 = Infinity;
+    for (let k = 0; k < joints.length; k++) if (k !== j1 && best[k] < s2) { s2 = best[k]; j2 = k; }
+    const t = (s2 - bs1) / blend, w2 = t < 1 ? 0.5 * (1 - t) : 0;
+    SI[v * 4] = j1; SI[v * 4 + 1] = j2; SW[v * 4] = 1 - w2; SW[v * 4 + 1] = w2;
   }
-  // one mesh per joint
-  const byJoint = new Map();
-  for (let t = 0; t < T.n; t++) { const j = pieces[owner[t]].owner; if (!byJoint.has(j)) byJoint.set(j, []); byJoint.get(j).push(t); }
-  const material = heroMaterial(h.material, hullHex, accentHex);
-  for (const p of pieces) { p.o.parent.remove(p.o); p.o.geometry.dispose(); }
-  for (const [j, tris] of byJoint) {
-    const m = new THREE.Matrix4().copy(j.matrixWorld).invert().multiply(root.matrixWorld).multiply(fit);
-    _n3.getNormalMatrix(m);
-    const P = new Float32Array(tris.length * 9), N = T.nrm && new Float32Array(tris.length * 9), U = T.uv && new Float32Array(tris.length * 6);
-    tris.forEach((t, k) => {
-      for (let v = 0; v < 3; v++) {
-        const s = t * 9 + v * 3, d = k * 9 + v * 3;
-        _v.set(T.pos[s], T.pos[s + 1], T.pos[s + 2]).applyMatrix4(m); P[d] = _v.x; P[d + 1] = _v.y; P[d + 2] = _v.z;
-        if (N) { _v.set(T.nrm[s], T.nrm[s + 1], T.nrm[s + 2]).applyMatrix3(_n3).normalize(); N[d] = _v.x; N[d + 1] = _v.y; N[d + 2] = _v.z; }
-        if (U) { U[k * 6 + v * 2] = T.uv[t * 6 + v * 2]; U[k * 6 + v * 2 + 1] = T.uv[t * 6 + v * 2 + 1]; }
-      }
-    });
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
-    if (N) geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); else geo.computeVertexNormals();
-    if (U) geo.setAttribute('uv', new THREE.BufferAttribute(U, 2));
-    j.add(new THREE.Mesh(geo, material));
-  }
+  // drop the triangles an absorbing part won (most of their corners)
+  const src = G.index ? G.index.array : Uint32Array.from({ length: nV }, (_, k) => k), keepTri = [];
+  for (let t = 0; t < src.length; t += 3) if (dropV[src[t]] + dropV[src[t + 1]] + dropV[src[t + 2]] < 2) keepTri.push(src[t], src[t + 1], src[t + 2]);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  if (N) geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); else geo.computeVertexNormals();
+  if (U) geo.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4));
+  geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4));
+  geo.setIndex(nV > 65535 ? new THREE.Uint32BufferAttribute(keepTri, 1) : new THREE.Uint16BufferAttribute(keepTri, 1));
+  geo.computeBoundingSphere(); geo.boundingSphere.radius *= 1.3; // room for the pose to move
+  for (const p of pieces) if (!p.drop) { p.o.parent.remove(p.o); p.o.geometry.dispose(); }
+  // one bone per joint, riding on the joint, so the existing animation drives the skin
+  const bones = joints.map((j) => { const b = new THREE.Bone(); b.userData.heroBone = true; j.add(b); return b; });
+  const mesh = new THREE.SkinnedMesh(geo, heroMaterial(h.material, hullHex, accentHex));
+  mesh.userData.noBake = true; // a later bake() leaves it alone
+  root.add(mesh); root.updateMatrixWorld(true);
+  mesh.bind(new THREE.Skeleton(bones), mesh.matrixWorld);
   return h.file;
 }

@@ -23,7 +23,8 @@
       "frigate-a.glb"
     ],
     "dreadnought": [
-      "dreadnought-a.glb"
+      "dreadnought-a.glb",
+      "dreadnought-b.glb"
     ]
   },
   "stations": {
@@ -44,6 +45,52 @@
     ],
     "outpost": [
       "station-outpost.glb"
+    ],
+    "rock": [
+      "station-rock.glb"
+    ]
+  },
+  "creatures": {
+    "beast": [
+      "creature-beast.glb"
+    ],
+    "raptor": [
+      "creature-raptor.glb"
+    ],
+    "crawler": [
+      "creature-crawler.glb"
+    ],
+    "spider": [
+      "creature-spider.glb"
+    ],
+    "floater": [
+      "creature-floater.glb"
+    ],
+    "golem": [
+      "creature-golem.glb"
+    ],
+    "flyer": [
+      "creature-flyer.glb"
+    ]
+  },
+  "characters": {
+    "soldier": [
+      "character-soldier.glb"
+    ],
+    "pilot": [
+      "character-pilot.glb"
+    ],
+    "engineer": [
+      "character-engineer.glb"
+    ],
+    "scientist": [
+      "character-scientist.glb"
+    ],
+    "smuggler": [
+      "character-smuggler.glb"
+    ],
+    "captain": [
+      "character-captain.glb"
     ]
   }
 }

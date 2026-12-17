@@ -59,9 +59,10 @@ floater, flyer, golem) and `characters`.
 
 - Stations are scaled so their largest side matches the procedural station, keeping docking and
   collision as they were. Beacons that would float outside the model are dropped.
-- Creatures and characters go through `heroRig`: the model is fitted over the procedural body,
-  each triangle goes to the nearest procedural body part, and each joint gets one mesh of what it
-  won. The existing walk, flap, lunge and aim animation then moves the model. Concepts must match
+- Creatures and characters go through `heroRig`: the model is fitted over the procedural body and
+  skinned to it. Each joint gets a bone; each vertex is weighted to the nearest body part's joint,
+  blended with the next joint near the seams. The existing walk, flap, lunge and aim animation then
+  bends the model. Characters keep the procedural gun, and bare-headed roles keep the species head. Concepts must match
   the body plan (a four-legged beast for `beast`, legs apart) so the parts line up.
 
 ## Code

@@ -3,14 +3,16 @@
 ## Unreleased — Hero ship models
 
 ### Added
-- Scouts, Fighters (two designs), Interceptors, Gunships, Corvettes, Freighters and Frigates now fly detailed, painted hulls made with a local ComfyUI image-to-3D pipeline (TRELLIS.2). The seed still picks the design, the hull tone and the faction colour that paints the accents and canopy, so no two ships look the same. Dreadnoughts got a new sharp-wedge capital-ship hull. All nine models together are about 2.5 MB.
-- Stations: wheel, spire, citadel, shipyard, trade exchange and outpost stations have new detailed models (about 0.5–0.9 MB each), sized to match the old ones so docking works the same. Their lit windows and faction-coloured bays glow.
+- Scouts, Fighters (two designs), Interceptors, Gunships, Corvettes, Freighters and Frigates now fly detailed, painted hulls made with a local ComfyUI image-to-3D pipeline (TRELLIS.2). The seed still picks the design, the hull tone and the faction colour that paints the accents and canopy, so no two ships look the same. Dreadnoughts got two new capital-ship hulls. All ten ship models together are about 3.2 MB.
+- Creatures: beasts, raptors, scorpion crawlers, spiders, jellyfish floaters, winged flyers and ruin golems have detailed painted models that walk, charge and breathe with the same animation as before, bending smoothly at the joints. Each seed still tints their glowing markings.
+- Characters: soldiers, gunners, pilots, engineers, scientists, medics, smugglers, merchants and captains (you included) wear detailed models in faction colours. Helmeted roles wear the model's helmet; everyone else keeps their species' own head.
+- Stations: all seven kinds (wheel, spire, citadel, shipyard, trade exchange, outpost and pirate asteroid base) have new detailed models (about 0.5–0.9 MB each), sized to match the old ones so docking works the same. Their lit windows and faction-coloured bays glow.
 - Every ship falls back to its procedural hull on the Low preset or if a model can't load.
 
 ### Developer notes
 - `scripts/game-ready-model.mjs` turns a raw TRELLIS GLB into a game model (simplify, orient, level, WebP, meshopt). See `docs/MODELS.md`.
 - `tests/hero-compare.js` renders procedural and hero hulls side by side (`?cls=` for ships, `?station=` for stations).
-- Stations, creatures and characters can take hero models too (manifest sets `stations`, `creatures`, `characters`). Creatures and characters use `heroRig`, which splits the model over the procedural joints so the existing animation drives it.
+- Stations, creatures and characters can take hero models too (manifest sets `stations`, `creatures`, `characters`). Creatures and characters use `heroRig`, which skins the model to the procedural joints (one bone per joint, weights blended near the seams) so the existing animation drives it without tearing.
 - Hero materials are shared by nearby hull tones, so a long session doesn't keep making new ones.
 
 ## 0.7.1 — 2026-11-23 — Phone layout and fresh screenshots
