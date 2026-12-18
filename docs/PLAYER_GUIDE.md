@@ -238,7 +238,7 @@ Orange survey circles mark local hazards. The on-foot HUD shows the distance, sa
 - **Deposits** of ore, void crystals and relics can be extracted into your cargo hold.
 - **Locked caches** (red) need the Hacking skill.
 
-Wildlife comes in many body plans: four-legged beasts, two-legged raptors, low armoured crawlers (some with a scorpion's stinger), spiders, drifting floaters and winged flyers. All of them bite at close range, so keep your distance. Beasts and crawlers soak up fire, raptors and flyers are fast, and hurting one animal brings the rest of its pack. A pack of three or more is led by a bigger, tougher **alpha** that is worth more XP and always drops loot. **Ruin Guardians** are stone golems with a glowing core, and the toughest things on any planet.
+Wildlife comes in many body plans: four-legged beasts, two-legged raptors, low armoured crawlers (some with a scorpion's stinger), spiders, drifting floaters and winged flyers. You can watch them feed or glide from a distance. When one winds up to strike, you have **0.4 seconds** to get out of reach, slip behind it or take solid cover. It commits to a direction, so use the recovery after a miss to counterattack. Beasts and crawlers soak up fire, raptors and flyers are fast, and hurting one animal brings the rest of its pack. A pack of three or more is led by a bigger, tougher **alpha** that is worth more XP and always drops loot. **Ruin Guardians** are stone golems with a glowing core, and the toughest things on any planet.
 
 Walk back to your ship and press **E** to launch.
 

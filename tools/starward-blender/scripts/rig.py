@@ -10,6 +10,7 @@ from mathutils import Matrix, Vector, Quaternion
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from combat import ACTIONS, FALLS, combat
 from living import LIFE, SEATED, living
+from wildlife import Wildlife, EVENTS
 
 # Rest landmarks in a 2.3-unit Y-up frame. Left is the wearer's left (-X).
 #           hip x/z, shoulder x/y, elbow x/y, wrist x/y/z, armpit, arm release angle
@@ -176,14 +177,16 @@ def motion(clip, p, profile):
         pose['hand'+s] = rot(-.07,0,d*profile[-1])
     return y, pose
 
-def build(folder, name):
+def build(folder, name, wild):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    profile = PROFILES[name]
-    joints = skeleton(profile)
+    profile = PROFILES.get(name)
+    joints = wild.joints if wild else skeleton(profile)
+    root = 'body' if wild else 'hips'
+    label = 'Wildlife' if wild else 'Crew'
     data = json.loads((folder / (name+'.json')).read_text())
     scene = bpy.context.scene
     scene.render.fps = 30
-    scene.frame_start, scene.frame_end = 1, FRAMES['Walk']
+    scene.frame_start, scene.frame_end = 1, (wild.frames if wild else FRAMES)['Walk']
     mesh = bpy.data.meshes.new(name)
     idx = data['indices']
     mesh.from_pydata([(-x,z,y) for x,y,z in data['vertices']], [],
@@ -208,8 +211,8 @@ def build(folder, name):
     material.node_tree.links.new(tex.outputs['Color'],shader.inputs['Base Color'])
     mesh.materials.append(material)
 
-    arm = bpy.data.armatures.new('Crew')
-    rig = bpy.data.objects.new('Crew',arm)
+    arm = bpy.data.armatures.new(label)
+    rig = bpy.data.objects.new(label,arm)
     scene.collection.objects.link(rig)
     scene.view_layers[0].objects.active = rig
     rig.select_set(True)
@@ -218,7 +221,9 @@ def build(folder, name):
         e = arm.edit_bones.new(bone)
         e.head = C @ Vector(point)
         child = next((pos for p,pos in joints.values() if p==bone),None)
-        if child:
+        if wild:
+            e.tail = C @ Vector(wild.tips[bone])
+        elif child:
             e.tail = C @ Vector(child)
         elif bone=='head':
             e.tail = e.head+Vector((0,0,.4))
@@ -232,7 +237,7 @@ def build(folder, name):
     obj.parent = rig
     obj.modifiers.new('Skin','ARMATURE').object = rig
     groups = {n:obj.vertex_groups.new(name=n) for n in joints}
-    for i,weights in enumerate(skin(name,profile,data)):
+    for i,weights in enumerate(wild.weights(data) if wild else skin(name,profile,data)):
         for n,w in weights.items():
             if w:
                 groups[n].add([i],w,'REPLACE')
@@ -240,25 +245,31 @@ def build(folder, name):
     # Change of basis between Blender's bone-local rotation and the Y-up
     # unrotated rest axes used by the game for equipment and aiming.
     axes = {b.name:b.matrix_local.to_3x3().transposed() @ C.to_3x3() for b in arm.bones}
-    for clip,frames in FRAMES.items():
+    for clip,frames in (wild.frames if wild else FRAMES).items():
         act = bpy.data.actions.new(clip)
         act.use_fake_user = True
         controls.action = act
         for i in range(frames+1):
-            y, pose = motion(clip,i/frames,profile)
-            if clip in LIFE:
-                y, pose = living(clip,i/frames,profile,pose)
-            if clip in ACTIONS:
-                y, pose = combat(clip,i/frames,profile,pose)
+            if wild:
+                offset, pose = wild.pose(clip,i/frames)
+            else:
+                y, pose = motion(clip,i/frames,profile)
+                if clip in LIFE:
+                    y, pose = living(clip,i/frames,profile,pose)
+                if clip in ACTIONS:
+                    y, pose = combat(clip,i/frames,profile,pose)
+                offset = Vector((0,y-HIP,0))
             for n,r in pose.items():
                 b = rig.pose.bones[n]
                 basis = axes[n]
                 b.rotation_quaternion = (basis @ r.to_3x3() @ basis.transposed()).to_quaternion()
                 b.keyframe_insert('rotation_quaternion',frame=i+1,group=n)
-                if n=='hips':
-                    b.location = basis @ Vector((0,y-HIP,0))
+                if n==root:
+                    b.location = basis @ offset
                     b.keyframe_insert('location',frame=i+1,group=n)
-        if clip in FALLS or clip=='Sleep':
+        if wild:
+            wild.fit_floor(scene, obj, rig.pose.bones[root], axes[root], clip)
+        elif clip in FALLS or clip=='Sleep':
             # A coat and a rigid backpack touch the deck at different heights.
             # Fit against evaluated skinned vertices rather than bone tips.
             hips = rig.pose.bones['hips']
@@ -303,7 +314,7 @@ def build(folder, name):
         for curve in act.fcurves:
             for k in curve.keyframe_points:
                 k.interpolation = 'LINEAR'
-            if clip not in ACTIONS and clip not in ('Jump','Land'):
+            if clip not in ACTIONS and clip not in EVENTS and clip not in ('Jump','Land'):
                 curve.modifiers.new('CYCLES')
     controls.action = bpy.data.actions['Walk']
     scene.frame_set(3)
@@ -312,19 +323,19 @@ def build(folder, name):
             v = area.spaces.active
             v.shading.color_type = 'TEXTURE'
             v.overlay.show_overlays = False
-            v.region_3d.view_distance = 4.3
-            v.region_3d.view_location = (0,0,1.14)
+            v.region_3d.view_distance = max(4.3, max(wild.scale)*2.9) if wild else 4.3
+            v.region_3d.view_location = (0,0,2.5 if wild and wild.air else 1.14)
             v.region_3d.view_rotation = Vector((.9,.52,-.12)).to_track_quat('-Z','Y')
             v.region_3d.view_perspective = 'ORTHO'
     bpy.ops.wm.save_as_mainfile(filepath=str(folder/(name+'.blend')))
 
 
-def sample(folder,name):
+def sample(folder,name,wild):
     # Reopen to test the packed file and include edits from the Action Editor.
     bpy.ops.wm.open_mainfile(filepath=str(folder/(name+'.blend')))
-    rig = bpy.data.objects['Crew']
+    rig = bpy.data.objects['Wildlife' if wild else 'Crew']
     obj = bpy.data.objects[name]
-    joints = skeleton(PROFILES[name])
+    joints = wild.joints if wild else skeleton(PROFILES[name])
     bone_names = list(joints)
     weights = [[[bone_names.index(obj.vertex_groups[g.group].name),g.weight]
                 for g in v.groups if g.weight>0] for v in obj.data.vertices]
@@ -332,7 +343,7 @@ def sample(folder,name):
         if len(row)>4 or abs(sum(w for j,w in row)-1)>.0001:
             raise ValueError('Normalize weights and limit to four influences')
     clips = {}
-    for clip,frames in FRAMES.items():
+    for clip,frames in (wild.frames if wild else FRAMES).items():
         rig.animation_data.action = bpy.data.actions[clip]
         keys = {n:[] for n in joints}
         keys['position'] = []
@@ -348,7 +359,7 @@ def sample(folder,name):
                 keys[n].append([round(v,6) for v in (q.x,q.y,q.z,q.w)])
                 if not parent:
                     keys['position'].append([round(v,6) for v in local.translation])
-        if clip in ACTIONS and clip not in FALLS:
+        if not wild and clip in ACTIONS and clip not in FALLS:
             mask = ['spine','head']
             if clip!='Hit':
                 mask += ['shL','shR','elL','elR','handL','handR']
@@ -356,13 +367,15 @@ def sample(folder,name):
         if clip in LIFE and clip not in (*SEATED,'Sleep'):
             keys = {n:keys[n] for n in ('spine','head','shL','shR','elL','elR','handL','handR')}
         clips[clip] = dict(step=step, keys=keys)
-    payload = dict(bones=joints, clips=clips, weights=weights, release=PROFILES[name][-1])
+    payload = dict(bones=joints, clips=clips, weights=weights, release=None if wild else PROFILES[name][-1])
     (folder/(name+'.rig.json')).write_text(json.dumps(payload))
 
 
 args = sys.argv[sys.argv.index('--')+1:]
-for role in args[1:]:
-    folder = Path(args[0])
+folder = Path(args[0])
+wildlife = args[1]=='--wildlife'
+for role in args[2 if wildlife else 1:]:
+    wild = Wildlife(role,json.loads((folder/(role+'.json')).read_text())) if wildlife else None
     if not (folder/(role+'.blend')).exists():
-        build(folder,role)
-    sample(folder,role)
+        build(folder,role,wild)
+    sample(folder,role,wild)

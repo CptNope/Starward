@@ -6,7 +6,7 @@ Starward builds every ship, station, creature and character from code. Hero mode
 GLBs made with a local ComfyUI pipeline that replace those procedural meshes while the procedural
 systems keep running underneath: the seed still picks the model variant, the hull tone and the
 faction colour; guns, engines, turrets, cockpit camera, docking and collision still come from the
-procedural recipes. Characters use embedded Blender actions and creatures retain procedural motion.
+procedural recipes. Characters and creatures use embedded Blender actions on Medium and High.
 
 Everything falls back to procedural when a model isn't listed, fails to load, or the Low quality
 preset is on (which also skips the download).
@@ -179,7 +179,7 @@ The static optimizer used +Z forward, a 3500 triangle target, simplification err
 | Large ship (corvette to frigate) | 6,000–8,000 | 1024 WebP | ~240–330 KB |
 | Dreadnought | 12,000 | 2048 WebP | ~620–730 KB |
 | Station | 10,000 (shipyard 15,000) | 2048 WebP | ~0.5–0.9 MB |
-| Creature | 4,000–5,000 | 1024 WebP | ~140–350 KB |
+| Creature | 4,000–5,000 | 1024 WebP | ~260–450 KB |
 | Character | 4,000 | 1024 WebP | ~180–280 KB |
 
 Metal/roughness is kept at 512; the normal map is dropped (the game's look is flat panels). The
@@ -278,7 +278,8 @@ For Starward humanoids, use the [Blender skill](../tools/starward-blender/SKILL.
 - **Stations:** fitted along the model's own longest axis (a ring's width, a spire's height), so
   docking and collision feel the same. Warm window paint glows; beacons that would float outside
   the model are dropped.
-- **Creatures and legacy static characters** go through `heroRig` (the same code as
+- **Wildlife** uses seven distinct skeletons from [the Blender workflow](../tools/starward-blender/SKILL.md#wildlife). Each creature has a private skeleton and mixer. The geometry, textures and clips are shared. A procedural creature can switch to its loaded model in place without changing position, health or collision radius.
+- **Legacy static creatures and characters** go through `heroRig` (the same code as
   `tools/model-pipeline/three/rigToJoints.js`): the model is fitted over the procedural body and
   skinned to it. Each joint gets a bone; each vertex is weighted to the nearest body part's joint,
   blended with the next joint near the seams. The existing walk, flap, lunge and aim animation
@@ -291,7 +292,7 @@ For Starward humanoids, use the [Blender skill](../tools/starward-blender/SKILL.
 
 - `src/heroes.js` loads the manifest in the background (`loadHeroes`, skipped on Low), and builds
   hero hulls (`heroHull`), stations (`heroStation`) and rigged creatures and characters
-  (`heroRig` and `heroCharacter`). Its shader swaps the teal accent paint for the faction colour, tints the hull per
+  (`heroRig`, `heroCreature` and `heroCharacter`). Its shader swaps the teal accent paint for the faction colour, tints the hull per
   seed and makes warm windows glow. Hero materials are shared by nearby hull tones.
 - `src/ships.js`, `src/stations.js`, `src/creatures.js` and `buildCharacter` in `src/models.js`
   call it after building the procedural version.

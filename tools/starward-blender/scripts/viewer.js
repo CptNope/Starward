@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { buildCreature } from '../../../src/creatures.js';
+import { sampleWild, wildlifeClips } from '../../../src/wildlife.js';
 import { loadHeroes } from '../../../src/heroes.js';
 import { buildCharacter, animateCharacter } from '../../../src/models.js';
 import { genUniverse } from '../../../src/gen/universe.js';
@@ -8,20 +10,29 @@ import { combatClips, samplePose } from '../../../src/combat.js';
 import { startFall, fallPose, resetFall } from '../../../src/falls.js';
 
 const $ = id => document.getElementById(id);
-const {characters,assets,crew} = window.models;
+const {characters,assets,crew,wildlife} = window.models;
 const labels = crew ? ['Sitting','Eating','Drinking','Sleeping','Console duty','Repairs','Inventory','Talking','Listening'] : ['Compact grip','Rifle grip','Heavy grip','Compact recoil','Rifle recoil','Heavy recoil',
   'Magazine reload','Power cell reload','Weapon bash','Hit reaction','Backward fall','Forward fall','Crew down'];
-const roles = ['captain','engineer','soldier','pilot','scientist','smuggler','medic','ranger'];
+const roles = wildlife ? Object.keys(characters) : ['captain','engineer','soldier','pilot','scientist','smuggler','medic','ranger'];
 for (const k of roles) $('role').add(new Option(k[0].toUpperCase()+k.slice(1),k));
-;(crew ? lifeClips : combatClips).forEach((k,i)=>$('action').add(new Option(labels[i],k)));
-$('action').value=crew ? 'Drink' : 'ReloadMag';
+function selectActions() {
+  const role = $('role').value, selected = $('action').value;
+  const names = wildlife ? wildlifeClips(role) : crew ? lifeClips : combatClips;
+  const wildLabels = {Walk:role==='flyer'?'Flight':role==='floater'?'Drift':'Patrol',
+    Hunt:'Pursuit', Attack:({beast:'Charge',raptor:'Bite',crawler:'Sting',spider:'Pounce',
+      golem:'Slam',floater:'Tendril strike',flyer:'Dive'})[role]};
+  $('action').replaceChildren();
+  names.forEach((k,i)=>$('action').add(new Option(wildlife ? wildLabels[k] || k : labels[i],k)));
+  $('action').value=names.includes(selected) ? selected : wildlife ? 'Hunt' : crew ? 'Drink' : 'ReloadMag';
+}
+selectActions();
 
 async function boot() {
   const fetch = window.fetch.bind(window);
   window.fetch = async input => {
     if ((input.url || input).startsWith('blob:')) return fetch(input);
     const key = (input.url || input).split('/').pop();
-    if (key==='manifest.json') return Response.json({characters});
+    if (key==='manifest.json') return Response.json(wildlife ? {creatures:characters} : {characters});
     if (!assets[key]) throw Error('Missing '+key);
     return fetch('data:model/gltf-binary;base64,'+assets[key]);
   };
@@ -59,7 +70,7 @@ async function boot() {
     if (fall) resetFall(fall);
     if (actor) scene.remove(actor);
     if (!actors.has(role)) {
-      const c=buildCharacter(U.species[role==='ranger'?1:0],7,0x47768f,{
+      const c=wildlife ? buildCreature(7,1,role) : buildCharacter(U.species[role==='ranger'?1:0],7,0x47768f,{
         role:role==='ranger'?'scientist':role,companion:true,unarmed:crew});
       c.scale.setScalar(2.3/c.userData.height);
       actors.set(role,c);
@@ -74,9 +85,9 @@ async function boot() {
       rest.position.z=clip==='Sleep' ? 0 : .085;
       actor.position.y=clip==='Sleep' ? .51 : 0;
       if (clip==='Sleep') angle=-1.33;
-    } else u.gun.visible=true;
-    for (let i=0;i<35;i++) animateCharacter(actor,1/30,{aim:1});
-    duration=(crew ? u.motion.life : u.motion.combat)[clip].duration;
+    } else if (!wildlife) u.gun.visible=true;
+    if (!wildlife) for (let i=0;i<35;i++) animateCharacter(actor,1/30,{aim:1});
+    duration=wildlife ? u.wild.actions[clip].getClip().duration : (crew ? u.motion.life : u.motion.combat)[clip].duration;
     time=0;
     fall=['DeathFront','DeathBack','Down'].includes(clip) ? startFall(actor,clip) : null;
     $('label').textContent=$('role').selectedOptions[0].text+' · '+$('action').selectedOptions[0].text;
@@ -85,13 +96,15 @@ async function boot() {
   function draw() {
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if (r.domElement.width!==Math.floor(w*r.getPixelRatio()) || r.domElement.height!==Math.floor(h*r.getPixelRatio())) r.setSize(w,h,false);
-    const top=Math.max(1.62,1.65*h/w);
+    const role=actor.userData.plan;
+    const top=wildlife ? Math.max(role==='flyer'?1.48:1.94, (role==='beast'?3.2:2.64)*h/w) : Math.max(1.62,1.65*h/w);
     cam.top=top; cam.bottom=-top; cam.right=top*w/h; cam.left=-cam.right;
     cam.updateProjectionMatrix();
     cam.position.set(6*Math.sin(angle),2.34,-6*Math.cos(angle));
     cam.lookAt(0,1.09,0);
     const t=Math.min(1,time/duration), u=actor.userData;
-    if (crew) crewPose(actor,0,{},clip,t*duration);
+    if (wildlife) sampleWild(u.wild,clip,t);
+    else if (crew) crewPose(actor,0,{},clip,t*duration);
     else if (fall) { fall.age=0; fallPose(fall,t*duration); }
     else if (clip==='Hit') {
       samplePose(u,'AimRifle',0);
@@ -103,7 +116,8 @@ async function boot() {
   }
   $('toggle').onclick=()=>toggle(!playing);
   $('timeline').oninput=e=>{ toggle(false); time=duration*Number(e.target.value); draw(); };
-  $('action').onchange=$('role').onchange=pick;
+  $('action').onchange=pick;
+  $('role').onchange=()=>{selectActions();pick();};
   $('view').onclick=()=>{angle=-Math.PI/2;draw();};
   canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e.clientX;};
   canvas.onlostpointercapture=()=>drag=null;
@@ -114,7 +128,7 @@ async function boot() {
   let last=performance.now();
   function tick(now) {
     if (playing) {
-      time=(time+Math.min(.1,(now-last)/1000)*Number($('rate').value))%(duration+(crew ? 0 : fall ? .65 : .18));
+      time=(time+Math.min(.1,(now-last)/1000)*Number($('rate').value))%(duration+(wildlife ? (clip==='Death' ? .8 : 0) : crew ? 0 : fall ? .65 : .18));
       draw();
     }
     last=now;

@@ -45,7 +45,7 @@
 - [x] Animation 3 · Animate forward and backward deaths, player defeat, companion knockdown and wildlife collapse
 - [x] Animation 4 · Seat crew for meals, animate bunk rest and give ship and base workers task-specific motions
 - [x] Animation 4 · Animate speaking and listening in a paused crew conversation
-- [ ] Animation 5 · Give wildlife distinct gaits, feeding, flight and attack sequences
+- [x] Animation 5 · Give wildlife distinct gaits, feeding, flight and attack sequences
 - [ ] Animation 6 · Add per-foot terrain placement, hand contacts and climbing
 - [ ] Animation 7 · Animate landing gear, ramps, controls and ship machinery
 - [ ] 0.20 · Prototype settlement emergencies and time-limited relief contracts
@@ -302,7 +302,19 @@ Player defeat pulls the camera back for a 1.2-second fall and keeps the existing
 
 **Verification.** The [rig checks](../tests/motion.mjs) validate all 33 actions per character, loop closure, sleep contact, prop visibility and return to standing. [Cabin tests](../tests/crew.mjs) cover 1,726 routes and [layout checks](../tests/cabin-plan.mjs) cover 102 player stations on eight hulls. The [living crew](../tests/living-test.py) and [crew integration](../tests/crew-test.py) browser runs passed on Low, Medium, High and missing model downloads. Medium also passed settlement resupply with a posted engineer. See the [Blender workflow](../tools/starward-blender/SKILL.md) for the offline viewer.
 
-**Next.** Phase 5 covers wildlife movement, feeding, flight and attacks. Check prop contact for unusually tall species and performance in a full dreadnought on physical mobile hardware.
+**Follow-up.** Check prop contact for unusually tall species and performance in a full dreadnought on physical mobile hardware.
+
+### Wildlife · Phase 5
+
+![A crawler at the contact frame of its sting in the wildlife viewer](images/wildlife-studio.jpg)
+
+The seven ComfyUI meshes now carry 50 Blender actions. Beasts charge, raptors bite, crawlers sting, spiders pounce, floaters reach with their tendrils and flyers dive. A ruin guardian keeps watch and slams both fists. Each body has its own flinch and fall.
+
+Patrols alternate with feeding and rest. A flyer can glide between wingbeats. Once a creature gives chase, its gait follows actual movement after collisions. At close range it commits to a heading. The strike lands 0.4 seconds later if the target is still in reach, ahead and clear of cover. A miss leaves the rest of the second for recovery. Low and missing models use procedural animation on the same clock.
+
+**Verification.** The [wildlife checks](../tests/wildlife.mjs) sample all seven rigs, check loop seams and flat ground contact, and test evasion at four frame rates. The [browser encounter](../tests/wildlife-test.py) exercises feeding, impact, dodging, pursuit, hit reactions, death and cleanup across Low, Medium, High and a blocked download. The [Blender skill](../tools/starward-blender/SKILL.md#wildlife) includes the offline viewer and editing instructions.
+
+**Next.** Phase 6 covers per-foot terrain placement, hand contacts and climbing. Falls currently fit a flat plane at the actor’s feet. Check slopes, nearby rocks and fast turns first. Feeding is a visual routine and flight follows the ground path.
 
 ## Target trip
 

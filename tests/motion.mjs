@@ -1,6 +1,6 @@
 // Exercise the shipped GLBs and actual runtime with local files and no WebGL.
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { localModels } from './local-models.mjs';
 import * as THREE from 'three';
 import { loadHeroes, heroCount } from '../src/heroes.js';
 import { buildCharacter, animateCharacter, muzzleWorld, disposeTree } from '../src/models.js';
@@ -12,24 +12,7 @@ import { startFall, fallPose, resetFall } from '../src/falls.js';
 import { crewPose, mealAt } from '../src/crew-poses.js';
 import { travel, clips, lifeClips } from '../src/motion.js';
 
-const manifest = JSON.parse(await readFile('models/manifest.json'));
-const base = 'https://models.invalid/';
-const fetchBlob = globalThis.fetch;
-globalThis.self = globalThis;
-globalThis.createImageBitmap = async () => ({ width: 1, height: 1 });
-globalThis.Image = class {
-  height = 1;
-  set src(url) { queueMicrotask(() => this.onload()); }
-};
-globalThis.ProgressEvent = class {};
-globalThis.fetch = async input => {
-  const url = input.url || input;
-  if (url.startsWith('blob:')) return fetchBlob(input);
-  assert.ok(url.startsWith(base));
-  const file = url.slice(base.length);
-  if (file === 'manifest.json') return Response.json({ characters: manifest.characters });
-  return new Response(await readFile('models/' + file));
-};
+const {manifest,base} = await localModels('characters');
 const U = genUniverse('STARWARD');
 function actor(role) {
   return buildCharacter(U.species[role === 'ranger' ? 1 : 0], 7, 0x778899,

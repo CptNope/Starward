@@ -1,6 +1,6 @@
 ---
 name: starward-blender
-description: Rig Starward humanoid GLBs, edit Blender skin weights, locomotion, combat, death and living crew actions, bake game-ready character files and verify them in Three.js. Use for crew, player or NPC animation work on the Starward repository.
+description: Rig Starward humanoid and wildlife GLBs, edit Blender skin weights, locomotion, combat, death and living crew actions, bake game-ready character files and verify them in Three.js. Use for wildlife, crew, player or NPC animation work on the Starward repository.
 ---
 
 # Starward Blender
@@ -50,6 +50,22 @@ From the repository root, run `node tools/starward-blender/scripts/preview.mjs d
 - For dialogue, inspect both Talk and Listen from the front. Verify a reply restarts the gesture without advancing the ship or base worker’s path.
 
 Run `node tools/starward-blender/scripts/preview.mjs --crew dist/crew-preview.html` for the unarmed viewer with props. Run `python tests/living-test.py` on the served game to check the real furniture, prop transitions, dialogue and pause behavior.
+
+## Wildlife
+
+Use the creatures section of models/manifest.json. Start with a fresh stage. Omit the creature names to build all seven.
+
+```sh
+node tools/starward-blender/scripts/build.mjs --wildlife dist/fauna-pass crawler flyer
+```
+
+[Wildlife.py](scripts/wildlife.py) fits joints to each mesh in its normalized rest pose. Measure x and z as fractions of half the width and depth, and y as a fraction of the full height. Edit layout and the skin masks together if the silhouette changes. Inspect the Wildlife armature in Pose Mode, especially stingers, wing membranes, toes, tentacles and weight transitions across seams.
+
+- Keep the body root and the animation names. The sampler reads body translation and joint rotations. To resample hand edits, set SAMPLE_BLEND as in the engineer example and use the same wildlife command and stage.
+- Attack starts at frame 1 and makes contact on frame 13 at 30 fps. Keep the one-second duration and contact aligned with src/wildlife.js. Check the tell and recovery from the player's side.
+- Match both ends of Idle, Walk, Hunt and Feed. The golem uses Guard in place of Feed. The flyer also has Glide. Check the end of Death on a flat floor and the clearance under a diving flyer. Manual edits need a new contact check.
+
+Copy the reviewed GLBs to models. Run `node tests/wildlife.mjs` and `node tools/starward-blender/scripts/preview.mjs --wildlife dist/wildlife.html`. Open the local viewer and scrub each action. Rebuild the game, serve dist on port 8766 and run `python tests/wildlife-test.py` with Chrome and Playwright.
 
 ## Review in game
 

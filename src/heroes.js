@@ -9,6 +9,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { combatClips } from './combat.js';
 import { animator, clips, lifeClips } from './motion.js';
+import { wildlifeClips, wildAnimator } from './wildlife.js';
 import { Q } from './quality.js';
 
 const sets = { hulls: {}, stations: {}, creatures: {}, characters: {} };  // set -> key (hull class, station kind) -> [{ geometry, material, size }]
@@ -23,11 +24,15 @@ export function loadHeroes(base = 'models/') {
       let mesh = null; gltf.scene.traverse(o => { if (!mesh && o.isMesh) mesh = o; });
       if (!mesh) return;
       mesh.geometry.computeBoundingBox(); mesh.geometry.userData.shared = true;
+      const animal = set === 'creatures' && mesh.isSkinnedMesh;
+      if (animal && (!mesh.skeleton.getBoneByName('body') ||
+          !wildlifeClips(key).every(name=>gltf.animations.some(a=>a.name===name))))
+        throw Error('Incomplete wildlife rig');
       const animated = set === 'characters' && mesh.isSkinnedMesh;
       if (animated && (![...clips,...combatClips,...lifeClips].every(k => gltf.animations.some(a => a.name === k)) ||
           !['hips','spine','head','hipL','hipR','kneeL','kneeR','bootL','bootR','shL','shR','elL','elR','handL','handR']
             .every(k => mesh.skeleton.getBoneByName(k)))) throw Error('Incomplete crew rig');
-      (sets[set][key] ||= []).push({ rig: animated ? gltf : null, geometry: mesh.geometry, material: mesh.material, size: mesh.geometry.boundingBox.getSize(new THREE.Vector3()), file: f });
+      (sets[set][key] ||= []).push({ rig: animated || animal ? gltf : null, geometry: mesh.geometry, material: mesh.material, size: mesh.geometry.boundingBox.getSize(new THREE.Vector3()), file: f });
     }).catch(e => console.warn('[heroes] skipped', f, e.message))))),
   )).catch(e => console.warn('[heroes] no hero models', e.message)).then(() => hulls);
   return ready;
@@ -122,6 +127,25 @@ export function heroCharacter(key, seed, root, u, outfit, accent) {
   u.hero = h.file;
   u.release = body.userData.release || 0;
   u.motion = animator(model, h.rig.animations);
+  return true;
+}
+
+// One independent skeleton per animal. Keep the procedural height/radius
+// for combat and use uniform scaling to preserve the authored proportions.
+export function heroCreature(root, u, seed, color, accent) {
+  if (!heroAvailable('creatures',u.plan)) return false;
+  const list = sets.creatures[u.plan], h = list[(seed>>>3)%list.length];
+  if (!h.rig) return false;
+  const model = clone(h.rig.scene);
+  const mesh = model.getObjectByProperty('isSkinnedMesh',true);
+  const height = u.plan==='flyer' ? .48 : u.plan==='floater' ? .68 : 1;
+  model.scale.setScalar(u.height*height/2.3);
+  mesh.material = heroMaterial(h.material,color,accent);
+  mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0,1.4,0),Math.max(5,h.size.length()));
+  root.add(model);
+  u.wild = wildAnimator(model,h.rig.animations);
+  u.body = mesh.skeleton.getBoneByName('body');
+  u.hero = h.file;
   return true;
 }
 

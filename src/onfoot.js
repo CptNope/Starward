@@ -12,6 +12,7 @@ import { bashDuration, bashImpact, bashTarget, magazine, react, viewCombat } fro
 import { fallPose, startFall } from './falls.js';
 import { face, travel } from './motion.js';
 import { buildCharacter, animateCharacter, muzzleWorld, glowSprite, mat, disposeTree } from './models.js';
+import { hunt } from './wildlife.js';
 import { buildCreature, animateCreature } from './creatures.js';
 
 // Aim-in tell: an armed NPC who gets a shot on a new target raises the rifle and charges a glow
@@ -463,31 +464,29 @@ export class OnFootMode {
     }
     let moveTo = null, speed = a.kind === 'creature' ? (6 + a.level * 0.1) * (a.spd || 1) : 4.5;
     const t = a.target && (a.target.isPlayer ? (me.alive ? me : null) : (a.target.alive ? a.target : null));
-    if (t) {
+    if (a.kind === 'creature') {
+      moveTo = hunt(this,a,t,dt);
+      speed *= t ? 1.25 : .35;
+    } else if (t) {
       const d = t.pos.distanceTo(a.pos);
       a.mesh.rotation.y = Math.atan2(-(t.pos.x - a.pos.x), -(t.pos.z - a.pos.z));
-      if (a.kind === 'creature') {
-        if (d > a.radius + 1.6) moveTo = t.pos; else if ((a.cool -= dt) <= 0) { a.cool = 1.0; a.lunge = 1; const dm = a.bite || 6 + a.level * 3.2; t.isPlayer ? this.playerHit(dm, 'kinetic') : t.hit(dm, 'kinetic', { owner: a }); }
-        speed *= 1.25;
-      } else {
-        const w = a.npc.weapon.weapon;
-        const pref = Math.min(18, w.range * 0.5);
-        if (d > pref) moveTo = t.pos; else if (d < pref * 0.5) moveTo = _v.copy(a.pos).sub(t.pos).add(a.pos);
-        a.cool -= dt;
-        // Aim in again whenever the target changes or steps out of range.
-        if (t !== a.aimTgt || d >= w.range) { a.aimTgt = t; a.windMax = WINDUP + Math.random() * WINDUP_JITTER; a.windup = a.windMax; a.aimCue = false; }
-        else if (a.windup > 0) {
-          a.windup -= dt;
-          if (!a.aimCue && t.isPlayer) { a.aimCue = true; this.game.audio.aimIn(d); }
-        }
-        if (!a.reload && a.cool <= 0 && d < w.range && a.windup <= 0) {
-          a.cool = 1 / w.rate * (1.4 + Math.random());
-          const mz = muzzleWorld(a.mesh); const origin = mz ? mz.clone() : a.center.clone().setY(a.center.y + 0.2);
-          a.rounds--; a.kick = 1;
-          const tgt = t.isPlayer ? this.meProxy.pos.clone() : t.center.clone();
-          tgt.x += (Math.random() - 0.5) * 1.6; tgt.y += (Math.random() - 0.5) * 1.2;
-          fireWeapon(this.proj, a.npc.weapon, origin, tgt.sub(origin).normalize(), a, { dmg: 0.5, rate: 1, vel: 1 }, null);
-        }
+      const w = a.npc.weapon.weapon;
+      const pref = Math.min(18, w.range * 0.5);
+      if (d > pref) moveTo = t.pos; else if (d < pref * 0.5) moveTo = _v.copy(a.pos).sub(t.pos).add(a.pos);
+      a.cool -= dt;
+      // Aim in again whenever the target changes or steps out of range.
+      if (t !== a.aimTgt || d >= w.range) { a.aimTgt = t; a.windMax = WINDUP + Math.random() * WINDUP_JITTER; a.windup = a.windMax; a.aimCue = false; }
+      else if (a.windup > 0) {
+        a.windup -= dt;
+        if (!a.aimCue && t.isPlayer) { a.aimCue = true; this.game.audio.aimIn(d); }
+      }
+      if (!a.reload && a.cool <= 0 && d < w.range && a.windup <= 0) {
+        a.cool = 1 / w.rate * (1.4 + Math.random());
+        const mz = muzzleWorld(a.mesh); const origin = mz ? mz.clone() : a.center.clone().setY(a.center.y + 0.2);
+        a.rounds--; a.kick = 1;
+        const tgt = t.isPlayer ? this.meProxy.pos.clone() : t.center.clone();
+        tgt.x += (Math.random() - 0.5) * 1.6; tgt.y += (Math.random() - 0.5) * 1.2;
+        fireWeapon(this.proj, a.npc.weapon, origin, tgt.sub(origin).normalize(), a, { dmg: 0.5, rate: 1, vel: 1 }, null);
       }
     } else {
       a.wanderT -= dt;
@@ -507,10 +506,12 @@ export class OnFootMode {
           else face(a.mesh, Math.atan2(-dir.x, -dir.z), dt);
         }
         env.collide(a.pos, a.radius);
-        if (a.kind === 'creature') { a.walkT += dt; a.moving = speed; }
       }
     }
-    if (a.kind === 'creature') { animateCreature(a.mesh, dt, { walkT: a.walkT, speed: a.moving || 0, lunge: a.lunge || 0 }); a.moving = 0; a.lunge = 0; }
+    if (a.kind === 'creature') {
+      const movement = travel(a.mesh,dt,a.pos.x-oldX,a.pos.z-oldZ);
+      animateCreature(a.mesh,dt,{speed:movement.speed,hunting:!!t,feeding:a.feeding,strike:a.strike});
+    }
     else {
       let pitch = 0;
       if (t) { const tp = t.isPlayer ? this.meProxy.pos : t.center; pitch = Math.atan2(tp.y - (a.pos.y + a.height * 0.62), Math.hypot(tp.x - a.pos.x, tp.z - a.pos.z)); }

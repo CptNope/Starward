@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { sampleWild } from './wildlife.js';
 import { samplePose } from './combat.js';
 
 const smooth = THREE.MathUtils.smoothstep;
@@ -10,7 +11,7 @@ export function startFall(mesh, clip) {
   const u = mesh.userData;
   const bones = u.motion ? mesh.getObjectByProperty('isSkinnedMesh',true).skeleton.bones : [];
   const initial = bones.map(b => [b,b.quaternion.clone(),b.position.clone()]);
-  const duration = u.motion?.combat[clip].duration || .95;
+  const duration = u.wild?.actions.Death.getClip().duration || u.motion?.combat[clip].duration || .95;
   const start = u.body || u.hips;
   return { mesh, clip, duration, initial, age:0, start:start.position.clone(), rotation:start.rotation.clone() };
 }
@@ -19,6 +20,7 @@ export function fallPose(f, dt) {
   const { mesh, clip, initial } = f, u = mesh.userData;
   f.age += dt;
   const p = Math.min(1, f.age/f.duration);
+  if (u.wild) return sampleWild(u.wild,'Death',p,p===1 ? 0 : dt);
   if (u.gun) u.gun.visible = p < .23;
   if (u.motion) {
     const weight = smooth(p,0,.19);

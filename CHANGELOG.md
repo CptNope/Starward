@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Wildlife
+
+- Give all seven creature types distinct Blender movement cycles, attacks, flinches and deaths. Animals stop to feed, flyers glide and ruin guardians stand watch.
+- Telegraph each strike for 0.4 seconds. Step out of reach, get behind the attacker or take cover to dodge it.
+- Add a wildlife mode to the Blender skill and offline animation viewer.
+
 ## Unreleased — Living crew
 
 - Add 72 Blender actions to the eight crew models, with seated meals, bunk rest, console work, repairs, inventory checks and conversation gestures.

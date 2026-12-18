@@ -7,9 +7,11 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 
-const stage = resolve(process.argv[2] || 'dist/animation');
-const roles = JSON.parse(readFileSync('models/manifest.json')).characters;
-const names = process.argv.length > 3 ? process.argv.slice(3) : Object.keys(roles);
+const wildlife = process.argv.includes('--wildlife');
+const args = process.argv.slice(2).filter(s=>s!=='--wildlife');
+const stage = resolve(args[0] || 'dist/animation');
+const roles = JSON.parse(readFileSync('models/manifest.json'))[wildlife ? 'creatures' : 'characters'];
+const names = args.length > 1 ? args.slice(1) : Object.keys(roles);
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
   'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder,
@@ -40,7 +42,7 @@ for (const name of names) {
 
 execFileSync(process.env.BLENDER || 'blender', [
   '-b', '--factory-startup', '--python-exit-code', '1', '-P',
-  fileURLToPath(new URL('./rig.py',import.meta.url)), '--', stage, ...names,
+  fileURLToPath(new URL('./rig.py',import.meta.url)), '--', stage, ...(wildlife ? ['--wildlife'] : []), ...names,
 ], { stdio:'inherit' });
 
 for (const [name, {doc,file,prim,vertices}] of models) {
@@ -57,10 +59,10 @@ for (const [name, {doc,file,prim,vertices}] of models) {
     for (const joint of s.listJoints()) joint.dispose();
     s.dispose();
   }
-  mesh.setScale([1,1,1]).setName(name).setExtras({release:rig.release});
+  mesh.setScale([1,1,1]).setName(name).setExtras(wildlife ? {plan:name} : {release:rig.release});
   prim.getAttribute('POSITION').setArray(new Float32Array(vertices.flat())).setNormalized(false);
   const attr = (type,array)=>doc.createAccessor().setBuffer(root.listBuffers()[0]).setType(type).setArray(array);
-  const skin = doc.createSkin('Crew');
+  const skin = doc.createSkin(wildlife ? 'Wildlife' : 'Crew');
   const nodes = {}, inverses = [];
   for (const [id,[parent,point]] of Object.entries(rig.bones)) {
     const origin = parent ? rig.bones[parent][1] : [0,0,0];
@@ -69,7 +71,8 @@ for (const [name, {doc,file,prim,vertices}] of models) {
     skin.addJoint(joint);
     inverses.push(1,0,0,0, 0,1,0,0, 0,0,1,0, -point[0],-point[1],-point[2],1);
   }
-  skin.setSkeleton(nodes.hips).setInverseBindMatrices(attr('MAT4',new Float32Array(inverses)));
+  const pivot = wildlife ? nodes.body : nodes.hips;
+  skin.setSkeleton(pivot).setInverseBindMatrices(attr('MAT4',new Float32Array(inverses)));
   mesh.setSkin(skin);
   const indices = new Uint8Array(vertices.length*4), weights = new Uint8Array(indices.length);
   rig.weights.forEach((row,i)=>{
@@ -84,13 +87,13 @@ for (const [name, {doc,file,prim,vertices}] of models) {
   prim.setAttribute('WEIGHTS_0',attr('VEC4',weights).setNormalized(true));
   for (const [clip,{step,keys}] of Object.entries(rig.clips)) {
     const anim=doc.createAnimation(clip);
-    const times=attr('SCALAR',Float32Array.from(keys.spine,(_,i)=>i*step/30));
+    const times=attr('SCALAR',Float32Array.from(keys.spine || keys.body,(_,i)=>i*step/30));
     for (const [id,values] of Object.entries(keys)) {
       const pos=id==='position';
       const output=attr(pos?'VEC3':'VEC4',new Float32Array(values.flat()));
       const sampler=doc.createAnimationSampler().setInput(times).setOutput(output);
       const channel=doc.createAnimationChannel().setSampler(sampler)
-        .setTargetNode(pos?nodes.hips:nodes[id]).setTargetPath(pos?'translation':'rotation');
+        .setTargetNode(pos?pivot:nodes[id]).setTargetPath(pos?'translation':'rotation');
       anim.addSampler(sampler).addChannel(channel);
     }
   }
@@ -98,7 +101,8 @@ for (const [name, {doc,file,prim,vertices}] of models) {
   const dest = resolve(stage,file);
   await io.write(dest,doc);
   const check = (await io.read(dest)).getRoot();
-  if (check.listSkins()[0].listJoints().length!==15 || check.listAnimations().length!==33)
+  const actions = wildlife ? (name==='flyer' ? 8 : 7) : 33;
+  if (check.listSkins()[0].listJoints().length!==Object.keys(nodes).length || check.listAnimations().length!==actions)
     throw Error('Rig readback failed for '+name);
   console.log('Checked',file);
 }
