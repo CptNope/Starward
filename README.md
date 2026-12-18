@@ -14,7 +14,7 @@ Chat and voice: **#starward** on the [Jeremy Anderson Tech Discord](https://disc
 
 Downloads: an offline copy of the game and the **original soundtrack** are attached to each [release](https://github.com/CptNope/Starward/releases).
 
-[Player guide](docs/PLAYER_GUIDE.md) · [Developer guide](docs/DEVELOPMENT.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/CptNope/Starward/issues/new/choose)
+[Player guide](docs/PLAYER_GUIDE.md) · [Developer guide](docs/DEVELOPMENT.md) · [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/CptNope/Starward/issues/new/choose)
 
 Made by **[Jeremy Anderson Tech](https://jeremyanderson.tech/)**
 

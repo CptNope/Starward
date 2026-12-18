@@ -1,0 +1,164 @@
+# Starward • From the helm to the shoreline
+
+**Design and engineering plan for [v0.8.1](https://github.com/CptNope/Starward/tree/0d222862a91fa11e6b4910237f8226a552e55c02) · [main at 0d22286](https://github.com/CptNope/Starward/commit/0d222862a91fa11e6b4910237f8226a552e55c02)**
+
+## Progress tracker
+
+- [ ] 0.9 · Keep terrain, resources and encounters consistent across quality settings
+- [ ] 0.9 · Shape all eight biomes and improve shorelines, survey and safe landing
+- [ ] 0.9 · Add a ComfyUI coastal arch, procedural fallback and ore landmark
+- [ ] 0.9 · Finish route choices, field hazards, pad detailing and device profiling
+- [ ] 0.10 · Build a modular interior kit and distinct visiting ship layouts
+- [ ] 0.11 · Add a furnished cockpit and working instruments
+- [ ] 0.12 · Walk around the Wayfarer, use the bench and persist upgrades
+- [ ] 0.13 · Expand ship customization, progression and exploration
+
+Version numbers are planning targets. Check a box once its changes and tests are on this branch.
+
+## The first playable trip
+
+Fly the starter **Wayfarer** toward an Oceanic planet. Through the canopy, the survey identifies a pale beach below a split basalt arch. A longer route follows dry sand. A shortcut crosses exposed tidal flats where predators hunt. The same arch is visible during touchdown and points back toward the ship on foot.
+
+Mine ore at the foot of the arch. At the hatch, choose **Enter cabin** or **Launch**. Inside, walk past a cargo rack that fills as you mine, refine ore into parts, and fit a survey upgrade at the bench. Sit at the helm. On the next approach, the console picks out a mineral-rich ridge that was invisible on the first survey. Hail a passing freighter and recognize the same bench tucked into a working cargo bay.
+
+**Build this trip first.** It gives the terrain a purpose, makes the cockpit useful, and gives players a reason to come home. Keep the existing quick launch, chase cameras and station menus. All designs, costs and targets below are proposals.
+
+## What the review uncovered
+
+| Finding | Why it matters |
+|---|---|
+| **154 of 154** sampled planets moved the first generated deposit between Low and High. **74** also changed its commodity. | [Prop density consumes the same random sequence as later gameplay](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/ground.js#L42-L186). A graphics change can reroll a mining trip. |
+| **4.25%** mean underwater coverage across 84 Oceanic landing maps, ranging from **0.19% to 11.16%**. | The eight [biomes](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/data.js#L150-L159) share a basic height formula. Oceanic uses the same relative sea level as Jungle and Toxic. The dominant experience can still be rolling dry hills. |
+| The survey builds a center pad. Actual landing rebuilds the surface around the chosen spot. The globe uses a separate noise function. | [Survey](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/ui.js#L551-L595), [ground](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/ground.js#L42-L186) and [orbit](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/models.js#L373-L391) can disagree. The map should predict the shore, landmark and walk from the resolved pad. |
+| The strongest listed ambient hazard drains 2.5 shield/s at baseline. Personal regeneration starts at 4/s after three seconds without a hit. | [Regen and damage](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/onfoot.js#L289-L291) make an undisturbed walk relatively safe. Give players visible danger zones with routes around them before raising damage. |
+| Cockpit mode already exists. Friendly visits, disabled ships and derelicts already share an interior generator. | [The flight camera](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/space.js#L732-L749) has a seat position but no furnished cockpit. [Ship interiors](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/interior.js#L7-L106) have connected rooms, a bridge and an airlock. Most of the space lacks visual clues about each room's job. |
+| The [Workshop](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/ui.js#L732-L735) already handles salvage, tier upgrades and reforging. | Extend those rules. The missing pieces are recipes that use mined cargo, an onboard location and persistent upgrades players can see. |
+
+**Visual read.** In the [landing shot](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/docs/images/planet.jpg), the detailed captain, creatures and ship draw the eye against a bare pad and scattered cone trees. In the [boarding shot](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/docs/images/boarding.jpg), the airlock ring reads clearly but little indicates where the bridge is. Start with pad edges, silhouettes, doorway frames and directional lighting. They will be visible much more often than small clutter.
+
+## Delivery order
+
+| Change | What players get | Ready when |
+|---|---|---|
+| 1 · Stabilize worlds | Reliable survey and resource locations | Changing quality or moving the pad cannot reroll the map. |
+| 2 · Oceanic showcase | One recognizable coast, two routes, one payoff | A player can find the ore and return by landmarks with markers hidden. |
+| 3 · Ship spaces | A furnished visiting freighter and a Wayfarer cabin built from one kit | Walking, boarding combat, looting, claiming and leaving work with every GLB missing. |
+| 4 · Working cockpit | A seated view with live instruments and a clear firing lane | Switching views preserves aim during boost, roll, descent and combat. |
+| 5 · Home and workshop | Enter, craft, upgrade, fly, save and return | The upgrade changes the next survey. Visits never mint loot, heal for free or duplicate crew. |
+| 6 · Expand | Seven more terrain treatments and all hull families | Each new world changes a route or decision. Each hull remains navigable on Low. |
+
+Changes 1–2 are the first terrain release. Prototype 3–5 with simple geometry while art is being selected. Finish the whole trip before commissioning more models.
+
+## 1 · Make the survey trustworthy
+
+- **Extract a pure surface generator** from [ground.js](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/ground.js#L42-L186). Keep the existing planet IDs, generation order in [getSystem](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/gen/universe.js#L106-L125), site locations and 900 × 900 footprint. Generate a stable base height grid, sites, shore distance, slope, local moisture and landmarks once. Use a single sampling function for physics, map colors, spawn rules and mesh generation. Measure one shared grid on Low before adding render-only detail.
+- **Separate random streams.** Preserve the old site sequence. Derive independent streams from the immutable planet seed for rocks, wildlife, deposits, caches, missions and dressing. Fork before consuming any random numbers. Keep collision-bearing objects on all tiers and thin only decorative instances. Roll each deposit/cache count once outside its loop. Today the loop condition rerolls the limit.
+- **Choose the pad last.** Keep the existing ±380 limit and 62-unit site clearance. Check the pad footprint, player spawn, slope, water, hazards, landmarks and critical paths. Show the actual snapped marker and the reason it moved. Apply one local leveling patch at the resolved height. Update the ship, player, exit, camera and colliders to use that height. Existing buildings and pad coordinates assume zero. Leave distant terrain untouched.
+- **Make the globe tell the same story.** Share each planet's palette, sea coverage and large-scale feature type with [planetTexture](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/models.js#L373-L391). Describe the current survey as a landing region. Exact globe-to-ground coordinates and continuous atmospheric flight can wait.
+- **Regression check.** Compare stable IDs, positions, contents and colliders across all three presets, center and edge pads, and repeated loads. Include active raid missions. Preserve existing universe/system/planet IDs for old saves. Surface placements may change once when the new generator ships.
+
+## 2 · Give each biome a shape and a decision
+
+Start Oceanic with a curved coast, shallow shelf and a raised spine. Choose sea level from an elevation percentile, then validate the finished map. Try **35–55% water in the playable region**. Require a connected dry path from every accepted pad to required sites and at least one ore seam. Use a walkability grid expanded by player radius. If a map fails, adjust the channel or add a natural causeway, then use a known-safe fallback after bounded retries. Keep deep water out of the playable path until swimming exists.
+
+| World | Terrain, landmark and local detail | Player decision |
+|---|---|---|
+| Oceanic | Split arch, scalloped beach, dark wet sand, low tide pools | Dry ridge or predator shortcut to shoreline ore |
+| Volcanic | Broken caldera, black basalt columns, glowing flow channels | Time a vent crossing for rich ore or skirt the rim |
+| Frozen | Glacial trough, blue ice fins, wind-scoured snow | Follow sheltered crystal cracks or take the exposed pass |
+| Jungle | Layered canopy, root bridges, fern clearings, braided river | Use a ridge for visibility or search dense undergrowth for caches |
+| Desert | Wind-aligned dune chains, sandstone spires and hardpan | Scout from a crest or approach a camp under cover |
+| Barren | Overlapping impact craters, ejecta fans and a wreck silhouette | Descend for salvage or stay on the rim above ambushers |
+| Toxic | Terraced pools, fungal shelves and visible vapor pockets | Spend protection to reach relics or stay on clean islands |
+| Crystalline | Fractured plates, geode bowls, clustered shard spires | Mine an exposed vein or enter a guarded geode |
+
+**Visual hierarchy.** Give each landing one horizon shape visible within Low's 160-unit draw distance from a recommended pad, a few mid-distance clusters, and ground detail around the player's feet. Blend by slope, elevation and wetness. Scatter by habitat, reserve sightlines and keep a clear path around the hatch. Add pad seams, approach lights and contact shadows. Reuse instancing for small props.
+
+**Mechanical hierarchy.** Drive warnings, damage, AI avoidance and survey overlays from the same local hazard mask. Start with a visible warning, then pulses that interrupt regeneration inside severe zones. Preserve Survival resistance. Test an untrained captain, a trained captain and a depleted shield. Keep landings, exits and mandatory objectives safe.
+
+## 3 · Build a room kit for other ships and yours
+
+Keep the [five-unit grid and 5.2-unit ceiling](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/interior.js#L7-L106). Split layout, room purpose, prop sockets and occupant generation. Assign the airlock and bridge first. Reserve a traversable lane, door clearance, captain position and mission crate, then fill wall and floor sockets. Tiny layouts can combine stations along one wall. Use separate seeds for room dressing and occupants.
+
+| Ship | Readable room sequence | What changes during a visit |
+|---|---|---|
+| Fighter, scout, interceptor | Seat → compact service alcove → hatch | A fold-down bench, wall locker and one crew station make small ships usable. |
+| Freighter | Cargo lock → loading aisle → machine shop → bridge | Cargo colors mark trade bays. A peaceful quartermaster offers the existing shop. Stacks provide cover in a fight. |
+| Gunship, corvette, frigate | Security checkpoint → armory → engineering → bridge | Reinforced ribs and shielded consoles create defensive positions. Keep flanking space. |
+| Dreadnought | Hangar threshold → reactor gallery → command deck | Tall machinery and numbered sectors make the longer return journey readable. |
+| Derelict variant | Apply to any layout | Dark panels, intermittent power, a breached conduit and emergency arrows lead to salvage and back. |
+
+Use faction-tinted trim, large room glyphs and a consistent floor stripe back to the lock. Reserve cyan for usable stations, with shapes and labels for color accessibility. Give solid consoles and cover simple shared collision and shot blockers. The third-person camera also probes shot blockers. Test the route in both views after placing props. Keep friendly visits, combat, derelict loot and capture rules separate from the player cabin.
+
+### First ComfyUI production batch
+
+Use the [existing MOSS-Image → TRELLIS.2 workflow](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/docs/MODELS.md). Make four concept candidates per object, select by silhouette at game size, then generate one mesh. Build fitted floors, door holes, canopy rails and display surfaces in code or Blender. Generated meshes work best here as interchangeable details.
+
+| Order | Object | Reuse and fit | Proposed triangle / texture ceiling |
+|---|---|---|---|
+| 1 | Split basalt arch | Coastal landmark, alternate rock material for Barren. Author the opening and collision explicitly. | 4,000 / 1024 |
+| 2 | Exposed mineral seam | Snap onto rock faces. Tint ore and crystal separately. | 900 / 512 |
+| 3 | Ribbed pressure bulkhead side | Mirror beside doors, repeat down corridors, retain clear opening. | 1,200 / 512 |
+| 4 | Pilot console shell | Separate left and right control pods, also used on NPC bridges. | 3,500 / 1024 |
+| 5 | Folding fabricator | Wall-mounted unit, movable tray and status light added in code. | 2,500 / 1024 |
+| 6 | Stackable cargo rack | Fill slots from cargo level, reuse as freighter cover. | 1,500 / 512 |
+
+**Example concept prompt**  
+“Single compact wall-mounted starship fabricator, fold-down work tray, chunky chamfered off-white metal casing, dark recessed machinery, two teal enamel bands, one large blank rectangular display, readable at room distance, stylized low-poly hard surface, front three-quarter view slightly above, entire object centered with margin, soft even studio light, plain light grey background, no lettering, no room, no people.”
+
+**Integration details.** [The optimizer](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/scripts/game-ready-model.mjs#L1-L12) recenters objects and normalizes their longest side. Restore size, pivot and facing from socket metadata. The current [hero loader](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/heroes.js#L11-L27) recognizes four sets, loads them together and keeps just the first mesh. Add opt-in environment and interior sets with lazy loading. For the first batch export one merged static mesh per object and attach screens and animations in code. Keep GLBs in the flat models directory for the [current build](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/package.json). Preserve shared geometry during disposal. Keep Low entirely procedural. Measure actual compressed bytes and target under 1.5 MB for the first six combined.
+
+## 4 · Turn the existing camera into a cockpit
+
+- Keep **V / R3 / touch View** and the saved three-view cycle. Use the existing [seat anchor](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/ships.js#L203-L217) for the world camera. Test a fixed seat transform during hard rolls, with modest visual shake confined to the dashboard. Hide the player's exterior and engine effects only in the seated view. Restore them on exit, descent cinematics, hull changes and respawn as appropriate.
+- Draw close geometry in a separate cockpit scene and camera with its own near plane. The world camera spans 1 to 210,000. Keep its aiming ray and projection intact. Add a depth-cleared cockpit pass before output in the [composer](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/main.js#L90-L95) and the equivalent overlay on the direct render path. Test bright indicators with bloom on and off.
+- Put shield and hull on the left, throttle and energy on the right, and survey information below the sightline. Use live HUD values and keep target lead, warnings and touch controls readable. Leave the central half of the screen clear. Prototype one fighter canopy, then a broad freighter windshield and a raised capital bridge.
+- Reuse the console and seat geometry in the cabin. Interacting with the seat returns to flight through a short transition. The player should recognize the panel they just walked up to.
+
+## 5 · Make the ship a home and the bench worthwhile
+
+**Entry and return.** Create a dedicated player environment using [OnFootMode](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/onfoot.js#L84-L133) with interior camera settings and a separate home flag. Reuse [pushFoot / popFoot](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/main.js#L188-L248). Never call enemy boarding completion for the player's ship. Disable weapons, random loot and combat spawns inside. Show hired crew who are actually aboard. Use the same roster and inventory.
+
+| Enter from | Return behavior |
+|---|---|
+| Landed hatch | Save the ground player's state and pause that scene. Exit to the same pad with depleted deposits and opened crates intact. Launch goes through the existing surface exit exactly once. |
+| Station menu | Close the modal and remember the station and tab. Return to that menu without repeating docking rewards, healing or delivery checks. |
+| Safe space | Allow leaving the seat when stopped, clear of combat, cruise, jump and descent. Pause space. Restore heading, clear throttle and velocity, and resume at the helm. |
+
+Add nearby interactables to [findInteract](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/onfoot.js#L417-L429) with unobstructed reach. Keep hatch and bench prompts separated. Preserve the quick launch option. Sync HP, personal shield and equipped stats into any paused foot mode on return. The current resume only refreshes derived stats. Check memory with space, surface and cabin stacked.
+
+**Bench progression.** Move the rules behind [Workshop buttons](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/ui.js#L732-L735) into shared functions that quote, validate and commit once. Reuse [item math](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/gen/items.js#L107-L137), then refresh live stats and save. Show the cost, resulting balance and effect before accepting. Prototype these prices and compare against actual loot and trade earnings.
+
+| Action | Proposed cost | Result |
+|---|---|---|
+| Refine | 2 Raw Ore | 1 part. A normal 2–5 unit seam funds a first action. |
+| Fit survey lens | 1 part, once | A visible console lens and approximate ore bands on future surveys. Guarantee one accessible starter seam. |
+| Fabricate medkit | 1 Medical Supplies | One inventory medkit. Reject if inventory is full. |
+| Upgrade equipped gear | Existing parts and credit quote | Allow through Rare aboard. Keep higher tiers and reforging at stations initially. |
+| Improve survey lens | 2 Void Crystals + 4 parts | Add hazard boundaries and a mineral-type filter to the console. |
+
+Keep basic danger warnings free. Never consume cargo on a failed craft. Prevent repeat clicks, partial charges, duplicate unlocks and salvaging equipped gear. If cargo space is limited, retain the uncollected part of the deposit. [Current mining](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/onfoot.js#L442-L446) removes the entire node on any successful transfer. Check for profitable buy–craft–sell loops and compare the first upgrade time with a station visit.
+
+**Saves and ship changes.** Store portable unlocks on the player, give each active hull a stable cabin seed independent of rename, and derive furnishings from installed equipment. Initialize missing fields on [old saves](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/main.js#L125-L146). [Capture replaces the ship object](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/main.js#L250-L268) while [purchase changes its class](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/main.js#L278-L298). Run both through the same migration and capacity checks, preview lost bunks or excess cargo, and avoid silent losses. Keep the current return-to-space load behavior for the first release. Persist inventory and upgrades, never scene objects. Exact room resume and walking while the ship actively flies can follow later.
+
+## Release checks
+
+1. **World generation** — Run the audit below and expand it to all deposits, sites, required paths and several universe seeds. Test the same map after automatic quality reduction. Require zero cross-tier gameplay changes and no inaccessible critical objectives.
+2. **End-to-end** — Extend [input-test.py](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/tests/input-test.py) for keyboard, controller and touch. Land off-center → partially mine → enter → craft → return to surface → launch → change view → hail → visit → leave. Repeat with a hostile capture, scuttle, death, purchase, rename, old save and reload.
+3. **Visual checks** — Use [hero comparisons](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/tests/hero-compare.js) plus fixed camera shots for orbit, survey, touchdown, shore, cockpit and bridge. Check at phone and desktop sizes, both foot cameras, procedural fallbacks, slow downloads and broken assets.
+4. **Performance** — Record frame time, draw calls, geometry, texture counts and load time before and after on the same devices. Proposed gates are 30 fps on the chosen Low phone and 60 fps on the reference desktop, with no steady memory growth after 20 cabin transitions. Establish real baselines first.
+5. **Documentation** — Update the Field Guide, input hints, generated player guide and model budgets. Verify both web and offline builds include the new assets.
+
+### Reproduce the baseline
+
+Run the companion **terrain-audit.mjs** with Node 24 from the v0.8.1 checkout root, using its absolute path if stored elsewhere.
+
+```sh
+node tests/terrain-audit.mjs STARWARD
+```
+
+The probe uses the repository's universe and ground generators with rendering stubbed out, a center pad, neutral standing and no missions. It samples every Oceanic planet in that universe and the first ten of each other biome in system order. It compares the first entry in the generated deposit list. Its order is independent of distance from the pad. For each Oceanic map it tests 32,400 High-preset cell centers against the current sea height of −5.5. Expose the new water level as `env.waterY` when changing it. This measures the landing region only.
+
+**Reproduction case** — Leevzhalbesh-540 IV, system 3, planet 3, seed 418529607. The first deposit is crystal at (−10.7, 220.9) on Low and ore at (−238.2, −90.1) on High. The map samples 2.98% underwater.
+
+This review used source, repository screenshots and the headless generator probe. No live flight, WebGL performance or ComfyUI generation was tested.
