@@ -6,7 +6,7 @@ import { genMissions } from './missions.js';
 import { RNG, hashInts } from './rng.js';
 import { PRESETS, detectTier } from './quality.js';
 import { guideHTML, aboutHTML, VERSION, LINKS } from './guide.js';
-import { makeGroundEnv, resolvePad, PAD_LIMIT, PAD_CLEAR } from './ground.js';
+import { makeGroundEnv, PAD_LIMIT, PAD_CLEAR } from './ground.js';
 import { hostileToPlayer } from './gen/universe.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -561,7 +561,7 @@ export class UI {
     }).join('');
     this.open('landing', `<div class="panel dlg land"><div class="dh"><div><div class="dn">Land on ${esc(pl.data.name)}</div><div class="muted">${esc(env.biome.name)} world · Threat ${pl.data.hostility}${env.hazard ? ' · Hazardous air' : ''}</div></div></div>
       <div class="landgrid"><canvas id="landmap" width="360" height="360"></canvas>
-      <div class="acts col"><div class="muted small">Click the survey map to choose where to set down, or pick a site. The marker shows where your ship will land.</div>
+      <div class="acts col"><div class="muted small">Click the survey map to choose where to set down, or pick a site. <span id="padstatus">The marker shows where your ship will land.</span></div>
       <button data-a="landgo" data-v="sel" class="go">Land at the marker</button>${sites}<button data-a="close">Cancel</button></div></div></div>`);
     const cv = $('#landmap', this.overlay);
     cv.addEventListener('pointerdown', (e) => {
@@ -590,7 +590,15 @@ export class UI {
       const ty = px(s.z) < 22 ? px(s.z) + 18 : px(s.z) - 10, tx = Math.max(46, Math.min(W - 46, px(s.x)));
       ctx.lineWidth = 3; ctx.strokeText(s.label, tx, ty); ctx.fillStyle = '#fff'; ctx.fillText(s.label, tx, ty);
     }
-    const p = resolvePad(L.env.sites, L.sel), x = px(p.x), y = px(p.z);
+    if (L.env.arch) {
+      const a = L.env.arch;
+      ctx.lineWidth = 3; ctx.strokeStyle = '#052a31'; ctx.fillStyle = '#74fff0';
+      ctx.strokeText('∩ Basalt arch', px(a.x), px(a.z));
+      ctx.fillText('∩ Basalt arch', px(a.x), px(a.z));
+    }
+    const p = L.env.resolvePad(L.sel), x = px(p.x), y = px(p.z);
+    const moved = Math.round(Math.hypot(p.x - L.sel.x, p.z - L.sel.z));
+    $('#padstatus').textContent = moved ? `Marker moved ${moved} m to a safe, clear landing.` : 'Landing zone clear.';
     ctx.strokeStyle = '#04070d'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, 9, 0, 6.29); ctx.moveTo(x - 15, y); ctx.lineTo(x + 15, y); ctx.moveTo(x, y - 15); ctx.lineTo(x, y + 15); ctx.stroke();
     ctx.strokeStyle = '#4dd6ff'; ctx.lineWidth = 2; ctx.stroke();
   }

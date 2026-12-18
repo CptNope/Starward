@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Planetary terrain
+
+- All eight biomes have distinct terrain, with stable resource, site and encounter placement across graphics settings.
+- Oceanic regions now have beaches, shallow shelves, dry paths to settlements and a mineable ore deposit beside a basalt arch. The detailed ComfyUI model loads on demand on Medium and High.
+- Survey markers move to clear land and show the adjustment. Touchdown and launch now use the local pad elevation.
+- Existing galaxy seeds keep their systems, planets and sites. Surface terrain and loot positions change with the new generator.
+
 ## 0.8.1 — 2026-12-16 — Real faces
 
 ### Fixed

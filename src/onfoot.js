@@ -214,7 +214,7 @@ export class OnFootMode {
     for (const en of ship.userData.engines) en.material.opacity = 0.12 + (1 - e) * 0.88;
     const a = it.a + it.t * 0.12, px = this.env.pad.x, pz = this.env.pad.z;
     cam.position.set(px + Math.cos(a) * 34, this.env.height(px + Math.cos(a) * 34, pz + Math.sin(a) * 34) + 6, pz + Math.sin(a) * 34);
-    cam.lookAt(px, ship.position.y * 0.55 + 1.5, pz);
+    cam.lookAt(px, this.env.padY + (ship.position.y - this.env.padY) * 0.55 + 1.5, pz);
     this.pmesh.visible = false; this.viewGun.visible = false;
     cam.updateMatrixWorld(); this.updateHud(); g.ui.navMarkers([]);
     g.ui.prompt(`Landing on ${this.env.planet.name}…`);

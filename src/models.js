@@ -381,7 +381,7 @@ export function planetTexture(planet, res = Q.planetRes) {
     const px = Math.sin(lat) * Math.cos(lon), py = Math.cos(lat), pz = Math.sin(lat) * Math.sin(lon);
     const h = n.fbm3(px * 2.2, py * 2.2, pz * 2.2, detail ? 5 : 3) * 0.5 + 0.5;
     const d = detail ? n.fbm3(px * 9, py * 9, pz * 9, 2) * 0.5 + 0.5 : 0.5;
-    if (water && h < 0.47) tmp.copy(water).multiplyScalar(0.6 + h);
+    if (water && h < (biome.id === 'ocean' ? 0.53 : biome.id === 'jungle' ? 0.415 : 0.45)) tmp.copy(water).multiplyScalar(0.6 + h);
     else if (h < 0.55) tmp.copy(cols[1]).lerp(cols[0], (h - 0.4) * 6);
     else tmp.copy(cols[0]).lerp(cols[2], Math.min(1, (h - 0.55) * 4));
     tmp.multiplyScalar(0.8 + d * 0.4);

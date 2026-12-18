@@ -1,7 +1,8 @@
 // Starward v0.8.1 terrain baseline. Run with Node 24 from the checkout root.
 // node /path/to/terrain-audit.mjs [universe-seed]
 // The hook only replaces rendering dependencies imported by ground.js.
-// No packages, file writes or GPU required. Revisit the water level if ground.js changes.
+// Run npm ci first. No GPU required. Revisit the water level if ground.js changes.
+import assert from 'node:assert/strict'
 import {registerHooks} from 'node:module'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
@@ -13,7 +14,7 @@ class Dummy {
     Object.assign(this, {x,y,z,position:this, rotation:this,
       attributes:{position:{count:0}}, userData:{engines:[]}})
   }
-  set(){return this} translate(){return this} scale(){return this}
+  makeRotationY(){return this} setPosition(){return this} set(){return this} translate(){return this} scale(){return this}
   setFromEuler(){} compose(){} setMatrixAt(){} rotateX(){} setAttribute(){}
   computeVertexNormals(){} getHex(){return 0} multiplyScalar(){return this}
 }
@@ -40,6 +41,7 @@ const seed=process.argv[2] || 'STARWARD'
 const U=genUniverse(seed)
 const game={U,player:{rep:{},missions:[],ship:{name:'Wayfarer',cls:'fighter'}}}
 const rows=[],counts={}
+let depositsChecked=0, actorsChecked=0
 for (const s of U.systems) {
   const sys=getSystem(U,s.id)
   for (const planet of sys.planets) {
@@ -47,16 +49,30 @@ for (const s of U.systems) {
     if ((counts[id]||0)>=10 && id!=='ocean') continue
     counts[id]=(counts[id]||0)+1
     const row={sys:sys.id, planet:planet.id, name:planet.name, seed:planet.seed, id}
+    let reference
     for (const [tier,preset] of PRESETS.entries()) {
       Object.assign(Q,preset,{tier})
       const env=makeGroundEnv(game,sys,planet)
       env.build({add(){}})
+      const signature = {
+        sites: env.sites, pad: env.pad, deposits: env.deposits, crates: env.crates,
+        actors: env.actors.map(a => [a.pos, a.kind, a.seed, a.npc?.name, a.team, a.level])
+      }
+      if (reference) assert.deepEqual(signature,reference,planet.name+' changed on '+preset.name)
+      else {
+        reference=signature
+        depositsChecked+=env.deposits.length
+        actorsChecked+=env.actors.length
+        for(const {pos} of env.deposits) {
+          if (env.biome.water) assert(env.height(pos.x,pos.z)>env.waterY,planet.name+' submerged mineral')
+        }
+        if (id==='ocean') assert(env.arch,planet.name+' missing arch')
+      }
       const dp=env.deposits[0]
       if (!dp) throw Error('Missing first deposit on '+planet.name)
       row[preset.name]=[dp.commodity,dp.pos.x,dp.pos.z]
       if (id==='ocean' && preset.name==='High') {
-        // In v0.8.1 Oceanic amp is 10, waterY is -0.55 * amp.
-        const sea=env.waterY ?? -5.5
+        const sea=env.waterY
         let wet=0
         for (let j=0;j<180;j++) for(let i=0;i<180;i++)
           if (env.height(-447.5+5*i,-447.5+5*j)<sea) wet++
@@ -67,9 +83,10 @@ for (const s of U.systems) {
   }
 }
 const water=rows.filter(r=>r.id==='ocean').map(r=>r.water)
-const result={seed,counts,total:rows.length,
+const result={seed,counts,total:rows.length,depositsChecked,actorsChecked,
   firstDepositMovedLowVsHigh:rows.filter(r=>r.Low[1]!==r.High[1]||r.Low[2]!==r.High[2]).length,
   firstCommodityChangedLowVsHigh:rows.filter(r=>r.Low[0]!==r.High[0]).length,
   oceanPercent:{mean:water.reduce((a,b)=>a+b,0)/water.length,min:Math.min(...water),max:Math.max(...water)},
   example:rows.find(r=>r.id==='ocean')}
 console.log(JSON.stringify(result,null,2))
+assert(result.oceanPercent.mean>=35 && result.oceanPercent.mean<=55, 'Oceanic coverage')

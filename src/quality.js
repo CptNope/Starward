@@ -1,8 +1,8 @@
 // Device-aware quality presets + dynamic resolution scaling.
 export const PRESETS = [
-  { name: 'Low', maxDpr: 1, bloom: false, bloomRes: 0.35, aa: false, lambert: true, planetRes: 160, nebulaRes: 256, terrainSeg: 100, props: 0.4, lights: 2, stars: 2500, npcCap: 9, fx: 0.5, belt: 0.4, drawDist: 160 },
-  { name: 'Medium', maxDpr: 1.5, bloom: true, bloomRes: 0.4, aa: false, lambert: false, planetRes: 256, nebulaRes: 384, terrainSeg: 140, props: 0.7, lights: 4, stars: 4500, npcCap: 12, fx: 0.8, belt: 0.7, drawDist: 260 },
-  { name: 'High', maxDpr: 2, bloom: true, bloomRes: 0.5, aa: true, lambert: false, planetRes: 384, nebulaRes: 512, terrainSeg: 180, props: 1, lights: 8, stars: 6000, npcCap: 14, fx: 1, belt: 1, drawDist: 420 },
+  { name: 'Low', maxDpr: 1, bloom: false, bloomRes: 0.35, aa: false, lambert: true, planetRes: 160, nebulaRes: 256, props: 0.4, lights: 2, stars: 2500, npcCap: 9, fx: 0.5, belt: 0.4, drawDist: 160 },
+  { name: 'Medium', maxDpr: 1.5, bloom: true, bloomRes: 0.4, aa: false, lambert: false, planetRes: 256, nebulaRes: 384, props: 0.7, lights: 4, stars: 4500, npcCap: 12, fx: 0.8, belt: 0.7, drawDist: 260 },
+  { name: 'High', maxDpr: 2, bloom: true, bloomRes: 0.5, aa: true, lambert: false, planetRes: 384, nebulaRes: 512, props: 1, lights: 8, stars: 6000, npcCap: 14, fx: 1, belt: 1, drawDist: 420 },
 ];
 
 export function detectTier(renderer) {

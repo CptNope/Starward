@@ -25,6 +25,15 @@ The tools that made them, with every dependency linked, are in
 
 About 11 MB in total, loaded in the background after the title screen appears.
 
+## Coastal landmark
+
+The Oceanic basalt arch loads separately on first use in [landmarks.js](../src/landmarks.js).
+The same opening and ore location are available with the procedural columns on Low or while loading.
+The selected tall, rounded MOSS-Image concept used seed 8100. TRELLIS.2 used seed 1 and a 2048 texture.
+The static optimizer used +Z forward, a 3500 triangle target, simplification error 0.055, a 1024 WebP color map,
+256 material map and level 0.58. The result is 4,720 triangles and 322,428 bytes, above the initial
+4,000-triangle estimate. It appears once per Oceanic map.
+
 ## Budget
 
 | Kind | Triangles | Colour texture | File |

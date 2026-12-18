@@ -4,9 +4,9 @@
 
 ## Progress tracker
 
-- [ ] 0.9 · Keep terrain, resources and encounters consistent across quality settings
-- [ ] 0.9 · Shape all eight biomes and improve shorelines, survey and safe landing
-- [ ] 0.9 · Add a ComfyUI coastal arch, procedural fallback and ore landmark
+- [x] 0.9 · Keep terrain, resources and encounters consistent across quality settings
+- [x] 0.9 · Shape all eight biomes and improve shorelines, survey and safe landing
+- [x] 0.9 · Add a ComfyUI coastal arch, procedural fallback and ore landmark
 - [ ] 0.9 · Finish route choices, field hazards, pad detailing and device profiling
 - [ ] 0.10 · Build a modular interior kit and distinct visiting ship layouts
 - [ ] 0.11 · Add a furnished cockpit and working instruments
@@ -14,6 +14,14 @@
 - [ ] 0.13 · Expand ship customization, progression and exploration
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
+
+### First terrain pass
+
+![The coastal arch on Leevzhalbesh-540 IV](images/oceanic-arch.jpg)
+
+The new [surface generator](../src/surface.js) keeps gameplay independent of graphics quality. Across the STARWARD sample, all 2,210 deposits, 5,582 actor placements and the generated caches matched across presets. Mean underwater area on 84 Oceanic landing maps rose from 4.25% to 46.21%. The selected arch has a passable opening, a guaranteed ore seam and a Low-quality fallback. Chrome smoke tests covered the survey, off-center landing, return to space and mining on Low and Medium.
+
+**Next** — Test dry paths with full prop collision, refine the two coastal routes, add local hazards and profile the fixed terrain grid on phones. The cockpit, player cabin and crafting changes below are still planned.
 
 ## The first playable trip
 
@@ -149,16 +157,15 @@ Keep basic danger warnings free. Never consume cargo on a failed craft. Prevent 
 4. **Performance** — Record frame time, draw calls, geometry, texture counts and load time before and after on the same devices. Proposed gates are 30 fps on the chosen Low phone and 60 fps on the reference desktop, with no steady memory growth after 20 cabin transitions. Establish real baselines first.
 5. **Documentation** — Update the Field Guide, input hints, generated player guide and model budgets. Verify both web and offline builds include the new assets.
 
-### Reproduce the baseline
+### Run the terrain checks
 
-Run the companion **terrain-audit.mjs** with Node 24 from the v0.8.1 checkout root, using its absolute path if stored elsewhere.
+Use Node 24 from the repository root after `npm ci`.
 
 ```sh
+node tests/surface.mjs
 node tests/terrain-audit.mjs STARWARD
 ```
 
-The probe uses the repository's universe and ground generators with rendering stubbed out, a center pad, neutral standing and no missions. It samples every Oceanic planet in that universe and the first ten of each other biome in system order. It compares the first entry in the generated deposit list. Its order is independent of distance from the pad. For each Oceanic map it tests 32,400 High-preset cell centers against the current sea height of −5.5. Expose the new water level as `env.waterY` when changing it. This measures the landing region only.
+The surface test checks mainland connectivity, safe landings, clearance and local leveling across three universes. The audit builds ground environments with rendering stubbed out, neutral standing and no missions. It compares the generated deposits, cache locations, actors and sites across Low, Medium and High. It samples every Oceanic planet and the first ten of each other biome in system order. Ocean coverage uses 32,400 sample points per High-preset landing region and the local water level.
 
-**Reproduction case** — Leevzhalbesh-540 IV, system 3, planet 3, seed 418529607. The first deposit is crystal at (−10.7, 220.9) on Low and ore at (−238.2, −90.1) on High. The map samples 2.98% underwater.
-
-This review used source, repository screenshots and the headless generator probe. No live flight, WebGL performance or ComfyUI generation was tested.
+**Baseline** — The [original probe](https://github.com/CptNope/Starward/blob/9f6835847329db26504dd453dacb0edfd381cc04/tests/terrain-audit.mjs) measured v0.8.1. On Leevzhalbesh-540 IV, system 3, planet 3, seed 418529607, the first deposit was crystal on Low and ore on High. The new generator places ore at (61.65, −86.88) on all three presets and the local water sample rose from 2.98% to 43.46%.

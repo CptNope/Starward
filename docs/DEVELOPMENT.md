@@ -33,7 +33,9 @@ src/
   space.js            SpaceMode: flight, ship AI (incl. capital-ship turrets), combat, loot crates, docking, interactions
   spacefeatures.js    asteroid mining, wingmen (ally ships + formation), signals/random events
   onfoot.js           OnFootMode: third-person controller, actors, AI, crates, deposits
-  ground.js           planet surface environment (heightfield, props, outposts, wildlife)
+  surface.js          deterministic landforms, site rolls, safe landing and resource positions
+  ground.js           planet surface environment, props, outposts and wildlife
+  landmarks.js        coastal arch, lazy GLB and decorative shoreline clusters
   interior.js         ship interior environment (rooms + corridors grid, crew, loot)
   projectiles.js      shared projectile + particle FX system (instanced, one draw for FX)
   models.js           materials, geometry baking, characters (rig + role kits), time-sliced textures
@@ -143,7 +145,7 @@ Optional fields: `count` (projectiles per shot), `aoe`, `homing`. Personal weapo
 
 `fx` keys are summed per rank into `skillMods()`. Use an existing key or read your new key in `shipStats` / `personalStats`.
 
-**A biome.** Add to `BIOMES` (ground palette, sky, fog, hazard, water), then add its prop mix to the `kinds` table in `ground.js` `scatterProps`.
+**A biome.** Add to `BIOMES` (ground palette, sky, fog, hazard, water), add a relief profile in `surface.js`, then add its prop mix to the `kinds` table in `ground.js` `scatterProps`. Keep collision-bearing objects independent of graphics quality.
 
 **A hull class.** Add to `HULL_CLASSES`, and an interior grid size to `DIMS` in `interior.js`.
 
@@ -153,7 +155,7 @@ Optional fields: `count` (projectiles per shot), `aoe`, `homing`. Personal weapo
 
 ## Testing
 
-There's no unit test suite yet. Changes are checked by driving the real game in headless Chrome with Playwright: starting a game, flying, docking, landing, boarding, claiming, jumping, dying and continuing, while watching for page errors. Draw calls are read from `renderer.info`. When you change generators, it also helps to fuzz them in Node across several seeds.
+See [terrain checks](ROADMAP.md#run-the-terrain-checks) for the deterministic world tests. Changes are checked by driving the real game in headless Chrome with Playwright: starting a game, flying, docking, landing, boarding, claiming, jumping, dying and continuing, while watching for page errors. Draw calls are read from `renderer.info`. When you change generators, it also helps to fuzz them in Node across several seeds.
 
 ## Deploying
 
