@@ -43,7 +43,10 @@ src/
   landing.js          batched apron markings and trail beacons
   kit.js              shared loader for seam and interior GLBs
   helm.js             instrument surfaces, canopy and live flight data
-  cabin.js            crew deck, parent view, collision and stations
+  cabin.js            crew deck, parent view and station actions
+  cabin-plan.js       player hull layouts, collision, crew sockets and use ranges
+  cabin-bays.js       fixtures, cargo, charts and equipment displays
+  loadout.js          exterior mounts, racks, held weapons and suit modules
   deck.js             room layouts, doors, occupancy and cover
   deck-art.js         wall and floor batches, fixtures, signs and emergency lighting
   interior.js         boarding environment, crew and loot
@@ -168,6 +171,10 @@ Optional fields: `count` (projectiles per shot), `aoe`, `homing`. Personal weapo
 For the biome browser tests install Python Playwright and Chromium, then serve the built dist/ directory on port 8766. Run `python tests/biome-test.py` or pass biome IDs such as `ice volcanic`. Set STARWARD_URL or CHROME_PATH to override the server and browser, BIOME_TIERS to a comma-separated list of preset indices, and BIOME_SHOTS to a directory for optional screenshots.
 
 Run `node tests/refit.mjs` for hull comparisons, transfer checks and scanner costs. Run `python tests/refit-test.py` with the built game on port 8766 for the cabin purchase, filter controls, shipyard and airlock. Set REFIT_SHOTS to an existing folder to save screenshots. The test places the captain near the fabricator and clears enemies programmatically.
+
+Run `node tests/cabin-plan.mjs` to verify access to every station from the flight deck. With dist served on port 8766, run `python tests/cabin-test.py` in Playwright with Chrome. Set `CABIN_TIERS=0,1,2,missing` for all quality levels and blocked kit requests. Set `CABIN_SHOTS` to a directory for interior and loadout screenshots. The test buys each hull, fills the hold, moves the player to stations and tests equipment changes while in orbit and landed.
+
+The room list in `cabin-plan.js` drives both navigation and rendering. Keep loadout visuals under their own groups. When swapping equipment, retire the previous group before a pending kit download can attach. Weapon visuals use the original firing anchors. Tier marks, mounts and bins derive from the existing save data.
 
 Run `node tests/helm.mjs` for telemetry and access rules. Serve the built game on port 8766 and run `python tests/helm-test.py` with Playwright and Chromium. The script drives touch, keyboard and simulated gamepad input, checks twenty Low cabin round trips and tests missing models. Set HELM_TIERS to a comma-separated subset of 0, 1, 2 and missing. It places the test captain near fixtures and uses a reduced device scale for software rendering.
 

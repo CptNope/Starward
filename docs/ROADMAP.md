@@ -17,7 +17,10 @@
 - [x] 0.12 · Walk around the Wayfarer from orbit, a station or the landed hatch
 - [x] 0.12 · Refine ore, fabricate medkits, upgrade equipped gear and persist a survey lens
 - [x] 0.12 · Add advanced mineral filters and preview capacity changes before buying or claiming hulls
-- [ ] 0.13 · Expand ship customization, progression and exploration
+- [x] 0.13 · Give every owned hull a walkable layout with accessible crew, cargo and workshop stations
+- [x] 0.13 · Show equipped weapons, ship systems and personal gear in flight, aboard ship and on foot
+- [ ] 0.13 · Extend ship customization with paint and cabin lighting
+- [ ] 0.13 · Expand progression and exploration
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
 
@@ -57,7 +60,7 @@ Light craft, freighters, military ships and dreadnoughts have distinct room sequ
 
 ![Flight deck, crew deck, berth and work area](images/wayfarer-cabin.jpg)
 
-**0.12** — Come to a full stop away from hostiles and press B, D-pad up or CABIN. The same controls work at the landed hatch. Station menus have a Cabin button. The forward chair returns to cockpit flight. The aft hatch returns to the same landing site, station tab or previous flight view. Flight and surface simulation pause until you return. The forward window shows a snapshot from the ship. The same compact cabin fits all owned hulls.
+**0.12** — Come to a full stop away from hostiles and press B, D-pad up or CABIN. The same controls work at the landed hatch. Station menus have a Cabin button. The forward chair returns to cockpit flight. The aft hatch returns to the same landing site, station tab or previous flight view. Flight and surface simulation pause until you return. The forward window shows a snapshot from the ship. The original compact layout remains aboard the fighter.
 
 The [three new ComfyUI fixtures](MODELS.md#wayfarer-cockpit-and-living-quarters) join the existing ship kit. Crew currently aboard appear on the deck, and the cargo shelves fill with the hold. At the fabricator, turn two Raw Ore into a part, fit a one-part survey lens, make medkits or upgrade equipped gear through Rare. Gold circles mark mineral areas on subsequent surveys. The lens travels between hulls. Saves restore gameplay in space.
 
@@ -71,7 +74,30 @@ The [three new ComfyUI fixtures](MODELS.md#wayfarer-cockpit-and-living-quarters)
 
 **Verification** — The terrain audit matched 2,210 deposits across 154 planets on all three presets. The [transfer tests](../tests/refit.mjs) cover 56 purchases and 64 captures plus insufficient funds, full inventory, Leadership berths and scanner costs. The [Chrome test](../tests/refit-test.py) covers touch selection, save restoration, purchases and capture with simulated enemy clearance.
 
-**Next** — Test sustained performance on a physical phone when available. For 0.13, start with hull-specific cabins and visible equipment changes.
+### Player hulls and equipment
+
+![Eight walkable player interiors](images/owned-cabins.jpg)
+
+**0.13** — Buying or claiming a ship selects its class layout. Each hull keeps the forward helm and aft hatch. Walk along the illuminated route or take either aisle around a central fixture. The hold fills as you collect cargo, and the roster determines who appears aboard.
+
+| Hull | Deck length | What to look for |
+|---|---:|---|
+| Fighter | 20 m | Bunk opposite the fabricator, two work areas between helm and airlock |
+| Scout | 24 m | Survey lab and galaxy chart by the bridge |
+| Interceptor | 24 m | Forward weapon racks and an aft drive tunnel |
+| Gunship | 28 m | Split armory around paired cartridges, barracks and magazine |
+| Corvette | 28 m | Operations bay, engineering and paired cargo shelves |
+| Freighter | 32 m | Walk around the loading platform and through the container hold to dispatch |
+| Frigate | 36 m | Reactor gallery between the armory and repair bay |
+| Dreadnought | 44 m | Command globe, paired fabrication stations, reactor hall and supply hangar |
+
+**Try an upgrade.** Inspect Weapons beside the aft hatch. Upgrade a fitted gun at the fabricator, then check its label, colored marks and starboard cockpit lamp. The port lamps track the reactor, engine, shield and plating. The exterior changes in orbit and on the landing pad. Switch weapons on foot to see the new assembly in either camera. Suit, shield generator and implant upgrades show on the captain’s back.
+
+The [three ComfyUI parts](MODELS.md#player-equipment) share mounts across weapon families. Length, width, sights, rings and lights reflect the weapon and its tier. This pass keeps damage calculations, firing origins and save data unchanged.
+
+**Verification** — The [layout test](../tests/cabin-plan.mjs) reached 102 stations with the full player radius. The [Chrome test](../tests/cabin-test.py) covers all eight hulls on Low, Medium and High and with kit downloads blocked. It moves the captain to stations, fills holds and exercises equipment changes, the parked ship and launch. Screenshots use fixed cameras. Browser runs use software rendering.
+
+**Next** — Test sustained performance on a physical phone, particularly aboard the dreadnought. Then add paint and lighting choices with a preview before applying them.
 
 ## Target trip
 

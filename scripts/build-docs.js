@@ -77,6 +77,8 @@ Use **V**, **R3** or **VIEW** to cycle into the cockpit. The left panel shows sh
 - **At a station**, choose **Cabin**. The aft hatch returns to the same station tab. Elsewhere it returns to your landing site or previous flight view.
 - **Inside**, walk up to a fixture and press **E**, controller **B** or **USE**. The forward chair launches, undocks or resumes cockpit flight. The bunk opens your roster. The locker and cargo shelves open inventory. Saving aboard keeps your gear and upgrades. Loading resumes in space.
 
+Every hull has its own layout. Look beside the aft hatch for Weapons and Engineering. Use either rack to inspect your loadout. The left cockpit lamps show reactor, engine, shield and plating tiers from the center out. The right lamps track gun slots. A dark lamp means the slot is empty or unavailable. Astrogation consoles open the galaxy map.
+
 At your fabricator, two Raw Ore yield one part. Spend it on a survey lens to see gold circles around mineral areas on future surveys. The lens stays with you across ships. Once the lens is installed, spend two Void Crystals and four parts at the cabin fabricator to fit Scan II. Filter the survey by ore, crystals or relics without moving your landing marker. A circle can contain several deposits. Hazard warnings stay visible with every filter. One unit of Medical Supplies makes one medkit if your pack has room. Upgrade equipped gear through Rare at station prices. Visit a station to salvage, reforge or upgrade further.
 
 ## Damage types

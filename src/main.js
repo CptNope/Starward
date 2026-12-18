@@ -94,6 +94,7 @@ class Game {
   setTier(t, auto) {
     if (t === this.tier) return;
     this.tier = t; applyPreset(t);
+    for (const mode of this.modes) mode.syncVisuals();
     if (!Q.lambert) loadHeroes(); // raised from Low: fetch the hero models now (no-op if already loaded)
     if (auto) { this.settings.autoTier = t; this.ui.toast(`Graphics set to ${PRESETS[t].name} to keep things smooth`, '#9fd8ff'); }
     this.persistSettings();
@@ -433,6 +434,8 @@ class Game {
       else s.player.refreshPlayerStats(false);
     }
     const f = this.mode; if (f && f.refreshStats) f.refreshStats();
+    // A landed ship can be visible again immediately after leaving the bench.
+    if (f?.env?.home) this.modes.at(-2).syncVisuals();
   }
   missionProgress(id, ev) {
     const m = this.player.missions.find(x => x.id === id); if (!m || m.done) return;

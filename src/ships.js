@@ -216,5 +216,6 @@ export function buildShip(seed, size = 1, color = 0x88aaff, cls = 'fighter') {
   g.userData.turrets = turrets.map(t => t.multiplyScalar(size));
   g.userData.cockpit = new THREE.Vector3(...eye).multiplyScalar(size);
   g.userData.cls = cls;
+  g.userData.hullBounds = hero ? new THREE.Box3().setFromObject(hero) : bb;
   return g;
 }

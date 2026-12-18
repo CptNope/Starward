@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Player hulls and equipment
+
+- Walk eight distinct player layouts, from the fighter’s two work areas to the dreadnought’s command center, reactor hall and supply hangar.
+- Inspect weapons and systems beside the airlock. The racks, cockpit lamps, exterior mounts and parked ship reflect your equipment.
+- Swap weapons on foot to change the model in both camera views. Gear upgrades add colored marks, barrel rings, sights and suit modules.
+- Added three ComfyUI models with procedural alternatives on Low or when model downloads fail.
+
 ## Unreleased — Survey filters and hull transfers
 
 - Upgrade the cabin survey lens to Scan II for two Void Crystals and four parts. Filter deposits without moving your landing marker.

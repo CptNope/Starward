@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { exposureAt, applyExposure, avoidZones } from './ecology.js';
+import { syncPersonal, syncHull } from './loadout.js';
 import { fitKit, placement } from './kit.js';
 import { RNG, clamp } from './rng.js';
 import { DAMAGE_TYPES } from './data.js';
@@ -16,21 +17,12 @@ import { Q } from './quality.js';
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
 
-// A simple rifle shown in first person, parented to the camera.
+// The equipped model is swapped under the anchor without changing the firing ray.
 function buildViewGun() {
   const g = new THREE.Group();
-  const dark = mat(0x3b424b, { metal: 0.35, rough: 0.5 }), mid = mat(0x5d6875, { metal: 0.3, rough: 0.5 }), glow = mat(0x4dd6ff, { emissive: 0x4dd6ff, ei: 1.2 });
-  const box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); return b; };
-  box(0.07, 0.09, 0.42, mid, 0, 0, 0);            // receiver
-  box(0.035, 0.035, 0.34, dark, 0, 0.015, -0.36); // barrel
-  box(0.05, 0.12, 0.06, dark, 0, -0.09, 0.06);    // grip
-  box(0.06, 0.08, 0.16, dark, 0, -0.01, 0.26);    // stock
-  box(0.04, 0.03, 0.12, dark, 0, 0.065, -0.02);   // sight rail
-  box(0.012, 0.012, 0.2, glow, 0.037, 0.01, -0.08); // power strip
   const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0.015, -0.55); g.add(muzzle);
   g.userData.muzzle = muzzle;
   g.scale.setScalar(0.62);
-  g.traverse((o) => { if (o.isMesh) { o.renderOrder = 10; o.frustumCulled = false; } });
   return g;
 }
 
@@ -94,7 +86,7 @@ export class OnFootMode {
     const spawn = env.build(this.scene, this);
     // player
     const sp = this.U.species[g.player.species || 0];
-    this.pmesh = buildCharacter(sp, g.player.seed || 7, 0x2f6f8f, { role: 'captain', unarmed: env.home });
+    this.pmesh = buildCharacter(sp, g.player.seed || 7, 0x2f6f8f, { role: 'captain', unarmed: env.home, playerGear: true });
     this.scene.add(this.pmesh);
     // first-person view: hide your body and show a rifle held in front of the camera
     this.fp = g.settings.footView === 1;
@@ -274,6 +266,7 @@ export class OnFootMode {
       if (inp.pressed('Digit1')) this.wIdx = 0; if (inp.pressed('Digit2') || inp.gpPressed(3)) this.wIdx = ps.weapons.length > 1 ? 1 - this.wIdx : 0;
       if (this.wIdx >= ps.weapons.length) this.wIdx = 0;
       const w = ps.weapons[this.wIdx];
+      if (w !== this.heldWeapon) this.showWeapon(w);
       if (w) {
         if (w._mag === undefined) w._mag = w.weapon.mag;
         if (this.reloading > 0) { this.reloading -= dt; if (this.reloading <= 0) w._mag = w.weapon.mag; }
@@ -525,6 +518,10 @@ export class OnFootMode {
     ui.radar(this.actors.filter(a => a.pos.distanceTo(me.pos) < 80).map(a => { const rel = a.pos.clone().sub(me.pos).applyAxisAngle(new THREE.Vector3(0, 1, 0), -this.yaw); return { x: rel.x / 80, z: rel.z / 80, y: 0, c: a.team === 'h' ? '#ff4d4d' : '#7ee08a' }; }));
   }
   savePlayer() { const P = this.game.player; P.hp = Math.min(1, Math.max(0, this.me.hp / this.ps.hpMax)); P.pshield = this.me.shield / this.ps.pShieldMax; }
+  showWeapon(item) {
+    this.heldWeapon = item;
+    syncPersonal(this);
+  }
   refreshStats() {
     const next = personalStats(this.game.player);
     if (this.env.home) next.weapons = [];
@@ -533,6 +530,13 @@ export class OnFootMode {
       this.me.shield *= next.pShieldMax / this.ps.pShieldMax;
     }
     this.ps = next;
+    if (this.wIdx >= next.weapons.length) this.wIdx = 0;
+    this.syncVisuals();
+  }
+  syncVisuals() {
+    this.showWeapon(this.ps.weapons[this.wIdx]);
+    if (this.env.shipMesh) syncHull(this.env.shipMesh, this.game.player);
+    this.env.syncGear?.();
   }
   resume() {
     this.refreshStats();

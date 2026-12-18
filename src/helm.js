@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mat, bake, disposeTree } from './models.js';
 import { fitKit, placement } from './kit.js';
 import { proxy } from './deck-art.js';
+import { TIERS } from './data.js';
 import { Q } from './quality.js';
 
 export function fixture(parent, id, ...poses) {
@@ -98,8 +99,19 @@ export function dashboard(parent) {
       beam(frame, i === 1 ? gold : ice, s * 5.89, -3 - i * 0.31, 0.36, 0.16, 0.1, 0.12, 0, true);
       beam(frame, i % 2 ? rim : steel, s * (6.5 + i * 0.32), -4.62, 0.43, 0.2, 0.46, 0.22, -0.25);
     }
-    for (let i = 0; i < 3; i++) beam(frame, i === 0 ? gold : ice, s * (1.86 + i * 0.45), -2.68, 0.4, 0.32, 0.06, 0.08, 0, true);
   }
+  // Port lamps show the systems from the equipment rack. Starboard follows
+  // the gun slots. Black lamps distinguish absent gear from a fitted item.
+  const slots = ['reactor', 'engine', 'shield', 'plating', 'weapon1', 'weapon2', 'weapon3', 'weapon4'];
+  const lamps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.36, 0.098, 0.075),
+    new THREE.MeshBasicMaterial(), slots.length);
+  lamps.name = 'Loadout lamps';
+  slots.forEach((slot, i) => {
+    lamps.setMatrixAt(i, new THREE.Matrix4().makeTranslation((i < 4 ? -1 : 1) * (1.82 + i % 4 * 0.51), -2.68, 0.4));
+    lamps.setColorAt(i, new THREE.Color(ink));
+  });
+  root.add(lamps);
+  const previousTiers = [];
   for (const [r, c, z] of [[1.34, ink, 0.2], [1.21, rim, 0.32], [1.16, ink, 0.4]]) {
     const surround = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.14, 32), mat(c));
     surround.rotation.x = Math.PI / 2; surround.position.set(0, -3.76, z); frame.add(surround);
@@ -134,7 +146,15 @@ export function dashboard(parent) {
   bake(handle);
   let previous;
   return { root, update(space) {
-    lens.visible = !!space.game.player.surveyLens;
+    const player = space.game.player;
+    slots.forEach((slot, i) => {
+      const tier = player.equip[slot]?.tier ?? -1;
+      if (previousTiers[i] === tier) return;
+      previousTiers[i] = tier;
+      lamps.setColorAt(i, new THREE.Color(TIERS[tier]?.color ?? ink));
+      lamps.instanceColor.needsUpdate = true;
+    });
+    lens.visible = !!player.surveyLens;
     const d = telemetry(space);
     if (lens.visible && d.kind !== 'LOCK') d.kind += space.game.player.mineralFilter ? ' • SCAN II' : ' • SCAN';
     const key = JSON.stringify(d);

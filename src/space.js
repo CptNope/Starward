@@ -9,6 +9,7 @@ import { buildShip } from './ships.js';
 import { buildStation, stationKind } from './stations.js';
 import { Q } from './quality.js';
 import { buildRocks, updateRocks, spawnWingmen, wingTarget, flyFormation, wingmanDown, spawnSignal, updateSignals } from './spacefeatures.js';
+import { syncHull } from './loadout.js';
 import { Cockpit } from './helm.js';
 import { Projectiles, fireWeapon } from './projectiles.js';
 
@@ -59,6 +60,7 @@ class Ship {
   refreshPlayerStats(init) {
     const p = this.mode.game.player;
     this.st = shipStats(p);
+    syncHull(this.mesh, p);
     if (init) { this.hull = p.ship.hull * this.st.hullMax; this.shield = p.ship.shield * this.st.shieldMax; this.energy = p.ship.energy * this.st.energyMax; this.missiles = Math.min(p.ship.missiles ?? this.st.missileCap, this.st.missileCap); }
     this.hull = Math.min(this.hull, this.st.hullMax); this.shield = Math.min(this.shield, this.st.shieldMax);
   }
@@ -188,6 +190,7 @@ export class SpaceMode {
     this.camPos = this.player.pos.clone().add(new THREE.Vector3(0, 20, 60).applyQuaternion(this.player.quat));
     this.camera.position.copy(this.camPos);
   }
+  syncVisuals() { syncHull(this.player.mesh, this.game.player); }
   replacePlayerHull() {
     const old = this.player, P = this.game.player;
     const next = new Ship(this, { name: P.ship.name, cls: P.ship.cls, faction: null, level: P.level,

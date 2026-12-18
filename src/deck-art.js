@@ -17,7 +17,16 @@ export function proxy(id) {
     o.position.set(x, y, z); g.add(o);
   };
   const body = 0x425365, edge = 0x9aaab7, black = 0x172331;
-  if (id === 'stick') {
+  if (id === 'capacitor') {
+    part(black, 0, 0.5, 0, 0.78, 1, 0.78);
+    for (const y of [0.12, 0.88]) part(edge, 0, y, 0, 1, 0.22, 1);
+    for (const y of [0.32, 0.5, 0.68]) part(0x46cace, 0, y, 0, 0.84, 0.11, 0.84);
+  } else if (id === 'carbine' || id === 'cannon') {
+    part(edge, 0.15, 0.61, 0, 0.69, 0.57, 0.87);
+    part(black, -0.27, 0.62, 0, 0.46, 0.32, 0.59);
+    if (id === 'carbine') part(black, 0.18, 0.21, 0, 0.14, 0.42, 0.58);
+    else part(body, 0, 0.18, 0, 0.74, 0.36, 0.83);
+  } else if (id === 'stick') {
     part(black, 0, 0.09, 0, 1, 0.18, 1);
     part(body, 0, 0.53, 0, 0.35, 0.84, 0.38);
     part(0xff7034, 0, 0.88, 0.18, 0.22, 0.15, 0.16);

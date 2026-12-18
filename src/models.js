@@ -282,12 +282,15 @@ export function buildCharacter(sp, seed, outfit = 0x445566, opts = {}) {
   gun.add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.34, 6).translate(0, -0.53, -0.02), gm)); // barrel
   gun.add(_box(0.03, 0.16, 0.03, lm, 0, -0.18, -0.085));         // energy strip
   const muzzle = new THREE.Object3D(); muzzle.position.set(0, -0.72, -0.02); gun.add(muzzle);
-  if (opts.unarmed) { AR.hand.remove(gun); disposeTree(gun); }
+  if (opts.playerGear || opts.unarmed) {
+    for (const part of [...gun.children]) if (part !== muzzle) { gun.remove(part); disposeTree(part); }
+  }
+  if (opts.unarmed) AR.hand.remove(gun);
   else { ud.gun = gun; ud.muzzle = muzzle; }
   segs.push([spine, new Set([AL.sh, AR.sh])], [hips, new Set([spine, LL.hip, LR.hip, ...(ud.tail ? [ud.tail] : [])])]);
 
   // a ComfyUI-made hero model for this role, when one is loaded, takes over the rig before baking.
-  // The gun stays procedural; the model's own head replaces the blocky species head for every role.
+  // Keep held equipment separate from skinning and preserve the hand's muzzle anchor.
   const heroKey = { gunner: 'soldier', merchant: 'smuggler', medic: 'scientist' }[role] || role;
   const under = (o, p) => { for (let q = o; q; q = q.parent) if (q === p) return true; return false; };
   const heroFile = heroRig('characters', heroKey, seed >>> 0, g, outfit, accent, o => under(o, gun));

@@ -25,6 +25,18 @@ The tools that made them, with every dependency linked, are in
 
 About 11 MB in total, loaded in the background after the title screen appears.
 
+## Player equipment
+
+The [ComfyUI skill](../tools/model-pipeline/SKILL.md) produced four 640 px MOSS-Image concepts per part. [Prompts and selected seeds](../tools/model-pipeline/loadout-prompts.json) reproduce the concept choices. The three models add **309,688 bytes**. The cannon serves hull mounts and weapon racks, the carbine fits both player cameras and the capacitor appears in engine pods, equipment racks and the magazine.
+
+| File | Pick | Seed | Export forward | Texture | Triangles | Bytes |
+|---|---:|---:|---|---:|---:|---:|
+| kit-cannon.glb | 4 | 10213 | +x | 512 | 1792 | 110888 |
+| kit-carbine.glb | 4 | 10223 | -x | 768 | 2100 | 101248 |
+| kit-capacitor.glb | 1 | 10230 | +z | 512 | 1662 | 97552 |
+
+TRELLIS.2 used seed 1, a 12,000-face target and 1024 px textures. The game-ready export used level 0.8, MR 0 and triangle targets of 1750, 2100 and 1200 respectively. The runtime adds sights, barrel bands, damage colors and tier markers. The detailed models share geometry and materials. Low uses the same sockets with procedural parts.
+
 ## Wayfarer cockpit and living quarters
 
 The [local model skill](../tools/model-pipeline/SKILL.md) generated four 768 px MOSS-Image concepts per fixture. The [prompt record](../tools/model-pipeline/helm-prompts.json) includes the chosen seeds. The three files add **375,868 bytes** on demand. Low uses procedural proxies. The dashboard, instrument surfaces, canopy and cabin collision use code-defined dimensions.
@@ -204,7 +216,7 @@ the procedural joints at runtime.
   `tools/model-pipeline/three/rigToJoints.js`): the model is fitted over the procedural body and
   skinned to it. Each joint gets a bone; each vertex is weighted to the nearest body part's joint,
   blended with the next joint near the seams. The existing walk, flap, lunge and aim animation
-  bends the model. Characters keep the procedural gun and use the model's own head (an
+  bends the model. NPCs keep the procedural gun. The player carries swappable gear. Characters use the model's own head (an
   `absorb` test can instead keep a procedural part, such as a species head, and drop the
   model's triangles nearest it). Concepts must match the body plan (four legs apart for
   `beast`, an A-pose for characters) so the parts line up.
