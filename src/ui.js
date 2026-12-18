@@ -2,6 +2,7 @@ import { TIERS, SKILLS, SKILL_TREES, SLOT_LABELS, HULL_CLASSES, DAMAGE_TYPES, SP
 import { shipStats, personalStats, canLearn, repLabel, crewCap, cargoUsed, SHIP_SLOTS, PERSONAL_SLOTS, slotAccepts, xpForLevel, changeRep } from './player.js';
 import { getSystem, dist, npcLine, genNPC } from './gen/universe.js';
 import { genItem, genMedkit, COMMODITIES, itemPower, salvageParts, upgradeCost, reforgeCost, upgradeItem, reforgeItem, canCraft } from './gen/items.js';
+import { crewPage, manage, conversation } from './crew-panel.js';
 import { studio, careerPage } from './studio.js';
 import { filters, upgradeScanner } from './survey.js';
 import { previewHull, PACK_LIMIT, tradeValue } from './refit.js';
@@ -64,8 +65,8 @@ const HINTS = {
     pad: '<b>L stick</b> steer · <b>R stick</b> roll / throttle · <b>RT</b> fire · <b>LT</b> missile · <b>RB</b> boost · <b>Y</b> target · <b>B</b> target ahead · <b>A</b> interact · <b>L3</b> cruise · <b>D-pad ↑</b> cabin · <b>R3</b> camera · <b>Back</b> menu · <b>Start</b> pause',
   },
   foot: {
-    kbm: '<b>WASD</b> move · <b>Mouse</b> look · <b>LMB</b> fire · <b>R</b> reload · <b>1/2</b> weapons · <b>Space</b> jump · <b>Shift</b> sprint · <b>E</b> interact · <b>H</b> medkit · <b>V</b> view · <b>I</b> inventory · <b>G</b> guide · <b>Esc</b> pause',
-    pad: '<b>L stick</b> move · <b>R stick</b> look · <b>RT</b> fire · <b>A</b> jump · <b>B</b> interact · <b>X</b> reload · <b>Y</b> swap · <b>L3</b> sprint · <b>R3</b> view · <b>D-pad ↓</b> medkit · <b>Back</b> menu · <b>Start</b> pause',
+    kbm: '<b>WASD</b> move · <b>Mouse</b> look · <b>LMB</b> fire · <b>R</b> reload · <b>1/2</b> weapons · <b>Space</b> jump · <b>Shift</b> sprint · <b>E</b> interact · <b>H</b> medkit · <b>Q</b> orders · <b>V</b> view · <b>I</b> inventory · <b>G</b> guide · <b>Esc</b> pause',
+    pad: '<b>L stick</b> move · <b>R stick</b> look · <b>RT</b> fire · <b>A</b> jump · <b>B</b> interact · <b>X</b> reload · <b>Y</b> swap · <b>L3</b> sprint · <b>R3</b> view · <b>D-pad ↓</b> medkit · <b>D-pad ←</b> orders · <b>Back</b> menu · <b>Start</b> pause',
   },
 };
 export class UI {
@@ -242,7 +243,7 @@ export class UI {
     this.bar('#b1', d.shield, d.shieldTxt); this.bar('#b2', d.hp, d.hpTxt); this.show('#b3', false);
     this.label('#b1 span', 'Shield'); this.label('#b2 span', 'Health');
     this.show('#lockhint', !this.game.input.locked && this.game.input.lastDevice === 'kbm' && !(this.game.touch && this.game.touch.active));
-    this.set('#spd', `${d.room ? '<div class="rl">' + esc(d.room) + ' · Cyan arrows to airlock</div>' : ''}<div class="wpn" style="color:${TIERS[d.tier].color}">${esc(d.weapon)}</div><div class="ammo">${d.ammo}</div><div class="mis">Medkits ${d.medkits}${d.warning ? `<div class="haz" style="background:#080f1ce6;padding:3px 6px;border-radius:4px">⚠ ${esc(d.warning)}</div>` : d.hazard ? ` · <span class="haz">Hazard ${d.hazard}</span>` : ''}</div>`);
+    this.set('#spd', `${d.room ? '<div class="rl">' + esc(d.room) + ' · Cyan arrows to airlock</div>' : ''}<div class="wpn" style="color:${TIERS[d.tier].color}">${esc(d.weapon)}</div><div class="ammo">${d.ammo}</div>${d.team ? '<div class="up">Team · ' + esc(d.team) + '</div>' : ''}<div class="mis">Medkits ${d.medkits}${d.warning ? `<div class="haz" style="background:#080f1ce6;padding:3px 6px;border-radius:4px">⚠ ${esc(d.warning)}</div>` : d.hazard ? ` · <span class="haz">Hazard ${d.hazard}</span>` : ''}</div>`);
     this.top();
   }
   target(t) {
@@ -329,7 +330,7 @@ export class UI {
   // ---------------- Main menu (tabs) ----------------
   openMenu(tab = this.tab) {
     this.tab = tab;
-    const tabs = [['inventory', 'Inventory'], ['character', 'Character'], ['skills', 'Skills'], ['missions', 'Missions'], ['factions', 'Factions'], ['career', 'Career'], ['galaxy', 'Galaxy Map'], ['guide', 'Guide']];
+    const tabs = [['inventory', 'Inventory'], ['character', 'Character'], ['crew', 'Crew'], ['skills', 'Skills'], ['missions', 'Missions'], ['factions', 'Factions'], ['career', 'Career'], ['galaxy', 'Galaxy Map'], ['guide', 'Guide']];
     const body = this['tab_' + tab]();
     this.open('menu', `<div class="panel big"><div class="tabs">${tabs.map(([k, n]) => `<button data-a="tab" data-v="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('')}<button class="x" data-a="close">✕</button></div><div class="pbody">${body}</div></div>`);
     if (tab === 'galaxy') this.drawMap();
@@ -371,13 +372,15 @@ export class UI {
   buyPrice(it) { return Math.round(it.value * (1 - (this.game.player.skills.commerce || 0) * 0.04)); }
 
   tab_career() { return careerPage(this.game.player, this.game.mode.env?.home); }
+  tab_crew() { return crewPage(this, esc); }
+  crewTalk(c) { conversation(this, c, esc); }
   tab_character() {
     const g = this.game, P = g.player, ss = shipStats(P), ps = personalStats(P), sp = g.U.species[P.species || 0];
     const row = (k, v) => `<div class="it-row"><span>${k}</span><b>${v}</b></div>`;
     return `<div class="cols3"><div><h3>${esc(P.name)}</h3>${row('Species', esc(sp.name))}${row('Level', P.level)}${row('XP', `${fmt(P.xp)} / ${fmt(xpForLevel(P.level))}`)}${row('Credits', fmt(P.credits))}${row('Ships destroyed / disabled', P.kills)}${row('Ships boarded', P.boarded)}${row('Planetfalls', P.landed)}${row('Systems discovered', P.discovered.length)}
       <h3>Personal</h3>${row('Health', Math.round(ps.hpMax))}${row('Armor', Math.round(ps.armor))}${row('Shield', `${Math.round(ps.pShieldMax)} (+${ps.pShieldRegen.toFixed(1)}/s)`)}${row('Move speed', ps.move.toFixed(1))}${row('Weapon damage', pct(ps.weaponMods.dmg - 1))}${row('Crit bonus', pct(ps.weaponMods.crit))}</div>
       <div><h3>Ship · ${esc(P.ship.name)}</h3>${row('Hull', Math.round(ss.hullMax))}${row('Shield', `${Math.round(ss.shieldMax)} (+${ss.shieldRegen.toFixed(1)}/s)`)}${row('Energy', `${Math.round(ss.energyMax)} (+${ss.energyRegen.toFixed(1)}/s)`)}${row('Speed', Math.round(ss.speed))}${row('Turn rate', ss.turn.toFixed(2))}${row('Jump range', ss.jumpRange.toFixed(1) + ' ly')}${row('Armor', Math.round(ss.armor))}${row('Weapon damage', pct(ss.weaponMods.dmg - 1))}${row('Loot quality', pct(ss.luck))}${row('Cargo', ss.cargo)}${row('Gun slots', ss.slots)}</div>
-      <div><h3>Crew <small>${P.crew.length}/${crewCap(P)} · up to 2 wingmen</small></h3>${P.crew.length ? P.crew.map((c, i) => { const role = NPC_ROLES.find(r => r.id === c.role); return `<div class="crew"><b>${esc(c.name)}</b> <small>${esc(c.speciesName)} ${role.name} · Lv ${c.level}</small><div class="muted">Bonus: ${role.crew.label}${c.wing ? ' · <span class="up">flying as wingman</span>' : ''}${c.injured ? ' · <span class="down">recovering (dock to treat)</span>' : ''}</div><button data-a="wing" data-v="${i}" ${!c.wing && P.crew.filter(x => x.wing).length >= 2 ? 'disabled' : ''}>${c.wing ? 'Recall from wing' : 'Fly as wingman'}</button><button data-a="dismiss" data-v="${i}">Dismiss</button></div>`; }).join('') : '<div class="empty pad">No crew. Hire spacers in station bars or recruit them on your travels.</div>'}</div></div>`;
+      <div><h3>Crew <small>${P.crew.length}/${crewCap(P)} · up to 2 wingmen</small></h3>${P.crew.length ? P.crew.map((c, i) => { const role = NPC_ROLES.find(r => r.id === c.role); return `<div class="crew"><b>${esc(c.name)}</b> <small>${esc(c.speciesName)} ${role.name} · Lv ${c.level}</small><div class="muted">Bonus: ${role.crew.label}${c.wing ? ' · <span class="up">flying as wingman</span>' : ''}${c.injured ? ' · <span class="down">recovering (dock to treat)</span>' : ''}</div><button data-a="crew" data-v="${i}/view">Manage · ${c.away ? 'Away team' : c.wing ? 'Wing' : 'Ship'}</button></div>`; }).join('') : '<div class="empty pad">Hire spacers at bars or talk to friendly travelers.</div>'}</div></div>`;
   }
   tab_skills() {
     const P = this.game.player;
@@ -779,7 +782,7 @@ export class UI {
     if (npc.role === 'merchant') btns.push({ label: actor.quartermaster ? 'Trade with the quartermaster' : 'Show me your wares', fn: () => this.openShop(`${npc.name}'s wares`, this.stock(`npc:${npc.id}`, npc.level, npc.seed, 8)) });
     if (npc.role === 'medic') btns.push({ label: 'Patch me up (50 cr)', disabled: P.credits < 50, fn: () => { g.addCredits(-50); footMode.me.hp = footMode.ps.hpMax; this.dlgText('“Hold still... there. Good as new.”'); } });
     if (npc.role === 'engineer' || npc.role === 'scientist') btns.push({ label: 'Teach me something (1 skill point · 2,000 cr)', disabled: P.credits < 2000 || actor._taught, fn: () => { g.addCredits(-2000); P.skillPoints++; actor._taught = true; this.dlgText('“Watch closely. You\'ll pick it up.” (+1 skill point)'); } });
-    if (!actor.captain) btns.push({ label: `Join my crew (${fmt(npc.hireCost)} cr)`, disabled: P.credits < npc.hireCost || P.crew.length >= crewCap(P), fn: () => { g.addCredits(-npc.hireCost); P.crew.push(npc); actor.alive = false; footMode.scene.remove(actor.mesh); this.close(); this.toast(`${npc.name} joined your crew`, '#7ee08a'); } });
+    if (!actor.captain && !P.crew.some(c => c.id === npc.id)) btns.push({ label: `Join my crew (${fmt(npc.hireCost)} cr)`, disabled: P.credits < npc.hireCost || P.crew.length >= crewCap(P), fn: () => { g.addCredits(-npc.hireCost); P.crew.push(npc); g.statsChanged(); actor.alive = false; footMode.scene.remove(actor.mesh); this.close(); this.toast(`${npc.name} joined your crew`, '#7ee08a'); } });
     btns.push({ label: 'Goodbye', fn: () => this.close() });
     this.dialog(npc.name, `${esc(npc.speciesName)} ${role.name} · Lv ${npc.level} · ${esc(fac)}`, `“${esc(line.greet)}”`, btns, this.portrait(npc));
   }
@@ -851,6 +854,7 @@ export class UI {
 
 // ---------------- Click handlers ----------------
 UI.prototype.handlers = {
+  crew(key) { manage(this, key); },
   studio() { studio(this); },
   style(action) { studio(this, action); },
   close() { this.close(); },
@@ -867,8 +871,6 @@ UI.prototype.handlers = {
   usechip() { const g = this.game, P = g.player; const it = P.inventory.find(i => i.id === this.sel); if (!it) return; const sk = SKILLS.find(s => s.id === it.skill); if ((P.skills[sk.id] || 0) >= sk.max) return this.toast(`${sk.name} already mastered — sell the chip`, '#ff7a5a'); P.skills[sk.id] = (P.skills[sk.id] || 0) + 1; P.inventory = P.inventory.filter(i => i !== it); this.toast(`Learned ${sk.name} rank ${P.skills[sk.id]}`, '#b766ff'); g.statsChanged(); this.sel = null; this.refreshShopAware(); },
   usemed() { const g = this.game, P = g.player; const it = P.inventory.find(i => i.id === this.sel); if (!it) return; P.hp = 1; P.inventory = P.inventory.filter(i => i !== it); if (g.mode && g.mode.me) g.mode.me.hp = g.mode.ps.hpMax; this.toast('Health restored', '#7ee08a'); this.sel = null; this.refreshShopAware(); },
   learn(id) { const g = this.game, P = g.player; const sk = SKILLS.find(s => s.id === id); if (P.skillPoints > 0 && canLearn(P, sk)) { P.skillPoints--; P.skills[id] = (P.skills[id] || 0) + 1; g.audio.loot(4); g.statsChanged(); } this.openMenu('skills'); },
-  wing(i) { const P = this.game.player, c = P.crew[+i]; if (!c) return; if (!c.wing && P.crew.filter(x => x.wing).length >= 2) return; c.wing = !c.wing; this.toast(c.wing ? `${c.name} will fly as your wingman (from your next launch or jump)` : `${c.name} recalled`, '#9fd8ff'); this.game.wingmenChanged(); this.openMenu('character'); },
-  dismiss(i) { this.game.player.crew.splice(+i, 1); this.game.statsChanged(); this.game.wingmenChanged(); this.openMenu('character'); },
   abandon(id) { const P = this.game.player; P.missions = P.missions.filter(m => m.id !== id); this.refresh(); },
   accept(id) { const P = this.game.player; if (P.missions.filter(m => !m.done).length >= 5) return this.toast('Contract limit reached (5)', '#ff7a5a'); const m = this.board.find(x => x.id === id); if (m) { P.missions.push(m); this.toast(`Accepted: ${m.title}`, '#ffd34d'); } this.refresh(); },
   guide(v) { this.guideSec = v; if (this.modal === 'menu') this.openMenu('guide'); else this.openGuide(v); const b = $('.gbody', this.overlay); if (b) b.scrollTop = 0; },
@@ -902,7 +904,7 @@ UI.prototype.handlers = {
     if (v !== 'sel') { const s = L.env.sites[+v]; if (!s) return; const d = Math.hypot(s.x, s.z) || 1; site = { x: s.x - s.x / d * PAD_CLEAR, z: s.z - s.z / d * PAD_CLEAR }; }
     const { space, pl } = L; this.close(); space.startDescent(pl, site);
   },
-  hire(id) { const g = this.game, P = g.player; const n = this.barNpcs.find(x => x.id === id); if (!n || P.credits < n.hireCost || P.crew.length >= crewCap(P)) return; g.addCredits(-n.hireCost); P.crew.push(n); g.statsChanged(); this.toast(`${n.name} joined your crew`, '#7ee08a'); this.refresh(); },
+  hire(id) { const g = this.game, P = g.player; const n = this.barNpcs.find(x => x.id === id); if (!n || P.crew.some(c => c.id === id) || P.credits < n.hireCost || P.crew.length >= crewCap(P)) return; g.addCredits(-n.hireCost); P.crew.push(n); g.statsChanged(); this.toast(`${n.name} joined your crew`, '#7ee08a'); this.refresh(); },
   wup() { this.upgradeGear(this.findItem(this.sel)); this.refresh(); },
   wref() { const g = this.game, P = g.player, it = this.findItem(this.sel); if (!it) return; const c = reforgeCost(it); if (P.parts < c.parts || P.credits < c.credits) return; if (reforgeItem(it, new RNG(Date.now()))) { P.parts -= c.parts; g.addCredits(-c.credits); g.statsChanged(); this.toast(`Reforged: ${it.name}`, TIERS[it.tier].color); } this.refresh(); },
   wsalv() { const P = this.game.player, it = P.inventory.find(i => i.id === this.sel); if (!it) return; P.parts = (P.parts || 0) + salvageParts(it); P.inventory = P.inventory.filter(i => i !== it); this.sel = null; this.refresh(); },

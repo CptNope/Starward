@@ -6,6 +6,8 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { genUniverse, getSystem, dist } from './gen/universe.js';
 import { genItem } from './gen/items.js';
 import { newPlayer, xpForLevel, shipStats, changeRep, cargoUsed, SHIP_SLOTS, PERSONAL_SLOTS, slotAccepts } from './player.js';
+import { award } from './away.js';
+import { recover } from './crew.js';
 import { advance } from './career.js';
 import { previewHull, transferHull } from './refit.js';
 import { HULL_CLASSES, TIERS } from './data.js';
@@ -217,8 +219,13 @@ class Game {
     this.player.lastDock = { sysId: this.player.systemId, stationId: station.id };
     for (const m of this.player.missions) if (!m.done && m.type === 'delivery' && m.sysId === this.player.systemId && m.stationId === station.id) this.completeMission(m);
     space.player.vel.set(0, 0, 0); space.player.throttle = 0;
-    let healed = 0; for (const c of this.player.crew) if (c.injured) { c.injured = false; healed++; }
-    if (healed) this.ui.toast(`${healed} wingm${healed > 1 ? 'en' : 'an'} patched up and ready`, '#7ee08a');
+    let healed = 0, relaunch = false;
+    for (const c of this.player.crew) if (c.injured || c.condition < 1) {
+      if (c.wing && c.injured) relaunch = true;
+      recover(c); healed++;
+    }
+    if (relaunch) this.wingmenChanged();
+    if (healed) this.ui.toast(healed + ' crew treated at the station', '#7ee08a');
     this.ui.sel = null;
     this.ui.openStation(station, space, 'market');
     this.save(false);
@@ -454,6 +461,7 @@ class Game {
     const P = this.player;
     if (m.done || !P.missions.includes(m)) return;
     this.progress('jobs');
+    for (const c of P.crew) award(this, c, 5, this.mode.party?.find(a => a.npc === c));
     m.done = true;
     const mult = 1 + (P.skills.bounty || 0) * 0.1;
     this.addCredits(Math.round(m.reward.credits * mult), 'contract');

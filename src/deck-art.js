@@ -17,7 +17,13 @@ export function proxy(id) {
     o.position.set(x, y, z); g.add(o);
   };
   const body = 0x425365, edge = 0x9aaab7, black = 0x172331;
-  if (id === 'prism') {
+  if (id === 'fieldpack') {
+    part(body, 0, 0.5, 0, 0.72, 1, 0.9);
+    for (const s of [-1, 1]) {
+      part(edge, s * 0.39, 0.5, 0, 0.22, 0.87, 0.93);
+      part(black, 0, 0.5 + s * 0.3, 0.45, 0.67, 0.09, 0.1);
+    }
+  } else if (id === 'prism') {
     for (const [radius, depth, z, color] of [[0.53, 0.7, -0.15, edge], [0.44, 0.28, 0.33, black]]) {
       const rim = new THREE.CylinderGeometry(radius, radius, depth, 8).rotateY(Math.PI / 8).rotateX(Math.PI / 2);
       g.add(new THREE.Mesh(rim.translate(0, 0.5, z), mat(color)));

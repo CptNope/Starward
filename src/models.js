@@ -4,7 +4,7 @@ import { BIOMES } from './data.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Q } from './quality.js';
 import { PROFILES, loft, wing } from './geo.js';
-import { heroRig } from './heroes.js';
+import { heroRig, heroAvailable } from './heroes.js';
 
 const texCache = {};
 export function glowTexture(inner = 'rgba(255,255,255,1)', key = 'glow') {
@@ -109,6 +109,13 @@ export function buildCharacter(sp, seed, outfit = 0x445566, opts = {}) {
   const skin = new THREE.Color().setHSL(sp.skin[0], sp.skin[1], sp.skin[2] * r.range(0.85, 1.1)).getHex();
   const role = KITS[opts.role] ? opts.role : r.pick(['soldier', 'pilot', 'engineer', 'merchant', 'smuggler', 'scientist']);
   const kit = KITS[role];
+  const specialist = opts.companion && (sp.id === 0
+    ? role === 'medic' && 'medic'
+    : role === 'scientist' && 'ranger');
+  // The ranger has a fixed humanoid silhouette. Including a procedural tail
+  // or horn in the skinning bounds shifts the wrists away from the weapon.
+  if (specialist === 'ranger' && heroAvailable('characters', specialist))
+    sp = { ...sp, head: 'round', tail: false, horns: 0, width: sp.height };
   const oc = new THREE.Color(outfit);
   const sm = mat(skin, { metal: 0.05, rough: 0.8 });
   const om = mat(outfit, { metal: 0.3, rough: 0.6 });                                                           // suit
@@ -291,9 +298,10 @@ export function buildCharacter(sp, seed, outfit = 0x445566, opts = {}) {
 
   // a ComfyUI-made hero model for this role, when one is loaded, takes over the rig before baking.
   // Keep held equipment separate from skinning and preserve the hand's muzzle anchor.
-  const heroKey = { gunner: 'soldier', merchant: 'smuggler', medic: 'scientist' }[role] || role;
+  const heroKey = specialist || { gunner: 'soldier', merchant: 'smuggler', medic: 'scientist' }[role] || role;
   const under = (o, p) => { for (let q = o; q; q = q.parent) if (q === p) return true; return false; };
-  const heroFile = heroRig('characters', heroKey, seed >>> 0, g, outfit, accent, o => under(o, gun));
+  const heroFile = heroRig('characters', heroKey, seed >>> 0, g, specialist ? 0xe3e6eb : outfit,
+    specialist ? (role === 'medic' ? 0x35e3bd : 0x37c9ee) : accent, o => under(o, gun));
   if (heroFile) ud.hero = heroFile;
   for (const [grp, skip] of segs) bake(grp, skip);
   ud.pose = { aim: 0, kick: 0, breath: r.next() * 6 };

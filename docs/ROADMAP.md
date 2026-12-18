@@ -21,6 +21,10 @@
 - [x] 0.13 · Show equipped weapons, ship systems and personal gear in flight, aboard ship and on foot
 - [x] 0.13 · Preview and save paint, trim, lighting and brightness per hull class
 - [x] 0.13 · Track distinct biome landings, equipment upgrades and contracts with nine career rewards
+- [x] 0.14 · Give crew shipboard routines, conversations, morale and trust
+- [x] 0.14 · Add companion ranks, field roles and transferable equipment
+- [x] 0.14 · Deploy two crew on planets and hostile decks with orders, rescue and recovery
+- [ ] 0.15 · Prototype a walkable planetary settlement with local contracts
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
 
@@ -117,7 +121,30 @@ A saved finish belongs to the hull class. [View all eight painted hulls](images/
 
 **Verification** — [Career tests](../tests/career.mjs) cover rewards, old-save defaults, purchases and capture. [Browser tests](../tests/studio-test.py) passed on Low, Medium and High and with GLBs blocked. They exercise draft cancellation, previews, touch application, a parked ship, reload and trade-ins. They supply resources and a test contract. Touch and graphics checks used Chrome with software rendering.
 
-**Next** — Measure sustained performance on a physical phone, especially on the dreadnought. Playtest the time required to reach each career rank before adjusting thresholds.
+### Living crew and away teams
+
+![Crew assignments and field equipment](images/crew-roster.jpg)
+
+**0.14** — Hire a traveler or recruit at a station bar. Open **Crew** to assign posts. The Wayfarer starts with one berth. Two companions need a second berth from Leadership or a larger hull. Crew on watch work at stations, break for meals, visit the bridge and rest in bunks. Check in between assignments to build trust. Wing pilots and companions still outside stay off the cabin deck.
+
+**Field equipment** — Assign up to two healthy recruits to the away team before leaving the ship. Issue a personal weapon or suit from your inventory. Swapping returns the previous item to the pack. Return both items before dismissal. The [ComfyUI specialist models](MODELS.md#crew-specialists) share the character rig. Field packs show the role color and one mark per grade.
+
+![Companions on a hostile deck](images/crew-boarding.jpg)
+
+| Field role | Ability |
+|---|---|
+| Assault | Deals 30% more weapon damage than the other roles |
+| Medic | Restores health to a wounded captain or companion within 8 m |
+| Engineer | Boosts the captain’s personal shield within 8 m |
+| Scout | Marks up to three nearby deposits or caches |
+
+**Orders and recovery** — Press Q or D-pad left to cycle Follow, Hold position and Follow quietly. Choose an order directly in Crew on any device. Quiet stops companion gunfire. Teammates deploy on landings and hostile boardings. Peaceful visits keep them aboard. Use a medkit beside a downed companion to restore 45% health. A station treats all wounded crew. Saving and reloading returns to flight with injuries and issued gear intact.
+
+**Progression** — Each healthy member earns 5 XP on contract completion. Within 45 m, active companions earn 6 XP per hostile defeated by the team, 18 for a boss, 5 per non-drop cache and 4 per depleted mineral deposit. Specialist, Veteran and Elite unlock at 30, 85 and 175 XP. Each grade adds 15% base health and 12% base damage. Trust and morale also affect field damage. An injury costs 20 morale. A check-in adds 6 trust and 5 morale once per field XP total.
+
+**Verification** — [Simulation tests](../tests/crew.mjs) check 1,726 post-to-post routes, gear transfers, role limits, progression and recovery. The [Chrome test](../tests/crew-test.py) hires three crew with test funds, assigns two to the team and one to escort, advances the watch, checks support and revives, and isolates a boarding enemy to verify kill credit. It exercises Low, Medium, High and blocked model requests. Screenshots use fixed cameras. These tests use software rendering.
+
+**Next** — Playtest squad pacing and navigation in crowded locations, profile sustained performance on a physical phone, then connect the first settlement’s local contract to the crew system.
 
 ## Target trip
 

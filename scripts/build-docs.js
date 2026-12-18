@@ -26,7 +26,7 @@ const md = `# Starward Player Guide
 6. [Signals and events](#signals-and-events)
 7. [Asteroid mining](#asteroid-mining)
 8. [Capital ships](#capital-ships)
-9. [Wingmen](#wingmen)
+9. [Crew and away teams](#crew-and-away-teams)
 10. [Workshop and crafting](#workshop-and-crafting)
 11. [Stations](#stations)
 12. [Planets and exploration](#planets-and-exploration)
@@ -144,9 +144,19 @@ Each turret you see on the hull is a real gun: shots leave from the turrets, so 
 
 Their huge hull makes them hard to disable, but if you manage it you can board and claim one. Destroying one drops a pile of high-quality loot. A ⚠ marker shows where they are.
 
-## Wingmen
+## Crew and away teams
 
-Any two crew members can **fly as wingmen**. Open the **Character** tab (**I** → Character) and choose **Fly as wingman**.
+Hire at station bars or talk to friendly travelers. In your cabin, approach a moving crew member or open Crew and choose Talk. Check in again after they earn field XP. Trust and morale improve their damage.
+
+Assign up to two healthy crew to Away team before landing or boarding. They join you on planets and hostile decks, and stay home on peaceful visits. A wing pilot must leave the wing to deploy. Issue weapons and suits from your pack. Return gear before dismissal.
+
+Assault increases damage. Medics treat wounds and engineers recharge your shield within eight meters. Scouts mark nearby deposits and caches. Switch between Follow, Hold position and Follow quietly with Q, D-pad left or the Crew tab. Quiet stops team fire. Approach a fallen companion and use one medkit to revive them at 45% health. Dock for full treatment.
+
+Field XP comes from nearby victories, unopened caches and fully mined deposits. Finished contracts reward the whole healthy crew. Promotions at 30, 85 and 175 XP increase health and damage.
+
+### Wing pilots
+
+Any two crew members can **fly as wingmen**. Open **Crew** (**I** → Crew) and choose **Wing pilot**.
 
 - **Ships:** pilots fly interceptors, gunners and soldiers fly gunships, and everyone else flies fighters.
 - **Behavior:** wingmen hold formation, attack whatever you're fighting, defend you, and keep up through cruise and jumps. Their kills count as yours.
@@ -247,7 +257,7 @@ ${t(['Role', 'Crew bonus'], NPC_ROLES.map(r => [r.name, cap(r.crew.label)]))}
 ${t(['Key', 'Action'], [['Mouse', 'Aim; the ship follows (click to capture)'], ['W / S · X', 'Throttle · all stop'], ['Scroll wheel', 'Throttle'], ['A / D · Q / E', 'Yaw · roll'], ['Shift · C', 'Boost · cruise'], ['Left mouse / Space', 'Guns'], ['Right mouse / F', 'Missile'], ['T · R', 'Cycle targets · target ahead'], ['E', 'Dock, board, hail'], ['L', 'Land'], ['V', 'Camera: chase, cockpit, wide'], ['B', 'Enter cabin when stopped'], ['M', 'Galaxy map']])}
 ### Keyboard and mouse: on foot
 
-${t(['Key', 'Action'], [['WASD · Mouse', 'Move · look'], ['Left mouse', 'Fire'], ['R', 'Reload'], ['1 / 2', 'Switch weapon'], ['Space · Shift', 'Jump · sprint'], ['E', 'Talk, loot, mine, use fixture or exit'], ['B', 'Enter cabin at landed hatch'], ['H', 'Medkit'], ['V', 'First / third person']])}
+${t(['Key', 'Action'], [['WASD · Mouse', 'Move · look'], ['Left mouse', 'Fire'], ['R', 'Reload'], ['1 / 2', 'Switch weapon'], ['Space · Shift', 'Jump · sprint'], ['E', 'Talk, loot, mine, use fixture or exit'], ['B', 'Enter cabin at landed hatch'], ['H', 'Medkit'], ['Q', 'Team orders'], ['V', 'First / third person']])}
 ### Menus
 
 ${t(['Key', 'Menu'], [['I / Tab', 'Inventory'], ['K', 'Skills'], ['J', 'Missions'], ['M', 'Galaxy map'], ['G', 'Field Guide'], ['Esc / P', 'Pause']])}
@@ -260,7 +270,7 @@ ${t(['Key', 'Menu'], [['I / Tab', 'Inventory'], ['K', 'Skills'], ['J', 'Missions
 
 ### Gamepad (standard layout)
 
-${t(['Input', 'Flying', 'On foot'], [['Left stick', 'Pitch / yaw', 'Move'], ['Right stick', 'Roll / throttle', 'Look'], ['RT · LT', 'Guns · missile', 'Fire'], ['RB', 'Boost', '—'], ['A', 'Interact', 'Jump'], ['B', 'Target ahead', 'Interact'], ['X', '—', 'Reload'], ['Y', 'Target', 'Swap weapon'], ['L3', 'Cruise', 'Sprint'], ['R3', 'Camera', 'First / third person'], ['D-pad up', 'Cabin when stopped', 'Cabin at landed hatch'], ['D-pad down', '—', 'Medkit'], ['Back · Start', 'Inventory · pause', 'Inventory · pause']])}
+${t(['Input', 'Flying', 'On foot'], [['Left stick', 'Pitch / yaw', 'Move'], ['Right stick', 'Roll / throttle', 'Look'], ['RT · LT', 'Guns · missile', 'Fire'], ['RB', 'Boost', '—'], ['A', 'Interact', 'Jump'], ['B', 'Target ahead', 'Interact'], ['X', '—', 'Reload'], ['Y', 'Target', 'Swap weapon'], ['L3', 'Cruise', 'Sprint'], ['R3', 'Camera', 'First / third person'], ['D-pad up', 'Cabin when stopped', 'Cabin at landed hatch'], ['D-pad down', '—', 'Medkit'], ['D-pad left', '—', 'Team orders'], ['Back · Start', 'Inventory · pause', 'Inventory · pause']])}
 In menus, the D-pad or left stick moves the highlight, **A** selects, **B** goes back and **LB / RB** switch tabs. On the galaxy map the D-pad picks stars, the triggers zoom and **A** engages the jump drive.
 
 ## Graphics, saving and troubleshooting

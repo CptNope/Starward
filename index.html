@@ -216,6 +216,29 @@ a{color:var(--acc)}
  .studio footer button{font-size:12px}.studio header{font-size:16px}
  .proof canvas{max-height:33vh;object-fit:contain}
 }
+/* Crew roster and field orders */
+.teamgrid{display:grid;grid-template-columns:minmax(200px,30%) 1fr;gap:20px}
+.teamgrid nav{display:flex;flex-direction:column;gap:6px}
+.teamgrid nav button{text-align:left;font-size:16px;font-weight:600;padding:10px 14px}
+.teamgrid nav small{display:block;margin-top:3px;color:#aac3d7}
+.teamgrid section{background:#091526d9;border:1px solid var(--line);padding:14px 20px;border-radius:8px}
+.teamgrid h2{margin:0 0 8px;font-size:20px}
+.teamgrid h2 small{margin-left:8px;font-size:14px}
+.teamhead,.teamrow,.teamstats,.gearline{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.teamhead{margin:10px 0 16px}
+.teamhead h3{margin:0 10px 0 0}
+.teamrow{margin-top:10px}
+.teamstats{color:#82eaff;gap:12px 24px;margin:14px 0 4px;font-weight:600}
+.teamgrid p{margin:6px 0 14px}
+.gearline{justify-content:space-between;border-top:1px solid var(--line);padding:7px 0}
+.teamgrid button[aria-pressed=true],.teamhead button[aria-pressed=true]{background:#153d54;border-color:var(--acc);color:#fff}
+@media(max-width:720px){.teamgrid{grid-template-columns:1fr;gap:10px}.teamgrid nav{flex-direction:row;overflow:auto}.teamgrid nav button{flex:0 0 185px}.teamgrid section{padding:10px}}
+@media(min-width:721px) and (max-height:780px){
+ .teamhead{margin:4px 0 8px}.teamgrid section{padding:9px 16px}
+ .teamgrid h2,.teamgrid p{margin:0 0 5px}.teamgrid h3{margin:5px 0 3px}
+ .teamstats,.teamrow{margin:5px 0}.gearline{padding:4px 0}
+ .teamgrid section button{padding:4px 10px}
+}
 </style>
 </head>
 <body>

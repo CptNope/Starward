@@ -4,7 +4,8 @@ import { finish } from './career.js';
 import { cabinPlan } from './cabin-plan.js';
 import { dressBays } from './cabin-bays.js';
 import { cargoUsed } from './player.js';
-import { buildCharacter, animateCharacter, bake, disposeTree } from './models.js';
+import { bake } from './models.js';
+import { shipWatch } from './watch.js';
 import { signs } from './deck-art.js';
 import { beam, dashboard, fixture } from './helm.js';
 import { placement } from './kit.js';
@@ -55,7 +56,6 @@ export function makeCabin(game, parent, origin) {
   const P = game.player, space = game.modes[0], ground = parent.kind === 'ground';
   const plan = cabinPlan(P.ship.cls);
   const { extension, accent } = plan;
-  const crew = new Map();
   let view, panel, bays, illumination;
   const env = {
     type: 'cabin', home: true, origin, title: P.ship.name + ' · Crew deck',
@@ -63,7 +63,7 @@ export function makeCabin(game, parent, origin) {
     plan, room: plan.room, collide: plan.collide, blocksShot: plan.blocksShot,
     interaction(p) {
       const station = plan.nearest(p);
-      if (!station) return null;
+      if (!station) return env.watch.nearby(p);
       let label = station.label;
       if (station.id === 'hatch') label = ground ? 'Step outside' : origin.station ? 'Return to station' : label;
       if (station.id === 'helm') label = ground ? 'Launch from the helm' : origin.station ? 'Undock at helm' : label;
@@ -71,6 +71,7 @@ export function makeCabin(game, parent, origin) {
     },
     use(mode, it) {
       if (game.mode !== mode || env.interaction(mode.me.pos)?.id !== it.id) return;
+      if (it.type === 'crew') return game.ui.crewTalk(it.npc);
       if (it.id === 'bench') return game.ui.cabinBench();
       if (it.id === 'scan') return game.ui.openMenu('galaxy');
       if (it.id !== 'hatch' && it.id !== 'helm') {
@@ -85,7 +86,7 @@ export function makeCabin(game, parent, origin) {
       panel.update(space);
       const used = cargoUsed(P), capacity = space.player.st.cargo;
       bays.update(used, capacity, dt);
-      for (const mesh of crew.values()) animateCharacter(mesh, dt, {});
+      env.watch.update(dt);
     },
     syncGear() { bays?.syncGear(); },
     setLighting(style) { illumination.set(style); },
@@ -174,25 +175,9 @@ export function makeCabin(game, parent, origin) {
     fixture(scene, 'bulkhead', ...[-1, 1].map(s => placement(s * 2.27, 0, 9.4 + extension, 0.83, 4.5, 0.62, Math.PI)));
     bake(shell);
     illumination.seal(); illumination.set(finish(P));
-    // Keep crew as unarmed scenery. The roster screen owns orders and dismissal.
-    env.syncCrew = () => {
-      const aboard = P.crew.filter(c => !space.ships.some(s => s.alive && s.ally && s.crew === c));
-      for (const [npc, mesh] of crew) if (!aboard.includes(npc)) {
-        scene.remove(mesh); disposeTree(mesh); crew.delete(npc);
-      }
-      aboard.forEach((npc, i) => {
-        if (!crew.has(npc)) {
-          const mesh = buildCharacter(game.U.species[npc.species], npc.seed, 0x327e8e, { role: npc.role, unarmed: true });
-          mesh.name = 'crew-' + npc.seed;
-          scene.add(mesh); crew.set(npc, mesh);
-        }
-        const [x, z] = plan.crew[i];
-        const mesh = crew.get(npc);
-        mesh.position.set(x, 0, z);
-        mesh.rotation.y = Math.sign(x) * 1.32;
-      });
-    };
-    env.syncCrew(); env.update(0);
+    env.watch = shipWatch(scene, plan, game, space, parent);
+    env.syncCrew = env.watch.sync;
+    env.update(0);
     return { pos: V(0, 0, ground || origin.station ? 7.85 + extension : -4.6), yaw: ground || origin.station ? 0 : Math.PI };
   };
   return env;

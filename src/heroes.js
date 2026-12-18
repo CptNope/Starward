@@ -30,16 +30,17 @@ export function heroCount() { return Object.values(sets).flatMap(Object.values).
 
 // One material per (model, hull tone, accent) so ships share programs and textures.
 const matCache = new Map();
-function heroMaterial(base, hullHex, accentHex, painted = false) {
+function heroMaterial(base, hullHex, accentHex, painted = false, specialist = false) {
   if (!painted) hullHex &= 0xf0f0f0; // nearby hull tones share a material, so the cache stays small over a long session
-  const key = base.uuid + hullHex + '/' + accentHex + '/' + painted;
+  const key = base.uuid + hullHex + '/' + accentHex + '/' + painted + '/' + specialist;
   if (matCache.has(key)) return matCache.get(key);
   const m = new THREE.MeshStandardMaterial({ map: base.map, metalnessMap: base.metalnessMap, roughnessMap: base.roughnessMap, metalness: 0.35, roughness: 1, aoMap: base.aoMap });
   const uHull = { value: new THREE.Color(hullHex) }, uTint = { value: new THREE.Color(accentHex) };
   m.onBeforeCompile = (sh) => {
+    sh.uniforms.uSpecialist = { value: specialist ? 1 : 0 };
     sh.uniforms.uPaint = { value: painted ? 1 : 0 };
     sh.uniforms.uHull = uHull; sh.uniforms.uTint = uTint;
-    sh.fragmentShader = 'uniform float uPaint; uniform vec3 uHull; uniform vec3 uTint; float vAccentF = 0.0; float vWarmF = 0.0; vec3 vWarmC = vec3(0.0);\n' + sh.fragmentShader
+    sh.fragmentShader = 'uniform float uSpecialist; uniform float uPaint; uniform vec3 uHull; uniform vec3 uTint; float vAccentF = 0.0; float vWarmF = 0.0; vec3 vWarmC = vec3(0.0);\n' + sh.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
         { vec3 c = diffuseColor.rgb; float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
           float sat = (mx - mn) / (mx + 1e-4);
@@ -49,6 +50,11 @@ function heroMaterial(base, hullHex, accentHex, painted = false) {
           // Preserve panel shading, bright windows and the separate trim mask.
           vec3 coat = uHull * (0.08 + mx * 1.55);
           hull = mix(hull, coat, uPaint * 0.94 * (1.0 - smoothstep(0.45, 0.95, sat)));
+          // Lift shadow detail in field uniforms without changing faction hulls.
+          if (uSpecialist > 0.5) {
+            hull = pow(c, vec3(0.69));
+            acc *= smoothstep(0.68, 0.91, sat);
+          }
           diffuseColor.rgb = mix(hull, uTint * (0.35 + mx), acc);
           vAccentF = acc;
           // bright warm paint (lit windows) glows a little, so stations read at night like the procedural ones
@@ -125,6 +131,7 @@ export function heroRig(set, key, seed, root, hullHex, accentHex, keep = () => f
   const hs = h.size, bs = body.getSize(new THREE.Vector3()), hc = h.geometry.boundingBox.getCenter(new THREE.Vector3()), bc = body.getCenter(new THREE.Vector3());
   const uni = Math.cbrt((bs.x * bs.y * bs.z) / (hs.x * hs.y * hs.z));
   const sc = ['x', 'y', 'z'].map(a => Math.min(uni * 1.25, Math.max(uni * 0.8, bs[a] / hs[a])));
+  if (key === 'ranger' || key === 'medic') sc[1] = bs.y / hs.y;
   const fit = new THREE.Matrix4().makeTranslation(bc.x, bc.y, bc.z).multiply(new THREE.Matrix4().makeScale(...sc)).multiply(new THREE.Matrix4().makeTranslation(-hc.x, -hc.y, -hc.z));
   // skin it: each vertex is weighted to its nearest joint, blended with the next-nearest joint
   // near the seams, so the surface bends at hips and shoulders instead of tearing
@@ -164,7 +171,7 @@ export function heroRig(set, key, seed, root, hullHex, accentHex, keep = () => f
   for (const p of pieces) if (!p.drop) { p.o.parent.remove(p.o); p.o.geometry.dispose(); }
   // one bone per joint, riding on the joint, so the existing animation drives the skin
   const bones = joints.map((j) => { const b = new THREE.Bone(); b.userData.heroBone = true; j.add(b); return b; });
-  const mesh = new THREE.SkinnedMesh(geo, heroMaterial(h.material, hullHex, accentHex));
+  const mesh = new THREE.SkinnedMesh(geo, heroMaterial(h.material, hullHex, accentHex, false, key === 'medic' || key === 'ranger'));
   mesh.userData.noBake = true; // a later bake() leaves it alone
   root.add(mesh); root.updateMatrixWorld(true);
   mesh.bind(new THREE.Skeleton(bones), mesh.matrixWorld);

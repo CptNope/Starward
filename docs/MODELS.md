@@ -21,9 +21,21 @@ The tools that made them, with every dependency linked, are in
 | `hulls` | scout, fighter, interceptor, gunship, corvette, freighter, frigate, dreadnought | 10 (two fighter and two dreadnought designs) |
 | `stations` | wheel, spire, citadel, yard, hub, outpost, rock | 7 |
 | `creatures` | beast, raptor, crawler, spider, floater, flyer, golem | 7 |
-| `characters` | soldier (also gunner), pilot, engineer, scientist (also medic), smuggler (also merchant), captain | 6 |
+| `characters` | soldier (also gunner), pilot, engineer, scientist (also medic), smuggler (also merchant), captain, ranger, medic | 8 |
 
 About 11 MB in total, loaded in the background after the title screen appears.
+
+## Crew specialists
+
+The [local ComfyUI workflow](../tools/model-pipeline/SKILL.md) produced four 640 px MOSS-Image concepts per asset. See the [prompts and seeds](../tools/model-pipeline/crew-prompts.json). TRELLIS.2 used seed 1 and a 12,000-face target with 1024 px base color. The optimized assets add **451,880 bytes** in total.
+
+| GLB | Pick | Seed | Triangles | Bytes |
+|---|---:|---:|---:|---:|
+| character-ranger | 3 | 12412 | 4000 | 179580 |
+| character-medic | 2 | 12421 | 4000 | 168104 |
+| kit-fieldpack | 3 | 12432 | 2354 | 104196 |
+
+All use +Z source forward and MR 0. The characters use level 0.72 and 1024 px textures. The pack uses level 0.8 and 512 px. The manifest loads the ranger for nonhuman crew scientists and the medic for human crew medics. Their original profession selects the model, independent of field assignment. The runtime skins them to the existing joints. The field pack attaches to the spine on demand, with separate rank markings. Low and failed downloads use procedural geometry.
 
 ## Prism cabin lamp
 

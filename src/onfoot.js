@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { exposureAt, applyExposure, avoidZones } from './ecology.js';
+import { deploy, command, updateCompanion, rewardTeam, down, rescue, scoutMarkers } from './away.js';
+import { duty, orders } from './crew.js';
 import { syncPersonal, syncHull } from './loadout.js';
 import { fitKit, placement } from './kit.js';
 import { RNG, clamp } from './rng.js';
@@ -56,11 +58,13 @@ class Actor {
     if (this.shield > 0) { const sd = dmg * d.shield; if (sd <= this.shield) { this.shield -= sd; this.aggroOn(src); return; } dmg = (sd - this.shield) / d.shield; this.shield = 0; }
     this.hp -= dmg * d.hull * (100 / (100 + (this.armor || 0) * 4));
     this.aggroOn(src);
+    if (this.companion) this.npc.condition = Math.max(0, this.hp / this.hpMax);
     if (this.hp <= 0) this.mode.actorDown(this, src);
   }
   aggroOn(src) {
     const o = src && src.owner;
     if (!o) return;
+    if (this.companion) return;
     if (o.isPlayer && this.team === 'p') this.mode.betray(this);
     this.target = o;
     // Hurt one animal and the rest of its pack comes for you.
@@ -109,6 +113,8 @@ export class OnFootMode {
       canHit: (o, t) => {
         if (!o) return false;
         const ot = o.isPlayer ? 'p' : o.team, tt = t.isPlayer ? 'p' : t.team;
+        if (t.actor?.companion && ot === 'p') return false;
+        if (o.companion) return tt === 'h';
         if (o.isPlayer) return !t.isPlayer;
         return ot !== tt || (t.actor && t.actor === o.target) || (t.isPlayer && o.target && o.target.isPlayer);
       },
@@ -116,6 +122,7 @@ export class OnFootMode {
       collideWorld: (pos) => this.env.blocksShot(pos),
     });
     for (const a of env.actors) this.addActor(a);
+    this.party = deploy(this);
     for (const c of env.crates) this.addCrate(c);
     for (const d of env.deposits || []) this.addDeposit(d);
     this.camPos = this.me.pos.clone().add(new THREE.Vector3(0, 3, 6));
@@ -130,6 +137,10 @@ export class OnFootMode {
   addActor(spec) {
     let mesh;
     if (spec.kind === 'creature') mesh = buildCreature(spec.seed, spec.level, spec.name === 'Ruin Guardian' ? 'guardian' : null);
+    else if (spec.companion) {
+      const c = spec.npc;
+      mesh = buildCharacter(this.U.species[c.species], c.seed, 0x428eaa, { role: c.role, companion: true, playerGear: true });
+    }
     else { const sp = this.U.species[spec.npc.species]; const fc = spec.npc.faction !== null ? this.U.factions[spec.npc.faction].color : 0x666666; mesh = buildCharacter(sp, spec.npc.seed, new THREE.Color(fc).multiplyScalar(0.6).getHex(), { role: spec.captain ? 'captain' : spec.npc.role, boss: !!spec.boss }); }
     mesh.position.copy(spec.pos); mesh.position.y = this.env.height(spec.pos.x, spec.pos.z);
     mesh.rotation.y = this.rng.range(0, 6.28);
@@ -180,16 +191,18 @@ export class OnFootMode {
   }
   betray(a) {
     const fac = a.npc && a.npc.faction;
-    for (const o of this.actors) if (o.team === 'p' && o.alive && (o.npc?.faction === fac) && o.pos.distanceTo(a.pos) < 45) { o.team = 'h'; o.proxy.team = 'h'; o.target = this.me; }
+    for (const o of this.actors) if (o.team === 'p' && !o.companion && o.alive && (o.npc?.faction === fac) && o.pos.distanceTo(a.pos) < 45) { o.team = 'h'; o.proxy.team = 'h'; o.target = this.me; }
     a.team = 'h'; a.proxy.team = 'h';
     if (fac !== null && fac !== undefined && !this._betrayed) { this._betrayed = true; changeRep(this.U, this.game.player, fac, -8); this.game.ui.toast(`You attacked the ${this.U.factions[fac].name}!`, '#ff7a5a'); }
   }
   actorDown(a, src) {
+    if (!a.alive) return;
     a.alive = false;
+    if (a.companion) return down(this, a);
     this.proj.explosion(a.center.clone(), 1.5);
     this.scene.remove(a.mesh); disposeTree(a.mesh);
-    const byPlayer = src && src.owner && src.owner.isPlayer;
-    if (!byPlayer) return;
+    if (!src?.owner?.isPlayer && !src?.owner?.companion) return;
+    if (a.team === 'h') rewardTeam(this, a.boss ? 18 : 6);
     const g = this.game;
     g.addXP(Math.round(10 + a.level * 6 * (a.boss ? 4 : 1)), a.name || 'Enemy down');
     if (a.npc && a.npc.faction !== null && a.team === 'h') { for (const f of this.U.factions) if ((f.relations[a.npc.faction] || 0) < -45) changeRep(this.U, g.player, f.id, 0.8); }
@@ -284,6 +297,8 @@ export class OnFootMode {
           }
         }
       }
+      if (this.party.length && (inp.pressed('KeyQ') || inp.gpPressed(14)))
+        command(this, this.order === 'follow' ? 'hold' : this.order === 'hold' ? 'quiet' : 'follow');
       // medkit
       if (inp.pressed('KeyH') || inp.gpPressed(13)) this.useMedkit();
       if (inp.pressed('KeyV') || inp.gpPressed(11)) this.cycleView();
@@ -297,7 +312,7 @@ export class OnFootMode {
       // bounds
       if (env.bound) { me.pos.x = clamp(me.pos.x, -env.bound, env.bound); me.pos.z = clamp(me.pos.z, -env.bound, env.bound); }
     }
-    for (const a of this.actors) if (a.alive) this.updateActor(a, dt);
+    for (const a of this.actors) if (a.alive) { if (a.companion) updateCompanion(this, a, dt); else this.updateActor(a, dt); }
     this.actors = this.actors.filter(a => a.alive);
     const targets = [this.meProxy, ...this.actors.map(a => a.proxy)];
     this.proj.update(dt, targets);
@@ -311,6 +326,7 @@ export class OnFootMode {
     const cam = this.camera; const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
     let best = null, bt = 250;
     for (const a of this.actors) {
+      if (a.companion) continue;
       const c = a.center; const toC = _v.copy(c).sub(cam.position); const t = toC.dot(dir);
       if (t < 0 || t > bt) continue;
       const perp = toC.addScaledVector(dir, -t).length();
@@ -338,7 +354,12 @@ export class OnFootMode {
     a.reaction -= dt;
     if (a.reaction <= 0) {
       a.reaction = 0.5;
-      if (a.team === 'h') { if (me.alive && me.pos.distanceTo(a.pos) < a.aggro) a.target = this.me; else if (a.target === this.me && me.pos.distanceTo(a.pos) > a.aggro * 1.8) a.target = null; }
+      if (a.team === 'h') {
+        const distance = me.pos.distanceTo(a.pos);
+        const engaged = a.target?.companion && a.target.alive && a.target.pos.distanceTo(a.pos) < distance;
+        if (!engaged && me.alive && distance < a.aggro) a.target = me;
+        else if (a.target === me && distance > a.aggro * 1.8) a.target = null;
+      }
       if (!a.target || (a.target.alive === false)) {
         a.target = null;
         for (const o of this.actors) if (o !== a && o.alive && o.team !== a.team && o.pos.distanceTo(a.pos) < 30) { a.target = o; break; }
@@ -421,9 +442,12 @@ export class OnFootMode {
   findInteract() {
     const p = this.me.pos;
     if (this.env.home) return this.env.interaction(p);
+    const fallen = this.party.find(a => !a.alive && a.pos.distanceTo(p) < 3.2);
+    if (fallen && this.game.player.inventory.some(it => it.kind === 'medkit'))
+      return { type: 'revive', a: fallen, label: 'Revive ' + fallen.npc.name + ' · 1 medkit' };
     if (this.exit && p.distanceTo(this.exit.pos) < this.exit.r) return { type: 'exit', label: this.exit.label };
     let best = null, bd = 3.2;
-    for (const a of this.actors) if (a.team === 'p' && a.npc) { const d = a.pos.distanceTo(p); if (d < bd) { bd = d; best = { type: 'talk', a, label: `Talk to ${a.npc.name} (${a.quartermaster ? 'Quartermaster' : a.npc.roleName})` }; } }
+    for (const a of this.actors) if (a.team === 'p' && a.npc && !a.companion) { const d = a.pos.distanceTo(p); if (d < bd) { bd = d; best = { type: 'talk', a, label: `Talk to ${a.npc.name} (${a.quartermaster ? 'Quartermaster' : a.npc.roleName})` }; } }
     for (const c of this.crates) { const d = c.pos.distanceTo(p); if (d < bd) { bd = d; best = { type: 'crate', c, label: c.locked ? `Hack locked cache (Hacking ${c.locked})` : c.drop ? 'Loot' : c.relic ? 'Open relic vault' : 'Open cache' }; } }
     for (const dp of this.deposits) { const d = dp.pos.distanceTo(p); if (d < bd + 0.8) { bd = d; best = { type: 'mine', d: dp, label: `Extract ${dp.label}` }; } }
     return best;
@@ -432,6 +456,7 @@ export class OnFootMode {
     const g = this.game;
     if (this.env.home) this.env.use(this, it);
     else if (it.type === 'exit') this.env.onExit(this);
+    else if (it.type === 'revive') rescue(this, it.a);
     else if (it.type === 'talk') g.ui.talk(it.a.npc, this, it.a);
     else if (it.type === 'crate') {
       const c = it.c;
@@ -444,6 +469,7 @@ export class OnFootMode {
       if (c.relic) { g.addCargo('relic', 1); g.addXP(40 + this.env.level * 10, 'Relic recovered'); }
       if (c.locked) g.addXP(15 * c.locked, 'Cache hacked');
       if (c.missionId) g.missionProgress(c.missionId, 'loot');
+      if (!c.drop) rewardTeam(this, 5);
       this.scene.remove(c.mesh); disposeTree(c.mesh); this.crates.splice(this.crates.indexOf(c), 1);
     } else if (it.type === 'mine') {
       const d = it.d;
@@ -454,6 +480,7 @@ export class OnFootMode {
         d.remaining = n - got;
         g.addXP(got + (d.remaining ? 0 : 4), null);
         if (d.remaining) return;
+        rewardTeam(this, 4);
         this.scene.remove(d.mesh); disposeTree(d.mesh); this.deposits.splice(this.deposits.indexOf(d), 1);
       }
     }
@@ -501,6 +528,7 @@ export class OnFootMode {
     ui.footHud({
       hp: me.hp / ps.hpMax, shield: me.shield / ps.pShieldMax, hpTxt: `${Math.ceil(Math.max(0, me.hp))}/${Math.round(ps.hpMax)}`, shieldTxt: `${Math.ceil(me.shield)}/${Math.round(ps.pShieldMax)}`,
       weapon: this.env.home ? this.env.room(me.pos.z) : w ? w.name : 'Unarmed', tier: w ? w.tier : 0, ammo: w ? (this.reloading > 0 ? 'Reloading…' : `${w._mag ?? w.weapon.mag} / ${w.weapon.mag}`) : '',
+      team: this.party.length ? orders[this.order] + ' · ' + this.party.map(a => a.alive ? Math.ceil(100 * a.hp / a.hpMax) + '%' : 'DOWN').join(' / ') : '',
       medkits: this.game.player.inventory.filter(i => i.kind === 'medkit').length, hazard: this.env.hazard, warning: this.field?.label, room: this.env.deck?.roomAt(me.pos.x, me.pos.z).name,
     });
     const cabin = this.kind === 'ground' && this.interact?.type === 'exit';
@@ -511,10 +539,10 @@ export class OnFootMode {
       const d = a.pos.distanceTo(me.pos); if (d > 45) continue;
       const top = a.pos.clone(); top.y += a.height + 0.5;
       const v = top.project(this.camera); if (v.z > 1) continue;
-      bars.push({ x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight, f: a.hp / a.hpMax, hostile: a.team === 'h', name: d < 18 ? (a.npc ? a.npc.name : a.name) + ` · ${a.level}` : '' });
+      bars.push({ x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight, f: a.hp / a.hpMax, hostile: a.team === 'h', name: d < 18 ? (a.npc ? a.npc.name : a.name) + (a.companion ? ' · ' + duty(a.npc) : ` · ${a.level}`) : '' });
     }
     ui.worldBars(bars);
-    if (this.exit) { const v = this.exit.pos.clone(); v.y += 3; v.project(this.camera); ui.navMarkers(v.z < 1 ? [{ name: this.exit.label.replace(/^.*?· /, ''), d: Math.round(this.exit.pos.distanceTo(me.pos)), s: { x: (v.x * .5 + .5) * innerWidth, y: (-v.y * .5 + .5) * innerHeight }, c: '#9fd8ff' }] : []); }
+    if (this.exit) { const v = this.exit.pos.clone(); v.y += 3; v.project(this.camera); ui.navMarkers([...scoutMarkers(this), ...(v.z < 1 ? [{ name: this.exit.label.replace(/^.*?· /, ''), d: Math.round(this.exit.pos.distanceTo(me.pos)), s: { x: (v.x * .5 + .5) * innerWidth, y: (-v.y * .5 + .5) * innerHeight }, c: '#9fd8ff' }] : [])]); }
     ui.radar(this.actors.filter(a => a.pos.distanceTo(me.pos) < 80).map(a => { const rel = a.pos.clone().sub(me.pos).applyAxisAngle(new THREE.Vector3(0, 1, 0), -this.yaw); return { x: rel.x / 80, z: rel.z / 80, y: 0, c: a.team === 'h' ? '#ff4d4d' : '#7ee08a' }; }));
   }
   savePlayer() { const P = this.game.player; P.hp = Math.min(1, Math.max(0, this.me.hp / this.ps.hpMax)); P.pshield = this.me.shield / this.ps.pShieldMax; }

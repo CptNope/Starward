@@ -47,6 +47,11 @@ src/
   cabin-plan.js       player hull layouts, collision, crew sockets and use ranges
   cabin-bays.js       fixtures, cargo, charts and equipment displays
   cabin-light.js      instanced Prism housings, light strips and cabin illumination
+  watch.js            crew movement, duties, meals, rest and proximity aboard
+  crew-path.js        collision-aware station and field routes
+  crew.js             assignments, equipment ownership, field stats and recovery
+  crew-panel.js       roster, loadout controls and check-ins
+  away.js             field actors, support, squad orders and rescue
   career.js           progress, reward thresholds and saved hull finishes
   studio.js           Career tab and appearance controls
   preview.js          on-demand renders of the hull and cabin
@@ -175,6 +180,10 @@ Optional fields: `count` (projectiles per shot), `aoe`, `homing`. Personal weapo
 For the biome browser tests install Python Playwright and Chromium, then serve the built dist/ directory on port 8766. Run `python tests/biome-test.py` or pass biome IDs such as `ice volcanic`. Set STARWARD_URL or CHROME_PATH to override the server and browser, BIOME_TIERS to a comma-separated list of preset indices, and BIOME_SHOTS to a directory for optional screenshots.
 
 Run `node tests/refit.mjs` for hull comparisons, transfer checks and scanner costs. Run `python tests/refit-test.py` with the built game on port 8766 for the cabin purchase, filter controls, shipyard and airlock. Set REFIT_SHOTS to an existing folder to save screenshots. The test places the captain near the fabricator and clears enemies programmatically.
+
+Run `node tests/crew.mjs` for crew routes and rules. Serve dist on port 8766, then run `python tests/crew-test.py` in Playwright with Chrome. Set `CREW_TIERS` to a comma-separated selection of 0, 1, 2 and missing. Set `CREW_SHOTS` to a directory for gameplay captures. The test controls crew professions, resources and encounter placement.
+
+The crew record owns its issued items and health fraction. Keep actor references, orders, previews and route state in the current mode. A downed companion remains in the party for rescue after leaving the combat actor list. Passive ship perks still use the original profession and level. Field assignments and grades govern expedition abilities.
 
 Run `node tests/career.mjs` to check legacy defaults, tiers, ship bonuses and ownership changes. Serve dist on port 8766 and run `python tests/studio-test.py` with Playwright and Chrome. `STUDIO_TIERS` defaults to `0,1,2,missing`. Set `STUDIO_SHOTS` to a directory to capture previews, career and touch layouts. The test supplies a contract, credits, parts and a landing site.
 

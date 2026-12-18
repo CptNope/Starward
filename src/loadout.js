@@ -29,7 +29,7 @@ function group(parent, name, x = 0, y = 0, z = 0) {
 
 // A fixed socket plus a modular sight, barrel shroud and illuminated tier marks.
 // Local forward is -Z. The same assembly fits hands, wall cradles and hull mounts.
-function weapon(parent, item, personal = false) {
+export function weapon(parent, item, personal = false) {
   const root = group(parent, item.base + ' · ' + TIERS[item.tier].name);
   const compact = ['Sidearm', 'SMG'].includes(item.base);
   const long = ['Railgun', 'Longrifle', 'Plasma Lance'].includes(item.base);

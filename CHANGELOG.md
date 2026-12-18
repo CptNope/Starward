@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Living crew and away teams
+
+- Talk to crew on watch, check in after missions and track morale, trust and field promotions.
+- Assign up to two recruits to landings and hostile boardings. Give them equipment and orders, then treat injuries in the field or at a station.
+- Added two rigged ComfyUI specialists and a field pack with visible role and rank markings.
+
 ## Unreleased — Ship appearance and captain careers
 
 - Preview and save separate hull paint, trim, cabin lights and brightness for each of the eight player classes. Rotate the fitted ship and try locked colors before earning them.
