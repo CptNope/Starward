@@ -3,7 +3,7 @@
 const LAYOUT = {
   space: [['fire', 'FIRE', 'rt', 'big'], ['msl', 'MSL', 'lt'], ['boost', 'BOOST', 5], ['use', 'USE', 0], ['tgt', 'TARGET', 3], ['cruise', 'CRUISE', 10]],
   cabin: [['use', 'USE', 1], ['heal', 'HEAL', 13], ['sprint', 'SPRINT', 10]],
-  foot: [['fire', 'FIRE', 'rt', 'big'], ['jump', 'JUMP', 0], ['use', 'USE', 1], ['rel', 'RELOAD', 2], ['swap', 'SWAP', 3], ['heal', 'HEAL', 13], ['sprint', 'SPRINT', 10]],
+  foot: [['fire', 'FIRE', 'rt', 'big'], ['jump', 'JUMP', 0], ['use', 'USE', 1], ['rel', 'RELOAD', 2], ['bash', 'BASH', 5], ['swap', 'SWAP', 3], ['heal', 'HEAL', 13], ['sprint', 'SPRINT', 10]],
 };
 
 export class Touch {
@@ -37,7 +37,7 @@ export class Touch {
     document.body.classList.add('is-touch');
     this.refreshVisible();
   }
-  refreshVisible() { this.el.style.display = this.active && this.game.mode && !this.game.ui.modal ? '' : 'none'; }
+  refreshVisible() { this.el.style.display = this.active && this.game.mode && !this.game.mode.death && !this.game.ui.modal ? '' : 'none'; }
   setMode(m) {
     const kind = this.game.mode?.kind;
     this.mode = kind === 'cabin' ? 'cabin' : m === 'foot' ? 'foot' : 'space';

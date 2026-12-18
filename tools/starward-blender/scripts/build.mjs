@@ -84,7 +84,7 @@ for (const [name, {doc,file,prim,vertices}] of models) {
   prim.setAttribute('WEIGHTS_0',attr('VEC4',weights).setNormalized(true));
   for (const [clip,keys] of Object.entries(rig.clips)) {
     const anim=doc.createAnimation(clip);
-    const times=attr('SCALAR',Float32Array.from(keys.position,(_,i)=>i/30));
+    const times=attr('SCALAR',Float32Array.from(keys.spine,(_,i)=>i/30));
     for (const [id,values] of Object.entries(keys)) {
       const pos=id==='position';
       const output=attr(pos?'VEC3':'VEC4',new Float32Array(values.flat()));
@@ -98,7 +98,7 @@ for (const [name, {doc,file,prim,vertices}] of models) {
   const dest = resolve(stage,file);
   await io.write(dest,doc);
   const check = (await io.read(dest)).getRoot();
-  if (check.listSkins()[0].listJoints().length!==15 || check.listAnimations().length!==11)
+  if (check.listSkins()[0].listJoints().length!==15 || check.listAnimations().length!==24)
     throw Error('Rig readback failed for '+name);
   console.log('Checked',file);
 }

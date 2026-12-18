@@ -4,6 +4,7 @@ import { BIOMES } from './data.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Q } from './quality.js';
 import { PROFILES, loft, wing } from './geo.js';
+import { combatPose } from './combat.js';
 import { playMotion } from './motion.js';
 import { heroCharacter, heroRig, heroAvailable } from './heroes.js';
 
@@ -348,14 +349,20 @@ export function buildCharacter(sp, seed, outfit = 0x445566, opts = {}) {
 const _damp = THREE.MathUtils.damp;
 // Sample the authored rig or drive the lightweight procedural fallback.
 export function animateCharacter(ch, dt, state = {}) {
-  const { speed = 0, aim = 0, pitch = 0, kick = 0, forward = 1, right = 0, grounded = true } = state;
+  const { aim = 0, kick = 0 } = state;
   const u = ch.userData; if (!u.hips) return;
   u.tryRig?.();
   const P = u.pose; dt = Math.min(dt, 0.1);
   P.aim = _damp(P.aim, aim, 9, dt);
   P.kick = Math.max(P.kick + kick, 0) * Math.exp(-dt * 14);
   P.breath += dt;
-  if (u.motion) return playMotion(u, dt, state, ch.rotation.y);
+  if (u.motion) playMotion(u, dt, state, ch.rotation.y);
+  else fallbackPose(u, dt, state);
+  combatPose(u, dt, state);
+}
+
+function fallbackPose(u, dt, { speed = 0, pitch = 0, forward = 1, right = 0, grounded = true }) {
+  const P = u.pose;
   P.phase = ((P.phase || 0) + dt * Math.min(16, speed * 3.4)) % (2 * Math.PI);
   P.stride = _damp(P.stride || 0, grounded ? Math.min(1, speed / 5) : 0, 16, dt);
   P.jump = _damp(P.jump || 0, grounded ? 0 : 1, 15, dt);

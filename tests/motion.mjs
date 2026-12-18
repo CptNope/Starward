@@ -6,6 +6,9 @@ import { loadHeroes, heroCount } from '../src/heroes.js';
 import { buildCharacter, animateCharacter, muzzleWorld, disposeTree } from '../src/models.js';
 import { applyPreset } from '../src/quality.js';
 import { genUniverse } from '../src/gen/universe.js';
+import { PERSONAL_WEAPONS } from '../src/data.js';
+import { combatClips, react, bashTarget, magazine } from '../src/combat.js';
+import { startFall, fallPose, resetFall } from '../src/falls.js';
 import { travel, clips } from '../src/motion.js';
 
 const manifest = JSON.parse(await readFile('models/manifest.json'));
@@ -85,6 +88,47 @@ for (const role of Object.keys(manifest.characters)) {
   advance(ch,50,{speed:9,aim:1,pitch:.16});
   assert.ok(m.actions.Jog.weight>.99);
   assert.ok(muzzleWorld(ch).z < -.6);
+  const gun = u.gun;
+  assert.equal(Object.keys(m.combat).length, combatClips.length);
+  for (const name of combatClips) {
+    const action = m.combat[name];
+    assert.ok(action.validate() && action.duration>0);
+    if (!['DeathFront','DeathBack','Down'].includes(name))
+      assert.ok(action.tracks.every(t=>!t.name.startsWith('hip') && !t.name.startsWith('knee')));
+  }
+  for (const item of PERSONAL_WEAPONS) {
+    const state = { aim:1, speed:2, weapon:item };
+    advance(ch,15,state);
+    const rest = muzzleWorld(ch).clone();
+    assert.ok(rest.z < -.6 && Math.abs(rest.x)<.55, role+' '+item.base+' grip');
+    const step = m.phase;
+    advance(ch,1,{...state,kick:1});
+    advance(ch,1,state);
+    assert.ok(muzzleWorld(ch).distanceTo(rest)>.012, role+' '+item.base+' recoil');
+    advance(ch,10,{...state,reload:.43});
+    assert.ok(muzzleWorld(ch).distanceTo(rest)>.095, item.base+' reload');
+    assert.notEqual(m.phase,step);
+    assert.equal(gun.parent,u.handR);
+  }
+  react(ch);
+  advance(ch,1,{aim:1});
+  assert.ok(u.pose.hit>0);
+  for (const name of ['DeathFront','DeathBack','Down']) {
+    const f = startFall(ch,name), before = ch.position.clone();
+    for (let frame=0; frame<31; frame++) fallPose(f,1/30);
+    assert.deepEqual(before,ch.position);
+    assert.equal(gun.visible,false);
+    assert.ok(u.head.getWorldPosition(new THREE.Vector3()).y/scale<.85);
+    ch.updateMatrixWorld(true);
+    const v = new THREE.Vector3();
+    let floor = Infinity;
+    for (let i=0;i<position.count;i++)
+      floor = Math.min(floor,mesh.getVertexPosition(i,v).y);
+    near(floor,0,.004);
+    resetFall(f);
+    assert.ok(gun.visible);
+    advance(ch,10);
+  }
   disposeTree(ch);
 }
 
@@ -119,4 +163,22 @@ const low = actor('captain');
 assert.ok(!low.userData.motion && !low.userData.hero);
 advance(low,30,{speed:3,grounded:false});
 assert.ok(Number.isFinite(muzzleWorld(low).y));
-console.log('PASS 8 Blender rigs, 88 clips, walk contacts, directional movement, air/land, sockets and Low');
+const f = startFall(low,'Down');
+fallPose(f,1);
+assert.ok(!low.userData.gun.visible);
+resetFall(f);
+const mag = {}, weapon = PERSONAL_WEAPONS[0];
+assert.equal(magazine(mag,weapon,.01),0);
+mag.rounds=0;
+assert.ok(magazine(mag,weapon,.1)>0);
+assert.equal(magazine(mag,weapon,weapon.reload),0);
+assert.equal(mag.rounds,weapon.mag);
+const enemy = {alive:true,team:'h',center:new THREE.Vector3(0,1,-1.45),radius:.5};
+const mode = { me:{pos:new THREE.Vector3()}, yaw:0, actors:[{...enemy,team:'p'},enemy], env:{blocksShot:()=>false} };
+assert.equal(bashTarget(mode),enemy);
+mode.yaw=Math.PI;
+assert.equal(bashTarget(mode),null);
+mode.yaw=0;
+mode.env.blocksShot=p=>p.z<-.5;
+assert.equal(bashTarget(mode),null);
+console.log('PASS 8 Blender rigs, 192 actions, locomotion, combat, sockets, falls, cover and Low');

@@ -527,6 +527,14 @@ Choose Review to compare costs, crew berths, cargo space, gun mounts and invento
 | B | Enter cabin when stopped |
 | M | Galaxy map |
 
+### On-foot combat
+
+Press **F** on keyboard, **RB** on a gamepad or **BASH** on touch to strike with an equipped firearm. Face a nearby hostile and keep them in reach until contact. A swing hits one target and uses no ammunition. Cover blocks the blow. You cannot bash while reloading, in your cabin or during a peaceful visit.
+
+Weapons use a compact, rifle or heavy grip. Beam Carbine, Ion Blaster and Plasma Caster use a power cell reload. Switching weapons interrupts a reload. Allies and armed enemies pause to reload after emptying a magazine.
+
+First-person defeat briefly shows your character falling, then opens the respawn screen. Your view preference stays unchanged. Fallen away-team members can still be rescued with a medkit.
+
 ### Keyboard and mouse: on foot
 
 Use **C + WASD** for a measured walk around the cabin or settlement. Release C to jog. On a controller or touch stick, tilt partway to walk. Use **V** to see the character in third person.
@@ -536,6 +544,7 @@ Use **C + WASD** for a measured walk around the cabin or settlement. Release C t
 | WASD · Mouse | Move · look |
 | Left mouse | Fire |
 | R | Reload |
+| F | Bash a nearby hostile with your weapon |
 | 1 / 2 | Switch weapon |
 | Hold C · Hold Shift | Walk · sprint |
 | Space | Jump |
@@ -571,7 +580,7 @@ Use **C + WASD** for a measured walk around the cabin or settlement. Release C t
 | Left stick | Pitch / yaw | Move |
 | Right stick | Roll / throttle | Look |
 | RT · LT | Guns · missile | Fire |
-| RB | Boost | — |
+| RB | Boost | Weapon bash |
 | A | Interact | Jump |
 | B | Target ahead | Interact |
 | X | — | Reload |

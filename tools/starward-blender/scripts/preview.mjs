@@ -1,0 +1,32 @@
+// Build a single local review page with the same meshes, skins and masks as the game.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { buildSync } from 'esbuild';
+const characters = JSON.parse(readFileSync('models/manifest.json')).characters;
+const files = Object.values(characters).flat().map(file => [file,
+  readFileSync('models/'+file).toString('base64')]);
+const bundle = buildSync({
+  entryPoints:['tools/starward-blender/scripts/viewer.js'], bundle:true, write:false,
+  format:'iife', minify:true, target:'es2020'
+}).outputFiles[0].text;
+writeFileSync(process.argv[2] || 'dist/combat-preview.html', `<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starward · Combat studio</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#0b1017;color:#f0f6ff;max-width:1160px;padding:clamp(13px,3vw,34px);font:15px system-ui}
+header,footer,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:20px}
+small{font:600 11px monospace;color:#70e6d7;letter-spacing:2px}h1{margin:6px 0;font-size:clamp(23px,3vw,34px);letter-spacing:-.04em}
+select,button{font:600 14px system-ui;color:#e6f0fc;background:#1d2936;border:1px solid #36465d;padding:10px 14px;border-radius:8px;cursor:pointer}
+main{position:relative;overflow:hidden;border-radius:14px;border:1px solid #354a61}canvas{display:block;width:100%;height:clamp(360px,60vh,700px);cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}aside{position:absolute;top:20px;left:20px;pointer-events:none}strong{display:block;font-size:20px;margin-top:5px}
+footer{margin:16px 0}input{flex:1;min-width:100px;accent-color:#70e6d7}button:hover,select:hover{border-color:#70e6d7}
+#toggle{min-width:80px;background:#70e6d7;color:#11232f}p{color:#a6bece;line-height:1.6;font-size:14px}
+@media(max-width:600px){nav,footer{gap:6px}button,select{padding:8px}aside{top:12px;left:12px}strong{font-size:15px}#view{display:none}}
+</style>
+<header><div><small>STARWARD &nbsp; / &nbsp; ANIMATION 03</small><h1>Combat studio</h1></div>
+<nav><select id="role" aria-label="Character"></select><select id="action" aria-label="Action"></select></nav></header>
+<main><canvas></canvas><aside><small id="counter">LOADING</small><strong id="label"></strong></aside></main>
+<footer><button id="toggle">Pause</button><input id="timeline" aria-label="Scrub action" type="range" min="0" max="1" step=".001" value="0">
+<select id="rate" aria-label="Playback rate"><option value=".25">¼×</option><option value=".5" selected>½×</option><option value="1">1×</option></select>
+<button id="view">Side view</button></footer><p>Drag to rotate. Pause and scrub to check the wrists, the moment of contact, or the final resting pose. The studio uses a plain weapon for a clear view of the hands.</p>
+<script>window.models=${JSON.stringify({characters,assets:Object.fromEntries(files)})}</script>
+<script type="module">${bundle.replaceAll('</script','<\\/script')}</script>`);

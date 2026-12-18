@@ -5,7 +5,10 @@ from math import acos, atan2, cos, pi, sin, sqrt, tau
 from pathlib import Path
 
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, Quaternion
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from combat import ACTIONS, FALLS, combat
 
 # Rest landmarks in a 2.3-unit Y-up frame. Left is the wearer's left (-X).
 #           hip x/z, shoulder x/y, elbow x/y, wrist x/y/z, armpit, arm release angle
@@ -27,7 +30,7 @@ GAITS = {'Walk': (22, 1.672, .50, .145), 'Jog': (18, 3.6, .22, .265),
          'Sprint': (14, 5.6, .145, .355), 'Back': (22, -1.45, .50, .16),
          'StrafeL': (20, 1.16, .31, .12), 'StrafeR': (20, 1.16, .31, .12),
          'TurnL': (20, .53, .50, .09), 'TurnR': (20, .53, .50, .09)}
-FRAMES = {k:v[0] for k,v in GAITS.items()} | {'Idle': 84, 'Jump': 20, 'Land': 9}
+FRAMES = {k:v[0] for k,v in GAITS.items()} | {'Idle': 84, 'Jump': 20, 'Land': 9} | ACTIONS
 
 
 def skeleton(profile):
@@ -242,6 +245,8 @@ def build(folder, name):
         controls.action = act
         for i in range(frames+1):
             y, pose = motion(clip,i/frames,profile)
+            if clip in ACTIONS:
+                y, pose = combat(clip,i/frames,profile,pose)
             for n,r in pose.items():
                 b = rig.pose.bones[n]
                 basis = axes[n]
@@ -250,10 +255,51 @@ def build(folder, name):
                 if n=='hips':
                     b.location = basis @ Vector((0,y-HIP,0))
                     b.keyframe_insert('location',frame=i+1,group=n)
+        if clip in FALLS:
+            # A coat and a rigid backpack touch the deck at different heights.
+            # Fit against evaluated skinned vertices rather than bone tips.
+            hips = rig.pose.bones['hips']
+            # Let each leg settle independently. A pack can hold the pelvis
+            # high enough for straight legs to leave both heels in midair.
+            scene.frame_set(frames+1)
+            deps = bpy.context.evaluated_depsgraph_get()
+            body = [i for i,(x,y,z) in enumerate(data['vertices']) if y>1.05]
+            def height(indices):
+                vertices = obj.evaluated_get(deps).data.vertices
+                return min(vertices[j].co.z for j in indices)
+            floor = height(body)
+            for side,d in SIDES:
+                foot = [i for i,(x,y,z) in enumerate(data['vertices']) if y<.24 and x*d>0]
+                bone = rig.pose.bones['hip'+side]
+                axis = axes[bone.name] @ Vector((1,0,0))
+                sign = 1 if clip=='DeathFront' else -1
+                base = bone.rotation_quaternion.copy()
+                lo,hi = -.22,.65
+                for _ in range(8):
+                    mid = (lo+hi)/2
+                    bone.rotation_quaternion = Quaternion(axis,sign*mid) @ base
+                    bpy.context.view_layer.update()
+                    if height(foot)>floor+.012:
+                        lo = mid
+                    else:
+                        hi = mid
+                # Sample the uncorrected curve before inserting any new keys.
+                for frame in range(frames+1, int(frames*.55), -1):
+                    scene.frame_set(frame)
+                    blend = smooth(((frame-1)/frames-.56)/.31)
+                    bone.rotation_quaternion = Quaternion(axis,sign*lo*blend) @ bone.rotation_quaternion
+                    bone.keyframe_insert('rotation_quaternion',frame=frame,group=bone.name)
+                scene.frame_set(frames+1)
+            for frame in range(1,frames+2):
+                scene.frame_set(frame)
+                skin_mesh = obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+                dz = min(v.co.z for v in skin_mesh.vertices)
+                hips.location -= axes['hips'] @ Vector((0,dz,0))
+                hips.keyframe_insert('location',frame=frame,group='hips')
         for curve in act.fcurves:
             for k in curve.keyframe_points:
                 k.interpolation = 'LINEAR'
-            if clip not in ('Jump','Land'):
+            if clip not in ACTIONS and clip not in ('Jump','Land'):
                 curve.modifiers.new('CYCLES')
     controls.action = bpy.data.actions['Walk']
     scene.frame_set(3)
@@ -297,6 +343,11 @@ def sample(folder,name):
                 keys[n].append([round(v,6) for v in (q.x,q.y,q.z,q.w)])
                 if not parent:
                     keys['position'].append([round(v,6) for v in local.translation])
+        if clip in ACTIONS and clip not in FALLS:
+            mask = ['spine','head']
+            if clip!='Hit':
+                mask += ['shL','shR','elL','elR','handL','handR']
+            keys = {n:keys[n] for n in mask}
         clips[clip] = keys
     payload = dict(bones=joints, clips=clips, weights=weights, release=PROFILES[name][-1])
     (folder/(name+'.rig.json')).write_text(json.dumps(payload))

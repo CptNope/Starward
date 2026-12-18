@@ -216,6 +216,8 @@ Town IDs use the system ID, planet ID and original site index. Local offers use 
 
 See the [Starward Blender skill](../tools/starward-blender/SKILL.md) for rigging, manual edits and export. Run `node tests/motion.mjs` to check the actual GLBs and locomotion controller. Serve the rebuilt dist on port 8766 and run `python tests/motion-test.py` with Playwright and Chrome. Set `MOTION_SHOTS` to a directory to capture the sprint. Test the gear and crew flows after a skeleton change.
 
+Run `python tests/combat-test.py` against the same build for Medium and Low. The test stages a hostile at melee range, interrupts a reload, checks a single reward, fast-forwards body cleanup and verifies first-person defeat and respawn. Build the local action viewer with `node tools/starward-blender/scripts/preview.mjs dist/combat-preview.html` after creating dist.
+
 Run `node tests/crew.mjs` for crew routes and rules. Serve dist on port 8766, then run `python tests/crew-test.py` in Playwright with Chrome. Set `CREW_TIERS` to a comma-separated selection of 0, 1, 2 and missing. Set `CREW_SHOTS` to a directory for gameplay captures. The test controls crew professions, resources and encounter placement.
 
 The crew record owns its issued items and health fraction. Keep actor references, orders, previews and route state in the current mode. A downed companion remains in the party for rescue after leaving the combat actor list. Passive ship perks still use the original profession and level. Field assignments and grades govern expedition abilities.

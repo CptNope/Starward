@@ -41,7 +41,8 @@
 - [x] 0.19 · Unlock Partner pricing and Guild gold hull paint and trim
 - [x] Animation 1 · Fit the eight humanoids in Blender and preserve equipment and muzzle sockets
 - [x] Animation 2 · Blend idle, walking, jogging, sprinting, backing up, strafing, turning, jumping and landing
-- [ ] Animation 3 · Add authored combat grips, recoil, reloads, melee, hit reactions and weapon-specific transitions
+- [x] Animation 3 · Blend weapon grips, recoil, magazine and cell reloads, melee and hit reactions with movement
+- [x] Animation 3 · Animate forward and backward deaths, player defeat, companion knockdown and wildlife collapse
 - [ ] Animation 4 · Animate crew tasks, meals, conversation, rest and repairs
 - [ ] Animation 5 · Give wildlife distinct gaits, feeding, flight and attack sequences
 - [ ] Animation 6 · Add per-foot terrain placement, hand contacts and climbing
@@ -273,6 +274,18 @@ Existing saves import paid deliveries still in the 50-entry history, plus repair
 **Verification.** [Rig checks](../tests/motion.mjs) load the eight shipped GLBs, validate all 88 clips and sample both planted boots at 30 Hz on a flat walk. They also check independent playback, 30/60 Hz timing, late loading, gear and Low. [Chrome movement checks](../tests/motion-test.py) exercise keyboard input, jumps, landings and blocked steps. Crew integration covers Low, Medium, High and missing files.
 
 **Open work.** The fastest sideways, reverse and diagonal moves can still slide at the cadence cap. Check coat clearance during sharp turns and add slope-aware contacts in phase 6. Profile crowded towns on a physical phone. Settlement relief work stays on the existing economy track.
+
+### Combat and defeat · Phase 3
+
+![The captain at melee contact in the animation viewer](images/combat-bash.jpg)
+
+Each of the eight characters now carries 24 actions. The [Blender skill](../tools/starward-blender/SKILL.md) adds 13 combat actions to the eleven movement clips. Compact, rifle and heavy grips use each character’s arm lengths. Two reload motions follow the current weapon timer. An interrupted reload cannot refill the next weapon. The on-foot [controls](PLAYER_GUIDE.md#keyboard-and-mouse-on-foot) include a close-range weapon bash.
+
+Player defeat pulls the camera back for a 1.2-second fall and keeps the existing respawn penalty. NPCs stop fighting and award credit immediately. Their bodies stay for four seconds. A separate downed pose preserves crew rescue, and wildlife collapses using its existing procedural joints. Low and missing-model play retain procedural recoil, reloads, bashes, impacts and falls.
+
+**Checks.** [Rig tests](../tests/motion.mjs) load all 192 actions, check the nine personal weapons, and measure floor contact after falls. [Chrome combat tests](../tests/combat-test.py) cover weapon swaps, melee, damage, death, cleanup and respawn on Medium and Low. [Crew tests](../tests/crew-test.py) check the downed pose and medkit rescue across all three presets and failed downloads.
+
+**Next.** Phase 4 covers life aboard ship. Keep slope-aware body placement on the Phase 6 list. Falls use a flat floor at the actor’s position, so a body can cross uneven terrain or nearby props. The first-person gun uses synchronized camera-space motion. Separate animated fingers, detachable magazines and ragdoll physics remain outside this pass.
 
 ## Target trip
 

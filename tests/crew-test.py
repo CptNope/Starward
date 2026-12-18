@@ -141,10 +141,12 @@ with sync_playwright() as pw:
           F.me.pos.copy(leader.pos); F.me.pos.z+=1;
           const kits=P.inventory.length;
           leader.hit(99999,'kinetic',null);
+          for(let i=0;i<25;i++) F.update(.04);
+          if(leader.fall?.clip!=='Down'||leader.mesh.userData.gun.visible)throw Error('Down pose');
           const it=F.findInteract();
           if(it?.type!=='revive'||!leader.npc.injured)throw Error('Injury');
           F.doInteract(it);F.doInteract(it);
-          if(!leader.alive||kits-P.inventory.length!==1||leader.npc.injured)throw Error('Rescue');
+          if(!leader.alive||leader.fall||!leader.mesh.userData.gun.visible||kits-P.inventory.length!==1||leader.npc.injured)throw Error('Rescue');
           F.me.pos.copy(F.exit.pos);F.me.pos.z+=7;game.enterCabin();
           if(game.mode.env.watch.members.size)throw Error('Paused field duplicate');
           game.leaveCabin(game.mode,false); game.leaveSurface(F);

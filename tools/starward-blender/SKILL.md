@@ -1,6 +1,6 @@
 ---
 name: starward-blender
-description: Rig Starward humanoid GLBs, edit Blender skin weights and locomotion actions, bake game-ready character files and verify them in Three.js. Use for crew, player or NPC animation work on the Starward repository.
+description: Rig Starward humanoid GLBs, edit Blender skin weights, locomotion, combat and death actions, bake game-ready character files and verify them in Three.js. Use for crew, player or NPC animation work on the Starward repository.
 ---
 
 # Starward Blender
@@ -33,6 +33,14 @@ try { node tools/starward-blender/scripts/build.mjs dist/crew-pass engineer }
 finally { Remove-Item Env:SAMPLE_BLEND }
 ```
 
+## Combat and falls
+
+[combat.py](scripts/combat.py) solves the elbows and wrists using each role’s A-pose lengths. It defines three Aim and three Fire actions, ReloadMag, ReloadCell, Bash, Hit, DeathFront, DeathBack and Down. The 30 fps timelines start at frame 1. Bash makes contact at frame 9. Keep that contact aligned with bashImpact in src/combat.js.
+
+The exporter writes upper-body rotations only for grip, recoil, reload and bash. Hit supplies relative spine and head rotation. Falls use full-body rotations and pelvis translation, including a floor correction sampled from the skinned mesh. Inspect heel contact and rigid pack clearance in both directions. After editing a fall manually, check the final height again before sampling. Keep Down distinct from terminal deaths for companion rescue. A full bake now contains 24 actions per role.
+
+From the repository root, run `node tools/starward-blender/scripts/preview.mjs dist/combat-preview.html` with dist present. Open that self-contained file and scrub the combat clips. The preview reads the shipped GLBs from models and uses a plain weapon. Check the actual equipped weapon, reload timer and first-person camera in the game as well.
+
 ## Review in game
 
-Copy only the reviewed GLBs into models, then run `node tests/motion.mjs`. Rebuild the game and serve dist on port 8766. Run `python tests/motion-test.py` and `python tests/crew-test.py` with Playwright. Set CHROME_PATH for a local Chrome install and MOTION_SHOTS for a gameplay capture. Inspect moving models from the front and side, including transitions, a wall stop, a raised weapon and an unarmed crew task. Verify Low and failed downloads retain procedural characters. Keep names for both wrists, spine, weapon and muzzle attachments stable. Avoid putting the static optimizer after the rig bake as it can discard the skeleton.
+Copy only the reviewed GLBs into models, then run `node tests/motion.mjs`. Rebuild the game and serve dist on port 8766. Run `python tests/motion-test.py`, `python tests/combat-test.py` and `python tests/crew-test.py` with Playwright. Set CHROME_PATH for a local Chrome install and MOTION_SHOTS for a gameplay capture. Inspect moving models from the front and side, including transitions, a wall stop, a raised weapon and an unarmed crew task. Verify Low and failed downloads retain procedural characters. Keep names for both wrists, spine, weapon and muzzle attachments stable. Avoid putting the static optimizer after the rig bake as it can discard the skeleton.

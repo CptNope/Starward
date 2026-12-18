@@ -269,7 +269,7 @@ For other games, `tools/model-pipeline/blender/auto_rig.py` rigs and animates a 
 scratch, `rig_to_skeleton.py` reuses an existing skeleton's clips, and `edit_model.py` cleans
 models up in Blender.
 
-For Starward humanoids, use the [Blender skill](../tools/starward-blender/SKILL.md) after the static optimization step. It builds a role-specific armature, bakes eleven in-place actions and reuses the existing PBR textures. In Three.js, `heroCharacter` clones the rig and `src/motion.js` blends clips using resolved movement, yaw and vertical velocity. Preserve the rest pose, joint names and independent weapon and pack attachments when editing.
+For Starward humanoids, use the [Blender skill](../tools/starward-blender/SKILL.md) after the static optimization step. It builds a role-specific armature, bakes eleven movement and thirteen combat actions and reuses the existing PBR textures. In Three.js, `heroCharacter` clones the rig and `src/motion.js` blends clips using resolved movement, yaw and vertical velocity. Preserve the rest pose, joint names and independent weapon and pack attachments when editing.
 
 ## How each set fits in
 

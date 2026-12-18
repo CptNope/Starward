@@ -3,6 +3,8 @@ import { readyTeam, fieldStats, duty, duties, grades, rank, gear, experience, in
 import { weapon, retire } from './loadout.js';
 import { fixture, beam } from './helm.js';
 import { placement } from './kit.js';
+import { resetFall, startFall } from './falls.js';
+import { magazine } from './combat.js';
 import { travel } from './motion.js';
 import { animateCharacter, bake, muzzleWorld } from './models.js';
 import { fireWeapon } from './projectiles.js';
@@ -91,8 +93,7 @@ export function down(m, a) {
   injured(a.npc);
   a.target = null;
   a.hp = 0;
-  a.mesh.rotation.x = Math.PI / 2;
-  a.mesh.position.y = m.env.height(a.pos.x, a.pos.z) + 0.34;
+  a.fall = startFall(a.mesh, 'Down');
   m.game.ui.toast(a.npc.name + ' is down · use a medkit nearby or dock for treatment', '#ff9966');
 }
 
@@ -100,7 +101,8 @@ export function rescue(m, a) {
   if (!m.party.includes(a) || a.alive || a.pos.distanceTo(m.me.pos) > 3.2) return;
   if (!revive(m.game.player, a.npc)) return m.game.ui.toast('A medkit is required', '#ff9966');
   a.hp = a.hpMax * a.npc.condition;
-  a.alive = true; a.mesh.rotation.x = 0;
+  a.alive = true;
+  if (a.fall) { resetFall(a.fall); a.fall = null; }
   a.pos.y = m.env.height(a.pos.x, a.pos.z);
   a.cool = 0.4; a.path.length = 0;
   if (!m.actors.includes(a)) m.actors.push(a);
@@ -177,20 +179,21 @@ export function updateCompanion(m, a, dt) {
     }
   }
   const t = m.order !== 'quiet' && a.target?.alive && a.target.team === 'h' ? a.target : null;
+  const reload = magazine(a, w, dt);
   let pitch = 0, kick = 0;
   if (t) {
     const dx = t.pos.x - a.pos.x, dz = t.pos.z - a.pos.z;
     a.mesh.rotation.y = Math.atan2(-dx, -dz);
     pitch = Math.atan2(t.center.y - a.pos.y - a.height * 0.62, Math.hypot(dx, dz));
-    if (a.cool <= 0) {
+    if (!a.reload && a.cool <= 0) {
       const origin = (muzzleWorld(a.mesh) || a.center).clone(), dest = t.center.clone();
       if (clearShot(m.env, origin, dest)) {
         fireWeapon(m.proj, item, origin, dest.sub(origin).normalize(), a, { dmg: fieldStats(a.npc).dmg });
-        a.cool = 1.35 / w.rate; kick = 1;
+        a.cool = 1.35 / w.rate; a.rounds--; kick = 1;
       }
     }
   }
-  animateCharacter(a.mesh, dt, { ...travel(a.mesh, dt, a.pos.x-x, a.pos.z-z), aim: t ? 1 : 0, pitch, kick });
+  animateCharacter(a.mesh, dt, { ...travel(a.mesh, dt, a.pos.x-x, a.pos.z-z), aim: t || reload ? 1 : 0, reload, weapon: item, pitch, kick });
   a.npc.condition = a.hp / a.hpMax;
 }
 

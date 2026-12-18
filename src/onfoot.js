@@ -8,6 +8,8 @@ import { fitKit, placement } from './kit.js';
 import { RNG, clamp } from './rng.js';
 import { DAMAGE_TYPES } from './data.js';
 import { personalStats, changeRep } from './player.js';
+import { bashDuration, bashImpact, bashTarget, magazine, react, viewCombat } from './combat.js';
+import { fallPose, startFall } from './falls.js';
 import { face, travel } from './motion.js';
 import { buildCharacter, animateCharacter, muzzleWorld, glowSprite, mat, disposeTree } from './models.js';
 import { buildCreature, animateCreature } from './creatures.js';
@@ -62,6 +64,7 @@ class Actor {
     this.aggroOn(src);
     if (this.companion) this.npc.condition = Math.max(0, this.hp / this.hpMax);
     if (this.hp <= 0) this.mode.actorDown(this, src);
+    else react(this.mesh);
   }
   aggroOn(src) {
     const o = src && src.owner;
@@ -82,6 +85,7 @@ function hitProxy(a) {
 export class OnFootMode {
   constructor(game, env) {
     this.game = game; this.U = game.U; this.env = env; this.kind = env.type; this.time = 0;
+    this.fallen = [];
     this.actors = []; this.crates = []; this.deposits = []; this.yaw = 0; this.pitch = -0.1; this.wIdx = 0;
     this.rng = new RNG(Date.now() & 0xffffff);
   }
@@ -193,7 +197,38 @@ export class OnFootMode {
     this.me.lastHit = this.time; this.game.ui.damageFlash();
     if (this.me.shield > 0) { const sd = dmg * d.shield; if (sd <= this.me.shield) { this.me.shield -= sd; return; } dmg = (sd - this.me.shield) / d.shield; this.me.shield = 0; }
     this.me.hp -= dmg * d.hull * (100 / (100 + this.ps.armor * 4));
-    if (this.me.hp <= 0) { this.me.alive = false; this.game.onPlayerDeath('foot'); }
+    if (this.me.hp <= 0) this.die();
+    else react(this.pmesh);
+  }
+  die() {
+    if (!this.me.alive) return;
+    this.me.alive = false;
+    this.death = startFall(this.pmesh, 'DeathBack');
+    this.game.input.releaseLock();
+    this.pmesh.visible = true;
+    this.viewGun.visible = false;
+    this.game.ui.prompt('');
+  }
+  updateDeath(dt) {
+    const f = this.death, p = this.me.pos;
+    this.me.velY = Math.min(0,this.me.velY) - dt*25*this.env.gravity;
+    p.y = Math.max(this.env.height(p.x,p.z),p.y+this.me.velY*dt);
+    fallPose(f,dt);
+    // Pull the view out of first person without changing the saved preference.
+    const focus = p.clone();
+    focus.y += 1.35 - .85*THREE.MathUtils.smoothstep(f.age,0,.9);
+    const offset = new THREE.Vector3(1.9,1.35,3.3).applyAxisAngle(new THREE.Vector3(0,1,0),this.yaw);
+    const eye = this.camera.position.copy(focus);
+    for (let i=1; i<=30; i++) {
+      _v.copy(focus).addScaledVector(offset,i/30);
+      if (this.env.blocksShot(_v)) break;
+      eye.copy(_v);
+    }
+    this.camera.lookAt(focus);
+    if (f.age >= 1.2 && !f.finished) {
+      f.finished = true;
+      this.game.ui.showDeath('You were killed', () => this.game.respawn());
+    }
   }
   betray(a) {
     const fac = a.npc && a.npc.faction;
@@ -205,8 +240,11 @@ export class OnFootMode {
     if (!a.alive) return;
     a.alive = false;
     if (a.companion) return down(this, a);
-    this.proj.explosion(a.center.clone(), 1.5);
-    this.scene.remove(a.mesh); disposeTree(a.mesh);
+    if (a.tell) a.tell.visible = false;
+    const source = src?.owner?.pos;
+    const behind = source && (source.x-a.pos.x)*Math.sin(a.mesh.rotation.y) +
+      (source.z-a.pos.z)*Math.cos(a.mesh.rotation.y) > 0;
+    this.fallen.push(startFall(a.mesh, behind ? 'DeathFront' : 'DeathBack'));
     if (!src?.owner?.isPlayer && !src?.owner?.companion) return;
     if (a.team === 'h') rewardTeam(this, a.boss ? 18 : 6);
     const g = this.game;
@@ -244,6 +282,7 @@ export class OnFootMode {
     this.intro = null;
   }
   update(dt) {
+    if (this.death) return this.updateDeath(dt);
     this.time += dt;
     if (this.intro) { this.updateIntro(dt); return; }
     const g = this.game, inp = g.input, gp = inp.gp, me = this.me, ps = this.ps, env = this.env;
@@ -285,32 +324,52 @@ export class OnFootMode {
       const moving = motion.speed > 0.05;
       const firing = inp.mouse(0) || (gp && gp.rt > 0.4);
       if (moving && me.onGround) this.walkT = (this.walkT || 0) + dt * motion.speed / 9;
-      // Rifle up whenever you're fighting or standing; carried at low ready while sprinting.
-      const sinceFire = this.time - (this.lastFire ?? -9);
-      const aimW = !ps.weapons.length ? 0 : (sprint && moving && sinceFire > 1.2) ? 0.3 : 1;
-      animateCharacter(this.pmesh, dt, { ...motion, grounded: me.onGround, velocity: me.velY, aim: aimW, pitch: this.pitch, kick: this.kick || 0 });
-      this.kick = 0;
       // weapons
       if (inp.pressed('Digit1')) this.wIdx = 0; if (inp.pressed('Digit2') || inp.gpPressed(3)) this.wIdx = ps.weapons.length > 1 ? 1 - this.wIdx : 0;
       if (this.wIdx >= ps.weapons.length) this.wIdx = 0;
       const w = ps.weapons[this.wIdx];
       if (w !== this.heldWeapon) this.showWeapon(w);
+      let shoot = false;
       if (w) {
-        if (w._mag === undefined) w._mag = w.weapon.mag;
-        if (this.reloading > 0) { this.reloading -= dt; if (this.reloading <= 0) w._mag = w.weapon.mag; }
-        if ((inp.pressed('KeyR') || inp.gpPressed(2)) && w._mag < w.weapon.mag && !(this.reloading > 0)) this.reloading = w.weapon.reload * ps.weaponMods.reload;
-        this.fireCool = (this.fireCool || 0) - dt;
-        if (firing && this.fireCool <= 0 && !(this.reloading > 0)) {
-          if (w._mag <= 0) this.reloading = w.weapon.reload * ps.weaponMods.reload;
-          else {
-            w._mag--; this.fireCool = 1 / (w.weapon.rate * ps.weaponMods.rate);
-            const origin = (this.fp ? this.viewGun.userData.muzzle.getWorldPosition(new THREE.Vector3()) : muzzleWorld(this.pmesh) || new THREE.Vector3(0.55, 1.55, -0.6).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw).add(me.pos)).clone();
-            this.lastFire = this.time; this.kick = 1;
-            const aim = this.aimPoint();
-            fireWeapon(this.proj, w, origin, aim.sub(origin).normalize(), this.meProxy, ps.weaponMods, null, this.aimActor);
-            this.recoil = 0.03;
+        w._mag ??= w.weapon.mag;
+        this.fireCool = Math.max(0,(this.fireCool || 0) - dt);
+        if (this.reloading > 0) {
+          this.reloading = Math.max(0,this.reloading-dt);
+          if (!this.reloading) w._mag = w.weapon.mag;
+        }
+        if (!this.reloading && !this.bashTime) {
+          if ((inp.pressed('KeyF') || inp.gpPressed(5)) && !env.peaceful) {
+            this.bashTime = bashDuration;
+          } else if (((inp.pressed('KeyR') || inp.gpPressed(2)) && w._mag < w.weapon.mag) || (firing && !this.fireCool && !w._mag)) {
+            this.reloadLength = this.reloading = w.weapon.reload * ps.weaponMods.reload;
+          } else shoot = firing && !this.fireCool;
+        }
+        if (this.bashTime > 0) {
+          const before = bashDuration-this.bashTime;
+          this.bashTime = Math.max(0,this.bashTime-dt);
+          if (before < bashImpact && bashDuration-this.bashTime >= bashImpact) {
+            const target = bashTarget(this);
+            if (target) {
+              target.hit(18+2*g.player.level, 'kinetic', { owner:this.meProxy });
+              g.ui.hitMarker(false);
+            }
           }
         }
+      }
+      this.reloadPhase = this.reloading ? 1-this.reloading/this.reloadLength : 0;
+      this.bashPhase = this.bashTime ? 1-this.bashTime/bashDuration : 0;
+      const carry = sprint && moving && !shoot && !this.reloading && !this.bashTime &&
+        this.time-(this.lastFire ?? -9) > 1.2;
+      animateCharacter(this.pmesh, dt, { ...motion, grounded:me.onGround, velocity:me.velY,
+        aim:w ? (carry ? .3 : 1) : 0, pitch:this.pitch, weapon:w, kick:shoot ? 1 : 0,
+        reload:this.reloadPhase, bash:this.bashPhase });
+      if (shoot) {
+        w._mag--; this.fireCool = 1 / (w.weapon.rate * ps.weaponMods.rate);
+        const origin = this.fp ? this.viewGun.userData.muzzle.getWorldPosition(new THREE.Vector3()) : muzzleWorld(this.pmesh).clone();
+        this.lastFire = this.time; this.gunKick = 1;
+        const aim = this.aimPoint();
+        fireWeapon(this.proj, w, origin, aim.sub(origin).normalize(), this.meProxy, ps.weaponMods, null, this.aimActor);
+        this.recoil = 0.03;
       }
       if (this.party.length && (inp.pressed('KeyQ') || inp.gpPressed(14)))
         command(this, this.order === 'follow' ? 'hold' : this.order === 'hold' ? 'quiet' : 'follow');
@@ -319,16 +378,32 @@ export class OnFootMode {
       if (inp.pressed('KeyV') || inp.gpPressed(11)) this.cycleView();
       this.field = exposureAt(env, me.pos, this.time);
       applyExposure(me, ps, env, this.time, dt, this.field);
-      if (me.hp <= 0) { me.alive = false; g.onPlayerDeath('foot'); return; }
+      if (me.hp <= 0) return this.die();
       // interact
       this.interact = this.findInteract();
       if (this.interact && (inp.pressed('KeyE') || inp.gpPressed(1))) this.doInteract(this.interact);
       if (g.mode !== this) return;
     }
-    for (const a of this.actors) if (a.alive) { if (a.companion) updateCompanion(this, a, dt); else this.updateActor(a, dt); }
+    for (const a of this.actors) if (a.alive) {
+      if (a.companion) updateCompanion(this, a, dt);
+      else this.updateActor(a, dt);
+      if (this.death) return;
+    }
     this.actors = this.actors.filter(a => a.alive);
+    for (const a of this.party) if (a.fall && a.fall.age < a.fall.duration) fallPose(a.fall, dt);
+    for (let i=this.fallen.length-1; i>=0; i--) {
+      const f = this.fallen[i];
+      if (f.age < f.duration) fallPose(f, dt);
+      else f.age += dt;
+      if (f.age >= 4) {
+        this.scene.remove(f.mesh);
+        disposeTree(f.mesh);
+        this.fallen.splice(i,1);
+      }
+    }
     const targets = [this.meProxy, ...this.actors.map(a => a.proxy)];
     this.proj.update(dt, targets);
+    if (this.death) return;
     for (const c of this.crates) c.mesh.rotation.y += dt * 0.3;
     for (const d of this.deposits) d.mesh.rotation.y += dt * 0.8;
     env.update && env.update(dt, this);
@@ -369,6 +444,7 @@ export class OnFootMode {
       animateCharacter(a.mesh, dt);
       return;
     }
+    const reload = a.npc?.weapon ? magazine(a, a.npc.weapon.weapon, dt) : 0;
     // pick target
     a.reaction -= dt;
     if (a.reaction <= 0) {
@@ -404,10 +480,10 @@ export class OnFootMode {
           a.windup -= dt;
           if (!a.aimCue && t.isPlayer) { a.aimCue = true; this.game.audio.aimIn(d); }
         }
-        if (a.cool <= 0 && d < w.range && a.windup <= 0) {
+        if (!a.reload && a.cool <= 0 && d < w.range && a.windup <= 0) {
           a.cool = 1 / w.rate * (1.4 + Math.random());
           const mz = muzzleWorld(a.mesh); const origin = mz ? mz.clone() : a.center.clone().setY(a.center.y + 0.2);
-          a.kick = 1;
+          a.rounds--; a.kick = 1;
           const tgt = t.isPlayer ? this.meProxy.pos.clone() : t.center.clone();
           tgt.x += (Math.random() - 0.5) * 1.6; tgt.y += (Math.random() - 0.5) * 1.2;
           fireWeapon(this.proj, a.npc.weapon, origin, tgt.sub(origin).normalize(), a, { dmg: 0.5, rate: 1, vel: 1 }, null);
@@ -438,7 +514,7 @@ export class OnFootMode {
     else {
       let pitch = 0;
       if (t) { const tp = t.isPlayer ? this.meProxy.pos : t.center; pitch = Math.atan2(tp.y - (a.pos.y + a.height * 0.62), Math.hypot(tp.x - a.pos.x, tp.z - a.pos.z)); }
-      animateCharacter(a.mesh, dt, { ...travel(a.mesh, dt, a.pos.x-oldX, a.pos.z-oldZ), aim: t ? 1 : 0, pitch: clamp(pitch, -0.9, 0.9), kick: a.kick || 0 });
+      animateCharacter(a.mesh, dt, { ...travel(a.mesh, dt, a.pos.x-oldX, a.pos.z-oldZ), weapon: a.npc?.weapon, reload, aim: t || reload ? 1 : 0, pitch: clamp(pitch, -0.9, 0.9), kick: a.kick || 0 });
       this.aimTell(a, t, dt);
       a.kick = 0;
     }
@@ -531,9 +607,8 @@ export class OnFootMode {
       cam.rotation.x += this.recoil;
       const vg = this.viewGun, bob = this.walkT || 0;
       this.gunKick = Math.max(0, (this.gunKick || 0) - dt * 6);
-      if (this.time - (this.lastFire ?? -9) < 0.02) this.gunKick = 1;
-      vg.position.set(0.2 + Math.sin(bob * 5) * 0.008, -0.2 + Math.abs(Math.cos(bob * 5)) * 0.008, -0.58 + this.gunKick * 0.04);
-      vg.rotation.set(this.gunKick * 0.08, 0.05, 0);
+      vg.position.set(0.2 + Math.sin(bob * 5) * 0.008, -0.2 + Math.abs(Math.cos(bob * 5)) * 0.008, -0.58);
+      viewCombat(this, vg, this.heldWeapon);
       return;
     }
     const head = _v.copy(me.pos); head.y += 1.9;
@@ -580,6 +655,10 @@ export class OnFootMode {
   }
   savePlayer() { const P = this.game.player; P.hp = Math.min(1, Math.max(0, this.me.hp / this.ps.hpMax)); P.pshield = this.me.shield / this.ps.pShieldMax; }
   showWeapon(item) {
+    if (item !== this.heldWeapon) {
+      this.reloading = this.reloadPhase = this.bashPhase = this.bashTime = this.gunKick = 0;
+      this.pmesh.userData.pose.shot = 0;
+    }
     this.heldWeapon = item;
     syncPersonal(this);
   }

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Combat and defeat
+
+- Add 104 Blender actions across the eight humanoid rigs. Weapons use compact, rifle and heavy grips, distinct recoil and timed magazine or power cell reloads.
+- Bash a nearby hostile with F, RB or BASH. Swapping weapons cancels reloads, and armed enemies and companions now reload.
+- Show hit reactions, forward and backward falls, recoverable crew knockdowns, wildlife collapse and a brief third-person view before respawn.
+
 ## Unreleased — Character rigs and movement
 
 - Fit Blender armatures to eight crew models and blend eleven movement actions per character.

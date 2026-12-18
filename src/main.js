@@ -67,7 +67,7 @@ class Game {
     this.applyResolution();
     this.modes = [];
     this.input = new Input(this.canvas);
-    this.input.canLock = () => !!this.mode && !this.ui.modal && !this.touch.active;
+    this.input.canLock = () => !!this.mode && !this.mode.death && !this.ui.modal && !this.touch.active;
     this.touch = new Touch(this); this.input.touchSource = this.touch;
     // Esc (or alt-tab) frees the mouse without a key event reaching the page: pause instead of
     // letting the cursor take over steering.
@@ -503,7 +503,10 @@ class Game {
     inp.pollGamepad();
     if (ui.modal) ui.gamepadNav(inp, raw);
     ui.refreshHint();
-    if (this.mode && !this.jumping) {
+    if (this.mode?.death) {
+      if (!ui.modal) this.mode.updateDeath(Math.min(.1,raw));
+      this.renderFrame(this.mode.scene,this.mode.camera);
+    } else if (this.mode && !this.jumping) {
       // global hotkeys
       if (!ui.modal || ['menu'].includes(ui.modal)) {
         const map = { KeyN: 'bases', KeyI: 'inventory', Tab: 'inventory', KeyK: 'skills', KeyM: 'galaxy', KeyJ: 'missions', KeyG: 'guide' };

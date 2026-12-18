@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { combatClips } from './combat.js';
 
 // Measure accepted horizontal travel in the actor's facing frame. An away-team
 // catch-up teleport must not count as a sprint or advance a whole walk cycle.
@@ -27,16 +28,11 @@ export function animator(root, animations) {
     action.weight = clip.name === 'Idle' ? 1 : 0;
     actions[clip.name] = action.play();
   }
-  return { mixer, actions, phase: 0, landing: 0, air: false, restore: [] };
+  const combat = Object.fromEntries(animations.filter(c => combatClips.includes(c.name)).map(c => [c.name,c]));
+  return { mixer, actions, combat, samples:{}, phase: 0, landing: 0, air: false, restore: [] };
 }
 
-const rotation = new THREE.Quaternion(), angles = new THREE.Euler();
-function aim(joint, amount, x, y = 0, z = 0) {
-  rotation.setFromEuler(angles.set(x, y, z, 'YXZ'));
-  joint.quaternion.slerp(rotation, amount);
-}
-
-export function playMotion(u, dt, { speed = 0, forward = 1, right = 0, grounded = true, velocity = 0, pitch = 0 }, yaw) {
+export function playMotion(u, dt, { speed = 0, forward = 1, right = 0, grounded = true, velocity = 0 }, yaw) {
   const m = u.motion, p = u.pose, actions = m.actions;
   const delta = yaw - (m.yaw ?? yaw);
   m.yaw = yaw;
@@ -90,16 +86,6 @@ export function playMotion(u, dt, { speed = 0, forward = 1, right = 0, grounded 
   }
   m.mixer.update(0);
   if (!m.restore.length) {
-    for (const b of [u.spine,u.shL,u.shR,u.elL,u.elR,u.handL,u.handR]) m.restore.push([b,b.quaternion.clone()]);
+    for (const b of [u.spine,u.head,u.shL,u.shR,u.elL,u.elR,u.handL,u.handR]) m.restore.push([b,b.quaternion.clone()]);
   } else for (const [b,q] of m.restore) q.copy(b.quaternion);
-  if (p.aim > .001 && u.gun) {
-    const a = p.aim, lift = Math.PI/2 + pitch - .07 - p.kick*.19;
-    aim(u.spine, a, .07, -.14);
-    aim(u.shR, a, lift-.16, .24, -u.release);
-    aim(u.elR, a, .16+p.kick*.14);
-    aim(u.handR, a, 0, 0, u.release);
-    aim(u.shL, a, lift-.49, -.67, u.release);
-    aim(u.elL, a, .62);
-    aim(u.handL, a, 0, 0, -u.release);
-  }
 }
