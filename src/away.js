@@ -74,6 +74,10 @@ export function rewardTeam(m, xp) {
 
 export function award(game, c, xp, a) {
   if (c.injured || !experience(c, xp)) return;
+  announcePromotion(game,c,a);
+}
+
+export function announcePromotion(game,c,a) {
   game.ui.toast(c.name + ' promoted to ' + grades[rank(c)], '#ffd34d');
   if (a) {
     a.hpMax = fieldStats(c).hp;

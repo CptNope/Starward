@@ -14,14 +14,14 @@ export const thresholds = [0, 30, 85, 175];
 export const rank = c => thresholds.filter(n => (c.fieldXP || 0) >= n).length - 1;
 export const duty = c => c.duty || ({ medic: 'medic', engineer: 'tech', pilot: 'scout',
   scientist: 'scout', smuggler: 'scout', merchant: 'tech' }[c.role] || 'assault');
-export const readyTeam = p => p.crew.filter(c => c.away && !c.wing && !c.injured).slice(0, 2);
+export const readyTeam = p => p.crew.filter(c => !c.posting && c.away && !c.wing && !c.injured).slice(0, 2);
 export const morale = c => c.morale ?? 70;
 export const trust = c => c.trust || 0;
 export const canCheckIn = c => c.lastTalk !== (c.fieldXP || 0);
 export const gear = c => c.kit?.pweapon || c.weapon;
 
 export function assign(p, c, post) {
-  if (!p.crew.includes(c) || !['ship', 'away', 'wing'].includes(post)) return false;
+  if (!p.crew.includes(c) || c.posting || !['ship', 'away', 'wing'].includes(post)) return false;
   if (post !== 'ship' && (c.injured || p.crew.filter(o => o !== c && o[post]).length >= 2)) return false;
   c.wing = post === 'wing';
   c.away = post === 'away';
@@ -30,7 +30,7 @@ export function assign(p, c, post) {
 
 // Swap through the same inventory index so a full pack can still exchange gear.
 export function issue(p, c, kind, id) {
-  if (!p.crew.includes(c) || !['pweapon', 'suit'].includes(kind)) return false;
+  if (!p.crew.includes(c) || c.posting || !['pweapon', 'suit'].includes(kind)) return false;
   const old = c.kit?.[kind], bag = p.inventory;
   if (!id) {
     if (!old || bag.length >= PACK_LIMIT) return false;

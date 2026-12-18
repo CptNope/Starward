@@ -1,6 +1,7 @@
 import { cargoUsed, shipStats } from './player.js';
 import { PACK_LIMIT } from './refit.js';
 import { COMMODITIES } from './gen/items.js';
+import { baseKey, operator, shipment, drillPeriod, freeStock } from './base-duty.js';
 import { nearTrail } from './trails.js';
 
 export const modules = {
@@ -9,7 +10,7 @@ export const modules = {
   solar: { name: 'Solar array', parts: 3, ore: 2, effect: 'Double shield recovery indoors and power a drill' },
   drill: { name: 'Ore drill', parts: 4, ore: 4, effect: 'Extract 1 Raw Ore per 90 seconds of play, up to 8' },
 };
-export const baseKey = (system, planet) => system + '/' + planet;
+export { baseKey } from './base-duty.js';
 export const baseAt = (p, sys, planet) => p.bases?.[baseKey(sys.id, planet.id)];
 export const capacity = b => b.vault ? 48 : 12;
 export const stored = b => cargoUsed(b) + b.inventory.length;
@@ -71,8 +72,8 @@ export function suggestSite(mode) {
 }
 
 // A separate hopper stops at eight. Time comes from the save's play clock.
-export function hopper(b, time) {
-  return b.drill ? Math.min(8, Math.max(0, Math.floor((time-b.since)/90))) : 0;
+export function hopper(b, time, worker) {
+  return b.drill ? Math.min(8, Math.max(0, Math.floor((time-b.since)/drillPeriod(worker)))) : 0;
 }
 
 // Only publish geometry after the matching player state has been saved.
@@ -103,14 +104,17 @@ export function baseAction(game, action, value) {
     if (action !== 'shelter') b[action] = true;
     if (action === 'drill') b.since = p.time;
   } else if (action === 'remove') {
+    if (shipment(p,b)) return 'Finish or abandon your resupply contract first';
+    if (operator(p,b)) return 'Recall your base crew first';
     if (stored(b)) return 'Empty storage before dismantling';
     next.parts += Object.entries(modules).reduce((sum,[id,m]) => sum + (id === 'shelter' || b[id] ? m.parts : 0), 0);
     b = null;
   } else if (action === 'collect') {
-    const ready = hopper(b,p.time), count = Math.min(ready,shipStats(p).cargo-cargoUsed(p));
+    const worker = operator(p,b), period = drillPeriod(worker);
+    const ready = hopper(b,p.time,worker), count = Math.min(ready,shipStats(p).cargo-cargoUsed(p));
     if (count < 1) return 'Check hopper and hold space';
     next.cargo.ore = (p.cargo.ore || 0) + count;
-    b.since = ready === 8 ? p.time - (8-count)*90 : b.since + count*90;
+    b.since = ready === 8 ? p.time - (8-count)*period : b.since + count*period;
   } else {
     const [kind,id,amount] = String(value).split('/');
     if (action !== 'store' && action !== 'take') return 'Invalid transfer';
@@ -123,7 +127,9 @@ export function baseAction(game, action, value) {
       if (i < 0) return 'Item unavailable';
       dst.inventory.push(...src.inventory.splice(i,1));
     } else if (kind === 'cargo' && COMMODITIES.some(c => c.id === id) && src.cargo[id] > 0) {
-      const n = Math.min(room,amount === 'all' ? src.cargo[id] : 1);
+      const free = deposit ? src.cargo[id] : freeStock(p,b,id);
+      if (free <= 0) return 'Reserved for settlement resupply';
+      const n = Math.min(room,amount === 'all' ? free : 1);
       src.cargo[id] -= n;
       dst.cargo[id] = (dst.cargo[id] || 0) + n;
     } else return 'Cargo unavailable';

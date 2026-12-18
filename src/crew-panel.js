@@ -1,3 +1,4 @@
+import { posts } from './base-duty.js';
 import { PACK_LIMIT } from './refit.js';
 import { NPC_ROLES, TIERS } from './data.js';
 import { npcLine } from './gen/universe.js';
@@ -18,7 +19,7 @@ const stories = {
 
 export const fieldMode = game => game.modes.find(m => m.kind === 'ground' || m.kind === 'interior');
 const role = c => NPC_ROLES.find(r => r.id === c.role);
-const post = c => c.wing ? 'Wing' : c.away ? 'Away' : 'Ship';
+const post = c => c.posting ? 'Base' : c.wing ? 'Wing' : c.away ? 'Away' : 'Ship';
 function button(key, label, selected = false, disabled = false) {
   return '<button data-a="crew" data-v="' + key + '" aria-pressed="' + selected + '" ' + (disabled ? 'disabled' : '') + '>' + label + '</button>';
 }
@@ -30,11 +31,12 @@ export function crewPage(ui, esc) {
   const c = roster[ui.crewIndex] || roster[0], i = roster.indexOf(c);
   const r = rank(c), job = duty(c), xp = c.fieldXP || 0;
   const member = team.find(a => a.npc === c);
-  const status = c.injured ? 'Injured · dock for treatment' : member ? orders[active.order] :
+  const station = c.posting && p.bases?.[c.posting.key];
+  const status = station ? esc(station.name)+' · '+posts[c.posting.job][0] : c.injured ? 'Injured · dock for treatment' : member ? orders[active.order] :
     g.mode.env?.watch?.status(c) || (c.wing ? 'Flying escort' : c.away ? 'Ready for deployment' : 'Ship duty');
   const tabs = roster.map((npc, j) => button(j + '/view', esc(npc.name) +
     '<small>' + role(npc).name + ' · ' + (npc.injured ? 'Injured' : post(npc)) + '</small>', c === npc)).join('');
-  const edit = (action, label, on = false, disabled = false) => button(i + '/' + action, label, on, disabled || !!active);
+  const edit = (action, label, on = false, disabled = false) => button(i + '/' + action, label, on, disabled || !!active || !!station);
   const dutyButtons = Object.entries(duties).map(([id, [label]]) => edit('duty/' + id, label, job === id)).join('');
   const commandButtons = Object.entries(orders).map(([k,v]) => button(i + '/order/' + k, v, active?.order === k)).join('');
   const loadout = ['pweapon','suit'].map(k => {
@@ -48,16 +50,18 @@ export function crewPage(ui, esc) {
     <div class="teamgrid"><nav>${tabs}</nav><section>
       <h2>${esc(c.name)} <small>${esc(c.speciesName || '')} · ${role(c).name} · Lv ${c.level}</small></h2>
       <div class="up">${status} · ${Math.ceil(100 * (c.condition ?? 1))}% health</div>
-      <div class="muted">${esc(summary)} · Ship bonus · ${role(c).crew.label}</div>
+      <div class="muted">${esc(summary)} · ${station ? 'Paused bonus' : 'Ship bonus'} · ${role(c).crew.label}</div>
       <div class="teamstats"><span>${grades[r]} · ${xp}${r < 3 ? ' / ' + thresholds[r+1] : ''} XP</span>
         <span>Trust ${trust(c)}%</span><span>Morale ${morale(c)}%</span></div>
       <p class="small">Earn XP from contracts, fights, caches and mining. Trust and morale boost damage.</p>
-      ${active ? '<p class="gold">Return to flight before changing assignments or equipment.</p>' : ''}
+      ${station ? '<p class="gold">Recall at the shelter to resume ship duty. Your berth and issued kit are reserved.</p>' :
+        active ? '<p class="gold">Change posts at your shelter. Return to flight before changing field assignments or equipment.</p>' :
+        '<p class="small">Select Ship duty here to make crew available for a post inside a planetary base.</p>'}
       <h3>Assignment</h3><div class="teamrow">${edit('post/ship','Ship',post(c)==='Ship')}
       ${['away','wing'].map(id => edit('post/'+id, id === 'wing' ? 'Wing pilot' : 'Away team', c[id], c.injured || (!c[id] && roster.filter(o => o[id]).length >= 2))).join('')}</div>
       <h3>Field role</h3><div class="teamrow">${dutyButtons}</div><p class="small">${duties[job][1]}</p>
       ${loadout}
-      <div class="teamrow">${g.mode.env?.watch?.members.has(c) ? button(i + '/talk','Talk') : ''}
+      <div class="teamrow">${g.mode.env?.watch?.members.has(c) && (!station || g.mode.env.sheltered(g.mode.me.pos)) ? button(i + '/talk','Talk') : ''}
       ${edit('dismiss','Dismiss',false,c.kit?.suit || c.kit?.pweapon)}</div>
       ${c.kit?.suit || c.kit?.pweapon ? '<small>Return issued gear before dismissal.</small>' : ''}
     </section></div>`;
@@ -65,7 +69,7 @@ export function crewPage(ui, esc) {
 
 export function conversation(ui, c, esc) {
   const g = ui.game, watch = g.mode.env?.watch;
-  if (!watch?.members.has(c)) return;
+  if (!watch?.members.has(c) || (c.posting && !g.mode.env.sheltered(g.mode.me.pos))) return;
   const seed = c.seed + (c.fieldXP || 0);
   const voice = npcLine(g.U, { ...c, faction: c.faction ?? null, traits: c.traits || ['stoic'] },
     new RNG(seed), g.U.systems[g.player.systemId].name);
@@ -97,7 +101,7 @@ export function manage(ui, key) {
   if (action === 'view') return refresh();
   if (action === 'talk') return ui.crewTalk(c);
   if (action === 'order') { command(fieldMode(g), value); return refresh(); }
-  if (fieldMode(g)) return;
+  if (fieldMode(g) || c.posting) return;
   if (action === 'kit') {
     const give = id => {
       if (ui.dlgButtons !== choices || !issue(p, c, value, id)) return;
@@ -117,7 +121,7 @@ export function manage(ui, key) {
     return ui.dialog(c.name, 'Leave the crew', 'Dismiss this crew member and lose their ship bonus?', [
       { label: 'Cancel', fn: refresh },
       { label: 'Dismiss', fn: () => {
-        if (p.crew[+index] !== c) return;
+        if (p.crew[+index] !== c || c.posting) return;
         assign(p, c, 'ship');
         p.crew.splice(+index, 1); g.statsChanged(); g.wingmenChanged(); g.save(false); refresh();
       } },

@@ -17,7 +17,7 @@ export function shipWatch(scene, plan, game, space, parent) {
       free[(c.seed >>> 0) % free.length];
   }
   function sync() {
-    const aboard = game.player.crew.filter(c => !space.ships.some(s => s.alive && s.ally && s.crew === c)
+    const aboard = game.player.crew.filter(c => !c.posting && !space.ships.some(s => s.alive && s.ally && s.crew === c)
       && !parent.party?.some(a => a.npc === c));
     for (const [c, m] of members) if (!aboard.includes(c)) {
       scene.remove(m.mesh); disposeTree(m.mesh); members.delete(c);

@@ -1,0 +1,18 @@
+{
+  "size": 640,
+  "count": 4,
+  "concepts": [
+    {
+      "id": "freight",
+      "seed": 15710,
+      "prompt": "A loaded sci-fi freight pallet of three rugged sealed resupply canisters held tightly together by thick bright orange cargo straps on a square reinforced industrial skid with forklift slots. Low rectangular profile, chunky beveled corners and locking latches. Front view slightly from above. Stylized hard surface 3D game asset, rugged warm white ceramic shell with charcoal gunmetal panels, thick orange safety stripes and small turquoise running lights. Single standalone object, whole thing in frame with generous margin, soft even studio lighting, plain light grey background, floating, no ground, no shadow, no stand, no scenery, no words or people.",
+      "selectedSeed": 15713
+    },
+    {
+      "id": "courier",
+      "seed": 15720,
+      "prompt": "A compact futuristic autonomous cargo delivery drone, chunky twin enclosed ducted lift fans attached directly to either side of one central bulbous robot fuselage, single bright cyan optical visor on its nose and a stout orange supply box clamped under its belly. Hovering in flight, front view slightly from above. No legs, no wings. Stylized hard surface 3D game asset, rugged warm white ceramic shell with charcoal gunmetal panels, thick orange safety stripes and small turquoise running lights. Single standalone object, whole thing in frame with generous margin, soft even studio lighting, plain light grey background, floating, no ground, no shadow, no stand, no scenery, no words or people.",
+      "selectedSeed": 15722
+    }
+  ]
+}

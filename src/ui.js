@@ -3,6 +3,7 @@ import { shipStats, personalStats, canLearn, repLabel, crewCap, cargoUsed, SHIP_
 import { getSystem, dist, npcLine, genNPC } from './gen/universe.js';
 import { genItem, genMedkit, COMMODITIES, itemPower, salvageParts, upgradeCost, reforgeCost, upgradeItem, reforgeItem, canCraft } from './gen/items.js';
 import { basesPage, baseHandlers, clearDraft } from './base-panel.js';
+import { freightStatus } from './base-duty.js';
 import { socket } from './bases.js';
 import { board } from './dispatch.js';
 import { activeHere } from './settlements.js';
@@ -386,7 +387,7 @@ export class UI {
     return `<div class="cols3"><div><h3>${esc(P.name)}</h3>${row('Species', esc(sp.name))}${row('Level', P.level)}${row('XP', `${fmt(P.xp)} / ${fmt(xpForLevel(P.level))}`)}${row('Credits', fmt(P.credits))}${row('Ships destroyed / disabled', P.kills)}${row('Ships boarded', P.boarded)}${row('Planetfalls', P.landed)}${row('Systems discovered', P.discovered.length)}
       <h3>Personal</h3>${row('Health', Math.round(ps.hpMax))}${row('Armor', Math.round(ps.armor))}${row('Shield', `${Math.round(ps.pShieldMax)} (+${ps.pShieldRegen.toFixed(1)}/s)`)}${row('Move speed', ps.move.toFixed(1))}${row('Weapon damage', pct(ps.weaponMods.dmg - 1))}${row('Crit bonus', pct(ps.weaponMods.crit))}</div>
       <div><h3>Ship · ${esc(P.ship.name)}</h3>${row('Hull', Math.round(ss.hullMax))}${row('Shield', `${Math.round(ss.shieldMax)} (+${ss.shieldRegen.toFixed(1)}/s)`)}${row('Energy', `${Math.round(ss.energyMax)} (+${ss.energyRegen.toFixed(1)}/s)`)}${row('Speed', Math.round(ss.speed))}${row('Turn rate', ss.turn.toFixed(2))}${row('Jump range', ss.jumpRange.toFixed(1) + ' ly')}${row('Armor', Math.round(ss.armor))}${row('Weapon damage', pct(ss.weaponMods.dmg - 1))}${row('Loot quality', pct(ss.luck))}${row('Cargo', ss.cargo)}${row('Gun slots', ss.slots)}</div>
-      <div><h3>Crew <small>${P.crew.length}/${crewCap(P)} · up to 2 wingmen</small></h3>${P.crew.length ? P.crew.map((c, i) => { const role = NPC_ROLES.find(r => r.id === c.role); return `<div class="crew"><b>${esc(c.name)}</b> <small>${esc(c.speciesName)} ${role.name} · Lv ${c.level}</small><div class="muted">Bonus: ${role.crew.label}${c.wing ? ' · <span class="up">flying as wingman</span>' : ''}${c.injured ? ' · <span class="down">recovering (dock to treat)</span>' : ''}</div><button data-a="crew" data-v="${i}/view">Manage · ${c.away ? 'Away team' : c.wing ? 'Wing' : 'Ship'}</button></div>`; }).join('') : '<div class="empty pad">Hire spacers at bars or talk to friendly travelers.</div>'}</div></div>`;
+      <div><h3>Crew <small>${P.crew.length}/${crewCap(P)} · up to 2 wingmen</small></h3>${P.crew.length ? P.crew.map((c, i) => { const role = NPC_ROLES.find(r => r.id === c.role); return `<div class="crew"><b>${esc(c.name)}</b> <small>${esc(c.speciesName)} ${role.name} · Lv ${c.level}</small><div class="muted">${c.posting ? 'Base duty · paused' : 'Bonus'} · ${role.crew.label}${c.wing ? ' · <span class="up">flying as wingman</span>' : ''}${c.injured ? ' · <span class="down">recovering (dock to treat)</span>' : ''}</div><button data-a="crew" data-v="${i}/view">Manage · ${c.posting ? 'Base' : c.away ? 'Away team' : c.wing ? 'Wing' : 'Ship'}</button></div>`; }).join('') : '<div class="empty pad">Hire spacers at bars or talk to friendly travelers.</div>'}</div></div>`;
   }
   tab_skills() {
     const P = this.game.player;
@@ -405,7 +406,7 @@ export class UI {
     const P = this.game.player; const here = this.game.U.systems[P.systemId]; const d = dist(here, this.game.U.systems[m.sysId]);
     const track = m.type === 'local' ? `<button data-a="trackLocal" data-v="${m.id}">${P.trackedLocal === m.id ? 'Tracking' : 'Track'}</button> ` : '';
     const need = m.cargo && (P.cargo[m.cargo.commodity] || 0) < m.cargo.amount;
-    const next = need ? m.cargo.label + ' · ' + (P.cargo[m.cargo.commodity] || 0) + '/' + m.cargo.amount :
+    const next = m.job === 'resupply' ? freightStatus(P,m) : need ? m.cargo.label + ' · ' + (P.cargo[m.cargo.commodity] || 0) + '/' + m.cargo.amount :
       m.steps?.[m.step]?.label || 'Return to the hall';
     const progress = m.type === 'local' ? `<div class="up">${esc(m.townName)} · ${esc(next)}</div>` : '';
     return `<div class="mcard"><div class="mt">${esc(m.title)}</div><div class="md">${esc(m.desc)}</div>${progress}<div class="mm">${esc(m.sysName)} · ${d < 0.1 ? 'this system' : d.toFixed(1) + ' ly'} · Lv ${m.level} · <span class="gold">${fmt(m.reward.credits)} cr</span> · ${m.reward.xp} xp${m.reward.item ? ' · + gear' : ''}</div>${active ? `${track}<button data-a="abandon" data-v="${m.id}">Abandon</button> <button data-a="mapto" data-v="${m.sysId}">Show on map</button>` : `<button data-a="accept" data-v="${m.id}">Accept</button>`}</div>`;
@@ -907,9 +908,14 @@ UI.prototype.handlers = {
   learn(id) { const g = this.game, P = g.player; const sk = SKILLS.find(s => s.id === id); if (P.skillPoints > 0 && canLearn(P, sk)) { P.skillPoints--; P.skills[id] = (P.skills[id] || 0) + 1; g.audio.loot(4); g.statsChanged(); } this.openMenu('skills'); },
   abandon(id) {
     const p = this.game.player;
-    p.missions = p.missions.filter(m => m.id !== id);
+    const before = p.missions, tracked = p.trackedLocal;
+    p.missions = before.filter(m => m.id !== id);
     if (p.trackedLocal === id) delete p.trackedLocal;
-    this.game.save(false); this.refresh();
+    if (!this.game.save(false)) {
+      p.missions = before; p.trackedLocal = tracked;
+      this.toast('Could not save · contract kept','#ff7a5a');
+    }
+    this.refresh();
   },
   accept(id) { const P = this.game.player; if (P.missions.filter(m => !m.done).length >= 5) return this.toast('Contract limit reached (5)', '#ff7a5a'); const m = this.board.find(x => x.id === id); if (m) { P.missions.push(m); this.toast(`Accepted: ${m.title}`, '#ffd34d'); } this.refresh(); },
   guide(v) { this.guideSec = v; if (this.modal === 'menu') this.openMenu('guide'); else this.openGuide(v); const b = $('.gbody', this.overlay); if (b) b.scrollTop = 0; },

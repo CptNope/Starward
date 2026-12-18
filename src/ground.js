@@ -16,6 +16,7 @@ import { nearTrail } from './trails.js';
 import { townsFor } from './settlements.js';
 import { buildTown } from './settlement-art.js';
 import { baseAt, baseFloor, inside } from './bases.js';
+import { baseWatch } from './base-watch.js';
 import { buildShelter } from './base-art.js';
 import { retire } from './loadout.js';
 import { dressLanding } from './landing.js';
@@ -74,6 +75,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
   }
   const blocksShot = (pos) => {
     if (pos.y < height(pos.x, pos.z)) return true;
+    if (env.watch?.blocksShot(pos)) return true;
     const cover = shotGrid.get(Math.floor(pos.x / 20) + ',' + Math.floor(pos.z / 20));
     if (cover) for (const p of cover) {
       if (pos.y < p.top && (pos.x - p.x) ** 2 + (pos.z - p.z) ** 2 < p.r2) return true;
@@ -138,7 +140,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     for (const p of formations) addCircle(p.x, p.z, p.r);
     const set = addFormations(scene, env, stream('edges'));
     const weather = addAtmosphere(scene, env, stream('weather'));
-    env.update = (dt, mode) => { updateTerrain(mode.me.pos); set.update(mode.me.pos); weather(mode); for (const update of terminals) update(); };
+    env.update = (dt, mode) => { updateTerrain(mode.me.pos); set.update(mode.me.pos); weather(mode); env.watch.update(dt); for (const update of terminals) update(); };
     env.dispose = () => set.dispose();
     // props
     scatterProps(scene, stream('props'), biome, height, addCircle, [...flats, ...formations], surface, env.scenery);
@@ -164,11 +166,13 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     const terminals = env.towns.map(town => buildTown(scene, town, env, game, boxes));
     for (const [i, s] of sites.entries()) if (s.kind !== 'faction')
       buildSite(scene, s, env, stream(`site-${i}`), U, P, sys, boxes);
+    env.watch = baseWatch(scene,game,env);
     const permanent = boxes.length;
     env.refreshBase = () => {
       if (env.shelter) retire(env.shelter);
       boxes.length = permanent;
       env.shelter = env.base ? buildShelter(scene,env.base,boxes) : null;
+      env.watch.sync();
     };
     env.refreshBase();
     // wildlife

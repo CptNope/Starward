@@ -101,6 +101,8 @@ export function applyExposure(me, stats, env, time, dt, field) {
   if (!inField && time - me.lastHit > 3) {
     me.shield = Math.min(stats.pShieldMax, me.shield + stats.pShieldRegen * dt * (shelter && env.base.solar ? 2 : 1));
   }
+  if (shelter && env.watch?.worker?.posting.job === 'medic' && me.hp > 0 && time-me.lastHit > 3)
+    me.hp = Math.min(stats.hpMax,me.hp + 2*dt);
   const rate = inField ? field.profile.drain : safe ? 0 : env.hazard * 0.5;
   if (!rate) return;
   const damage = rate * stats.hazard * dt;

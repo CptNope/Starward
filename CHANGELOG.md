@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Base crew and resupply
+
+- Post a crew member inside a shelter. Choose faster drilling, medical treatment or faster courier flights. Talk to the worker and recall them when you return.
+- Take district resupply orders from friendly settlements. Reserve goods in the local locker, launch a drone and follow its delivery to the issuing hall.
+- Save settlement payments, cargo consumption, reputation, career progress and crew XP together. Abandon a shipment to release supplies.
+
 ## Unreleased — Planetary bases
 
 - Open Bases with N to preview, rotate and build one walk-in shelter per planet. Return from the survey map and track your base on foot.

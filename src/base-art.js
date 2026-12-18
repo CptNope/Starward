@@ -84,6 +84,10 @@ export function buildShelter(scene, base, boxes) {
   }
   box(steel,-4.45,5.58,3.98,0.17,2.85,0.17);
   box(cyan,-4.45,7,3.98,0.24,0.34,0.24,true);
+  // A clear courier berth on the opposite side from the drill.
+  box(steel,-6.58,-0.46,0,2.79,1.5,3.65); solid(-6.58,0,2.79,3.65,0.35);
+  box(dark,-6.58,0.31,0,2.74,0.08,3.6);
+  for (const k of [-1,1]) box(cyan,-6.58,0.354,k*1.6,2.36,0.03,0.1,true);
   // Permanent side plinth keeps the drill socket clear of walking actors.
   box(steel,6.62,-0.48,0,2.9,1.36,3.3); solid(6.62,0,2.9,3.3,base.drill ? 4.5 : 0.2);
   box(rust,6.62,0.23,0,2.78,0.08,3.16);

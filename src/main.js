@@ -5,8 +5,9 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { genUniverse, getSystem, dist } from './gen/universe.js';
 import { genItem } from './gen/items.js';
-import { newPlayer, xpForLevel, shipStats, changeRep, cargoUsed, SHIP_SLOTS, PERSONAL_SLOTS, slotAccepts } from './player.js';
-import { award } from './away.js';
+import { newPlayer, gainXP, shipStats, changeRep, cargoUsed, SHIP_SLOTS, PERSONAL_SLOTS, slotAccepts } from './player.js';
+import { announcePromotion } from './away.js';
+import { prepareRewards } from './rewards.js';
 import { recover } from './crew.js';
 import { advance } from './career.js';
 import { previewHull, transferHull } from './refit.js';
@@ -153,13 +154,13 @@ class Game {
     this.save(false);
   }
   hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
-  save(announce) {
+  save(announce, patch) {
     if (!this.player) return;
     const m = this.mode;
     if (m && m.kind === 'space') m.savePlayerShip();
     if (m && m.savePlayer) m.savePlayer();
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ seed: this.U.seed, player: this.player }));
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ seed: this.U.seed, player: patch ? { ...this.player, ...patch } : this.player }));
       this.persistSettings();
       if (announce) this.ui.toast('Game saved', '#7ee08a');
       return true;
@@ -397,12 +398,15 @@ class Game {
 
   // ---------------- Progression ----------------
   addXP(n, why) {
-    const P = this.player; P.xp += n;
+    const before = this.player.level;
+    gainXP(this.player,n);
+    this.announceXP(n,why,before);
+  }
+  announceXP(n,why,before) {
     if (why) this.ui.toast(`${why} · +${n} XP`, '#b8e0ff');
-    while (P.xp >= xpForLevel(P.level)) {
-      P.xp -= xpForLevel(P.level); P.level++;
-      const pts = 1 + (P.level % 5 === 0 ? 1 : 0); P.skillPoints += pts;
-      this.ui.toast(`LEVEL ${P.level}! +${pts} skill point${pts > 1 ? 's' : ''} (press K)`, '#ffd34d'); this.audio.level();
+    for (let level=before+1; level<=this.player.level; level++) {
+      const pts = 1 + (level % 5 === 0 ? 1 : 0);
+      this.ui.toast(`LEVEL ${level}! +${pts} skill point${pts > 1 ? 's' : ''} (press K)`, '#ffd34d'); this.audio.level();
     }
   }
   addCredits(n, why) { this.player.credits = Math.max(0, this.player.credits + n); if (why && n > 0) this.ui.toast(`+${Math.round(n)} cr (${why})`, '#ffd34d'); }
@@ -463,18 +467,22 @@ class Game {
     this.statsChanged();
     this.ui.toast(award, '#ffd34d');
   }
-  completeMission(m) {
-    const P = this.player;
-    if (m.done || !P.missions.includes(m)) return;
-    this.progress('jobs');
-    for (const c of P.crew) award(this, c, 5, this.mode.party?.find(a => a.npc === c));
-    m.done = true;
-    const mult = 1 + (P.skills.bounty || 0) * 0.1;
-    this.addCredits(Math.round(m.reward.credits * mult), 'contract');
-    this.addXP(m.reward.xp, `Contract complete: ${m.title}`);
-    changeRep(this.U, P, m.giver, m.reward.rep);
+  completeMission(m,local) {
+    const p = this.player, level = p.level;
+    const result = prepareRewards(this.U,p,m,local);
+    if (!result) return;
+    if (local && !this.save(false,result.patch)) return this.ui.toast('Could not save · payment cancelled','#ff7a5a');
+    result.commit();
+    if (m.job === 'resupply') this.mode.env.base = result.base;
+    if (result.milestone) {
+      this.statsChanged();
+      this.ui.toast(result.milestone,'#ffd34d');
+    }
+    for (const c of result.promotions) announcePromotion(this,c,this.mode.party?.find(a=>a.npc===c));
+    if (local?.bonus) this.ui.toast('Specialist bonus · +1 part','#96ffbf');
+    this.ui.toast('contract · +'+result.credits+' cr','#ffd34d');
+    this.announceXP(m.reward.xp,'Contract complete: '+m.title,level);
     if (m.reward.item) { const r = new RNG(Date.now()); this.giveItem(genItem(r, { level: m.level + 1, luck: 0.35 })); }
-    P.missions = P.missions.filter(x => !x.done);
     this.audio.level();
   }
 

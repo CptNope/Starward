@@ -33,6 +33,15 @@ export function newPlayer(U, name = 'Captain') {
   return p;
 }
 
+export function gainXP(p,n) {
+  p.xp += n;
+  while (p.xp >= xpForLevel(p.level)) {
+    p.xp -= xpForLevel(p.level);
+    p.level++;
+    p.skillPoints += 1 + (p.level % 5 === 0 ? 1 : 0);
+  }
+}
+
 export function xpForLevel(l) { return Math.round(120 * Math.pow(l, 1.55)); }
 
 export function skillMods(p) {
@@ -44,6 +53,7 @@ export function skillMods(p) {
   }
   const crewMult = 1 + (m.crewPct || 0);
   for (const c of p.crew) {
+    if (c.posting) continue;
     const role = NPC_ROLES.find(r => r.id === c.role);
     if (!role) continue;
     m[role.crew.stat] = (m[role.crew.stat] || 0) + role.crew.v * (1 + c.level * 0.04) * crewMult;

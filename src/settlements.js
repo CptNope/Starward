@@ -1,3 +1,4 @@
+import { baseKey, shipment, operator, freightStatus, manifest } from './base-duty.js';
 import { RNG, hashInts } from './rng.js';
 
 const first = ['Vela', 'Arc', 'Kestrel', 'Mica', 'Sable', 'Yarrow', 'Delta', 'Mirren', 'Nacre', 'Halcyon'];
@@ -43,7 +44,7 @@ export function townsFor(sys, planet, sites, minerals) {
     ].map(([role, x, z]) => ({ role, ...point(x, z) }));
     const samples = minerals.slice().sort((a,b) => distance(a,site) - distance(b,site)).slice(0,2);
     towns.push({ id, seed, siteIndex: i, name, district, faction: site.faction, side, yaw, center: point(0,0),
-      plots, people, board: point(0,-16), breaker: point(16 * side,12), relay: point(0,-23.3),
+      plots, people, receiving: point(10*side,21), board: point(0,-16), breaker: point(16 * side,12), relay: point(0,-23.3),
       samples: samples.map(({x,z}) => ({x,z})) });
   }
   return towns;
@@ -75,10 +76,27 @@ export function offers(p, town, sys, planet, faction) {
   if (town.samples.length === 2) job('survey', 'Survey the mineral band',
     'Take readings at two marked mineral sites. Mining is optional.',
     town.samples.map((pos, i) => ({ ...pos, label: 'Scan sample ' + (i+1) })), 520, 'scout');
+  const base = p.bases?.[baseKey(sys.id,planet.id)];
+  if (base && !shipment(p,base)) {
+    const freight = commodity === 'ore'
+      ? [{id:'ore', label:'Raw Ore', qty:6}, {id:'tech', label:'Electronics', qty:1}]
+      : [{id:commodity, label, qty:amount+1}, {id:'ore', label:'Raw Ore', qty:3}];
+    job('resupply','Base resupply · '+town.name,
+      'Send '+manifest({freight})+' from this planet’s base locker. Post crew and launch inside the shelter.',
+      [], 790 + price, 'scout');
+    const order = list.find(m => m.job === 'resupply');
+    if (order) order.freight = freight;
+  }
   return list;
 }
 
 export function objective(p, m, town) {
+  if (m.job === 'resupply') {
+    const b = p.bases?.[baseKey(m.sysId,m.planetId)];
+    const ready = !!m.flight && p.time >= m.flight.arrive;
+    const point = m.flight ? town.board : b || town.board;
+    return { x:point.x, z:point.z, label:freightStatus(p,m), ready };
+  }
   if (m.job === 'supply') {
     const [label, amount] = supplies[town.district.trade], have = p.cargo[town.district.trade] || 0;
     if (have < amount) return { ...town.board, label: label + ' · ' + have + '/' + amount, need: amount - have };
@@ -106,6 +124,11 @@ export function stepLocal(p, town, id, step, pos) {
 export function turnIn(p, town, id) {
   const m = activeHere(p, town).find(m => m.id === id);
   if (!m || !objective(p, m, town).ready) return null;
+  if (m.job === 'resupply') {
+    const b = p.bases?.[baseKey(m.sysId,m.planetId)];
+    if (!b || shipment(p,b) !== m || operator(p,b)?.id !== m.flight.crew ||
+        m.freight.some(l => !(b.cargo[l.id] >= l.qty))) return null;
+  }
   const day = localDay(p), ledger = p.localJobs ??= {};
   if (ledger[town.id]?.day !== day) ledger[town.id] = { day, paid: [] };
   const paid = ledger[town.id].paid;
@@ -113,6 +136,10 @@ export function turnIn(p, town, id) {
   if (m.job === 'supply') {
     const key = town.district.trade;
     p.cargo[key] -= supplies[key][1];
+  }
+  if (m.job === 'resupply') {
+    const b = p.bases[baseKey(m.sysId,m.planetId)];
+    for (const l of m.freight) b.cargo[l.id] -= l.qty;
   }
   paid.push(m.job);
   return m;

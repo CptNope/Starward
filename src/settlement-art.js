@@ -178,6 +178,13 @@ export function buildTown(scene, town, env, game, boxes) {
     }
     if (kind === 'bazaar' && z === 0) label('Market',x+facing*3.14,3.86,z,yaw,4);
   }
+  const berth = 10*town.side;
+  box(steel,berth,0.14,21,4.3,0.42,3.8);
+  solid(berth,21,4.3,3.8,0.35);
+  solid(berth,19.2,3.45,0.18,3.2);
+  for (const s of [-1,1]) box(amber,berth+1.9*s,0.36,21,0.17,0.06,3.65,0,true);
+  box(ink,berth,1.6,19.2,3.45,3.2,0.18);
+  label('FREIGHT',berth,2.49,19.31,0,3.2,0.72);
   const r = new RNG(town.seed).fork('residents');
   for (const p of town.people) {
     const role = hostile ? 'soldier' : p.role;

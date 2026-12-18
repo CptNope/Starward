@@ -187,7 +187,7 @@ Field XP comes from nearby victories, unopened caches and fully mined deposits. 
 
 ### Wing pilots
 
-Any two crew members can **fly as wingmen**. Open **Crew** (**I** → Crew) and choose **Wing pilot**.
+Up to two healthy crew members off base duty can **fly as wingmen**. Open **Crew** (**I** → Crew) and choose **Wing pilot**.
 
 - **Ships:** pilots fly interceptors, gunners and soldiers fly gunships, and everyone else flies fighters.
 - **Behavior:** wingmen hold formation, attack whatever you're fighting, defend you, and keep up through cruise and jumps. Their kills count as yours.
@@ -400,6 +400,23 @@ Walk inside to escape ambient exposure. Enemies can still enter. Press **E**, co
 | Ore drill | 4 | 4 | Requires solar. Collect one ore per 90 seconds of play, up to eight |
 
 The drill runs while you travel and stops when the hopper fills. Stored items stay on the planet through death, hull changes and reloads. Open Bases to locate the system. Fly to the marked planet, open its survey and choose **Land near my base**. To move house, empty the locker and collect the hopper before confirming dismantling. You get the construction parts back. Construction ore and uncollected drill output are lost.
+
+### Crew posts and settlement resupply
+
+Hire crew at a bar and leave a healthy crew member on Ship duty. Inside your shelter, press **N** and choose **Post** beside their name. Each shelter has one post. The worker keeps their berth and issued gear, leaves the ship and pauses their ship bonus. Talk, change duties or recall them inside that shelter.
+
+| Post | Benefit |
+|---|---|
+| Dispatcher | Courier flight takes 30 seconds instead of 60 |
+| Engineer | A powered drill produces one ore every 60 seconds. Changing duty preserves partial progress |
+| Medic | Recover 2 HP per second indoors after three seconds without a hit |
+
+1. Build a shelter and accept **Base resupply** in a friendly contract hall on that planet. You can have one such job per planet. Restock jobs still use the ship’s hold.
+2. Deposit the listed supplies into the base locker. Buy goods at station markets or mine local ore. A research colony needs two medical supplies and three ore. An exchange needs four rations and three ore. A mining town needs six ore and one electronics unit.
+3. Choose **Launch courier** inside your shelter. Any post can dispatch. Close menus to let game time advance. The operator stays on duty until the job is settled.
+4. Follow the gold marker to the issuing hall and collect payment after arrival. The operator earns 15 field XP in total. Other healthy crew earn five. A scout within 12 m earns you a bonus part.
+
+The locker reserves the shipment until payment. You can withdraw any excess. **Abandon** in Missions releases the reservation and cancels the job without a payout. Finish or cancel the contract and recall the worker before dismantling.
 
 ## Contracts
 

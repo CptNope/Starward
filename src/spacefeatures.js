@@ -63,7 +63,7 @@ export function updateRocks(mode, dt) {
 const FORMATION = [new THREE.Vector3(-55, 10, 45), new THREE.Vector3(55, 10, 45)];
 export function spawnWingmen(mode, Ship) {
   const P = mode.game.player;
-  const wings = P.crew.filter(c => c.wing && !c.injured).slice(0, 2);
+  const wings = P.crew.filter(c => !c.posting && c.wing && !c.injured).slice(0, 2);
   wings.forEach((c, i) => {
     const def = genShipDef(mode.U, new RNG(c.seed), { faction: null, level: Math.max(P.level, c.level), cls: c.role === 'gunner' || c.role === 'soldier' ? 'gunship' : c.role === 'pilot' ? 'interceptor' : 'fighter' });
     def.name = c.name; def.captain = c;

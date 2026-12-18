@@ -1,6 +1,6 @@
 import { hostileToPlayer } from './gen/universe.js';
 import { duty, duties } from './crew.js';
-import { activeHere, acceptLocal, distance, objective, offers, stepLocal, turnIn } from './settlements.js';
+import { activeHere, acceptLocal, distance, objective, offers, stepLocal } from './settlements.js';
 
 function closed(mode, town) {
   const { game } = mode;
@@ -59,18 +59,18 @@ export function board(ui, town, action, id) {
   if (action) {
     if (ui.modal !== 'dispatch' || ui.terminal !== town) return;
     if (action === 'take' && acceptLocal(p,town,id,env.sys,env.planet,faction)) {
-      mode.trackBase = false;
+      const tracked = p.trackedLocal;
       p.trackedLocal = id;
+      if (!g.save(false)) {
+        p.missions.pop(); p.trackedLocal = tracked;
+        return ui.toast('Could not save · contract declined','#ff7a5a');
+      }
+      mode.trackBase = false;
       ui.toast('Contract accepted · follow the gold marker', '#ffda74');
-      g.save(false);
     }
     if (action === 'pay') {
-      const m = turnIn(p,town,id);
-      if (m) {
-        if (bonus(mode,m)) { p.parts = (p.parts || 0) + 1; ui.toast('Specialist bonus · +1 part','#96ffbf'); }
-        if (p.trackedLocal === m.id) delete p.trackedLocal;
-        g.completeMission(m); g.save(false);
-      }
+      const m = activeHere(p,town).find(m => m.id === id);
+      if (m) g.completeMission(m,{town, bonus:bonus(mode,m)});
     }
   }
   ui.terminal = town;
@@ -78,7 +78,7 @@ export function board(ui, town, action, id) {
   const full = p.missions.length >= 5;
   function card(m, taken) {
     const target = objective(p,m,town), perk = duties[m.specialty][0];
-    const text = taken ? target.ready ? 'Collect payment' : target.need ? 'Cargo needed' : 'In progress' : full ? 'Log full' : 'Accept';
+    const text = taken ? target.ready ? 'Collect payment' : m.job === 'resupply' ? (m.flight ? 'In transit · close to resume' : 'At base') : target.need ? 'Cargo needed' : 'In progress' : full ? 'Log full' : 'Accept';
     const credits = Math.round(m.reward.credits * (1 + (p.skills.bounty || 0) * 0.1));
     const enabled = taken ? target.ready : !full;
     return `<article class="localJob"><div><b>${m.title}</b>
@@ -95,7 +95,7 @@ export function board(ui, town, action, id) {
     <div class="localSummary"><b>Local contracts</b><span>Log ${p.missions.length} / 5 · New shift in ${Math.floor(seconds/60)}m ${seconds%60}s</span></div>
     <div class="localList">${active.map(m => card(m,true)).join('')}${available.map(m => card(m,false)).join('')}
     ${!active.length && !available.length ? '<p>All work complete for this shift.</p>' : ''}</div>
-    <footer>Collect payment here. Accepted jobs carry over between shifts.</footer></section>`);
+    <footer>Collect payment here. ${env.base ? 'One base courier contract at a time on this planet.' : 'Build a shelter to unlock base resupply.'}</footer></section>`);
 }
 
 // Prefer the tracked contract on this planet, then another local job, then

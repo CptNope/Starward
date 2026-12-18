@@ -30,7 +30,10 @@
 - [x] 0.16 · Preview, rotate and place a walk-in shelter with protected landing and settlement zones
 - [x] 0.16 · Save cargo and gear locally on each planet and return via the landing survey
 - [x] 0.16 · Add a cargo vault, solar power and capped ore production with ComfyUI models
-- [ ] 0.17 · Prototype crew assignments at bases and a settlement resupply contract
+- [x] 0.17 · Post and recall a visible crew member at each shelter with engineering, dispatch and medical duties
+- [x] 0.17 · Launch supply flights from base storage and pay once at the issuing hall
+- [x] 0.17 · Add ComfyUI courier and freight meshes, Low fallbacks and flight recovery on reload
+- [ ] 0.18 · Prototype recurring supply routes with delivery history and manual spending limits
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
 
@@ -184,7 +187,29 @@ Every build and transfer saves immediately. A failed write cancels the change. T
 
 **Checks** — [Base rules](../tests/bases.mjs) cover all eight biomes and [browser tests](../tests/base-test.py) exercise touch placement, blocked walls, upgrades, inventory, save failure, reload, re-entry and dismantling. The STARWARD terrain audit covered 154 planets, 2,210 deposits and 5,728 actor placements across the three presets.
 
-**Next** — Test sustained performance on a physical phone and playtest storage costs and ore output. Explore assigning an engineer to a base and delivering supplies to a nearby settlement without duplicating stored items.
+### Crew posts and settlement resupply
+
+![Courier and loaded pallet at a staffed base](images/resupply-courier.jpg)
+
+**0.17** — Hire a healthy crew member and leave them on Ship duty. Open **N → Bases** inside a shelter. One person can work there, walk between stations and talk to the captain. They keep their ship berth and issued equipment. Their ship bonus pauses until you recall them inside the same shelter.
+
+| Assignment | Effect |
+|---|---|
+| Engineer | A powered drill completes a cycle in 60 seconds instead of 90 and retains partial progress through shift changes |
+| Medic | Recover 2 HP per second indoors after three seconds without a hit |
+| Dispatcher | Halve the courier flight from 60 to 30 game seconds |
+
+![Resupply manifest and local locker](images/resupply-dispatch.jpg)
+
+Build a shelter, then accept one **Base resupply** order on that planet at a friendly hall. With seed `STARWARD`, Mica Field needs two medical supplies and three ore. Store those goods in the shelter. Any worker can launch the [ComfyUI courier](MODELS.md#settlement-resupply). The pallet follows the flight and the saved game clock restores its position on reload. The gold marker guides you back to the issuing hall.
+
+![Freight delivered to Mica Field](images/resupply-delivery.jpg)
+
+Goods remain reserved until payment. Abandon the order to unlock the worker and cargo. The receipt, consumption, credits, reputation, career progress and crew XP share one save. The operator receives 15 field XP in total. Other healthy members receive five. A nearby scout adds a part. Standard Restock work still uses ship cargo. See the [player guide](PLAYER_GUIDE.md#crew-posts-and-settlement-resupply).
+
+**Checks** — [Rules tests](../tests/resupply.mjs) cover all three districts, assignment conflicts, drill timing, healing, cargo reservations and payout. The [browser test](../tests/resupply-test.py) hires a crew member, posts them, launches with touch controls, reloads during a shipment, checks the cabin, advances the game clock, simulates a save failure and collects payment before recall. Chrome passed on Low, Medium, High and with kit downloads blocked. Existing crew, shelter and settlement flows passed on Low. Captures use in-game cameras and supplied test resources. The terrain audit still covers 154 planets across three quality presets.
+
+**Next** — Playtest delivery payouts, drilling rates and sustained performance on a physical phone. Explore optional recurring supply routes with a delivery log and spending limits.
 
 ## Target trip
 

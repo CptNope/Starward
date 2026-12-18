@@ -36,6 +36,9 @@ src/
   surface.js          deterministic landforms, site rolls, safe landing and resource positions
   ground.js           planet surface environment, props, settlements and wildlife
   bases.js            site checks, construction, play-clock production and storage transactions
+  base-duty.js        posting, drill timing, freight reservations and dispatch
+  base-watch.js       base worker animation and courier flight
+  rewards.js          stage contract handoffs and apply rewards to live crew
   base-art.js         walk-in shelter, collisions and upgrade sockets
   base-panel.js       placement camera, base directory and storage controls
   settlements.js      seeded layouts, local jobs, requirements and payment receipts
@@ -186,6 +189,10 @@ Optional fields: `count` (projectiles per shot), `aoe`, `homing`. Personal weapo
 For the biome browser tests install Python Playwright and Chromium, then serve the built dist/ directory on port 8766. Run `python tests/biome-test.py` or pass biome IDs such as `ice volcanic`. Set STARWARD_URL or CHROME_PATH to override the server and browser, BIOME_TIERS to a comma-separated list of preset indices, and BIOME_SHOTS to a directory for optional screenshots.
 
 Run `node tests/refit.mjs` for hull comparisons, transfer checks and scanner costs. Run `python tests/refit-test.py` with the built game on port 8766 for the cabin purchase, filter controls, shipyard and airlock. Set REFIT_SHOTS to an existing folder to save screenshots. The test places the captain near the fabricator and clears enemies programmatically.
+
+Run `node tests/resupply.mjs` to check role changes, ship bonuses, timed production, treatment, manifest reservations and payment. Serve dist on port 8766 and run `python tests/resupply-test.py` with Playwright and Chrome. `RESUPPLY_TIERS` defaults to `0,1,2,missing`. Set `RESUPPLY_SHOTS` to capture the board, crew, courier, locker and delivery.
+
+Each posted crew member owns a posting with a system/planet key and job. The locker holds the actual cargo. A launched mission reserves its manifest in place until payment. Abandoning the mission releases the goods by removing that reservation. Use `freeStock` for withdrawals. Local rewards are calculated on a draft, written with the receipt, then published to the original crew objects held by the live scene. Older saves have no postings or flights.
 
 Run `node tests/bases.mjs` for placement across biomes, capacity limits, upgrades, failed saves and drill timing. Serve dist on port 8766 and run `python tests/base-test.py` with Playwright and Chrome. Use `BASE_TIERS=0,1,2,missing` and optional `BASE_SHOTS` for captures. The browser test supplies materials, positions the captain along the entrance path, drives touch controls and reloads the page. The optional player.bases dictionary uses system/planet keys. Save the player before rebuilding scene objects and roll back if local storage refuses the write.
 

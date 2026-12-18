@@ -17,7 +17,24 @@ export function proxy(id) {
     o.position.set(x, y, z); g.add(o);
   };
   const body = 0x425365, edge = 0x9aaab7, black = 0x172331;
-  if (id === 'vault') {
+  if (id === 'freight') {
+    part(black,0,0.08,0,1,0.16,1);
+    for (const i of [-1,0,1]) {
+      part(edge,i*0.32,0.55,0,0.3,0.77,0.85);
+      part(0xf98035,i*0.32,0.55,0,0.055,0.82,0.89);
+      part(body,i*0.32,0.58,0,0.31,0.12,0.88);
+    }
+  } else if (id === 'courier') {
+    part(edge,0,0.65,0,0.43,0.58,0.91);
+    part(black,0,0.66,0.44,0.34,0.3,0.11);
+    part(0x56f5ee,0,0.66,0.5,0.17,0.16,0.04);
+    part(0xf98035,0,0.18,0,0.33,0.33,0.78);
+    for (const s of [-1,1]) {
+      part(body,s*0.35,0.65,0,0.3,0.48,0.74);
+      part(0xf98035,s*0.35,0.65,0.31,0.32,0.5,0.08);
+      part(black,s*0.35,0.65,0.37,0.22,0.38,0.07);
+    }
+  } else if (id === 'vault') {
     part(body,0,0.5,0,1,0.9,0.95);
     for (const s of [-1,1]) {
       part(edge,0,0.5+0.43*s,0,0.95,0.14,1);

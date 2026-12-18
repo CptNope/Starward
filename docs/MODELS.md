@@ -25,6 +25,17 @@ The tools that made them, with every dependency linked, are in
 
 About 11 MB in total, loaded in the background after the title screen appears.
 
+## Settlement resupply
+
+The [ComfyUI pipeline](../tools/model-pipeline/SKILL.md) made four 640 px MOSS-Image variants for each [prompt](../tools/model-pipeline/resupply-prompts.json). TRELLIS.2 used seed 1, a 12,000-face target and 1024 px textures. Turntable checks confirmed +Z as the front for both meshes. Export used level 0.82 and MR 0.
+
+| File | Pick | Seed | Texture | Triangle target | Final triangles | Bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| kit-freight.glb | 4 | 15713 | 512 | 2000 | 2272 | 110880 |
+| kit-courier.glb | 3 | 15722 | 512 | 2850 | 2850 | 109144 |
+
+A staffed base loads **220,024 bytes** of new models on demand. Low and failed downloads use procedural stand-ins. [Base watch](../src/base-watch.js) reuses the existing crew rig and derives flight and pallet positions from the saved departure and arrival times.
+
 ## Base modules
 
 [Concepts and selected seeds](../tools/model-pipeline/base-prompts.json) for the [ComfyUI workflow](../tools/model-pipeline/SKILL.md). Four 640 px MOSS-Image concepts per module. TRELLIS.2 used seed 1, a 12,000-face target and 1024 px textures, then game_ready used level 0.82 and MR 0.
