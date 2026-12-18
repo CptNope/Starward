@@ -4,7 +4,8 @@ import { BIOMES } from './data.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Q } from './quality.js';
 import { PROFILES, loft, wing } from './geo.js';
-import { heroRig, heroAvailable } from './heroes.js';
+import { playMotion } from './motion.js';
+import { heroCharacter, heroRig, heroAvailable } from './heroes.js';
 
 const texCache = {};
 export function glowTexture(inner = 'rgba(255,255,255,1)', key = 'glow') {
@@ -102,6 +103,24 @@ const HAIR = [0x1c1612, 0x3a2716, 0x6b4a2a, 0xb08a4a, 0x8a8f96, 0x7a2f22, 0x2f5f
 const _vl = (secs, prof = 'oct') => loft(secs.map(([y, w, d, z = 0]) => [y, w, d, -z]), PROFILES[prof === 'oct' && Q.tier === 0 ? 'box' : prof]).rotateX(-Math.PI / 2);
 const _m = (geo, m, x = 0, y = 0, z = 0) => { if (x || y || z) geo.translate(x, y, z); return new THREE.Mesh(geo, m); };
 
+function attachGun(ud, opts, w, dm, lm) {
+  // Gun lies along the hand's -Y (down the forearm), so a raised arm points it forward.
+  const gun = new THREE.Group(); ud.handR.add(gun); gun.position.set(0, 0, -0.07 * w);
+  const gm = mat(0x2a2f36, { metal: 0.7, rough: 0.35 });
+  gun.add(_box(0.1, 0.5, 0.15, gm, 0, -0.12, 0));                // receiver
+  gun.add(_box(0.06, 0.12, 0.08, dm, 0, 0.17, 0.02));            // stock stub
+  gun.add(_box(0.07, 0.14, 0.12, dm, 0, -0.08, 0.1));            // magazine
+  gun.add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.34, 6).translate(0, -0.53, -0.02), gm)); // barrel
+  gun.add(_box(0.03, 0.16, 0.03, lm, 0, -0.18, -0.085));         // energy strip
+  const muzzle = new THREE.Object3D(); muzzle.position.set(0, -0.72, -0.02); gun.add(muzzle);
+  if (opts.playerGear || opts.unarmed) {
+    for (const part of [...gun.children]) if (part !== muzzle) { gun.remove(part); disposeTree(part); }
+  }
+  if (opts.unarmed) ud.handR.remove(gun);
+  else { ud.gun = gun; ud.muzzle = muzzle; }
+  return gun;
+}
+
 export function buildCharacter(sp, seed, outfit = 0x445566, opts = {}) {
   const r = new RNG(seed);
   const g = new THREE.Group();
@@ -128,6 +147,16 @@ export function buildCharacter(sp, seed, outfit = 0x445566, opts = {}) {
   const vm = mat(0x111111, { emissive: kit.white ? 0x7dffb0 : 0x7fd8ff, ei: 1.2 }); // visor glass
   const h = sp.height, w = sp.width;
   const ud = { height: 2.3 * h, radius: 0.5 * w, jointed, role };
+  const heroKey = specialist || { gunner: 'soldier', merchant: 'smuggler', medic: 'scientist' }[role] || role;
+  const tint = specialist ? 0xe3e6eb : outfit;
+  const trim = specialist ? (role === 'medic' ? 0x35e3bd : 0x37c9ee) : accent;
+  if (heroCharacter(heroKey, seed, g, ud, tint, trim)) {
+    attachGun(ud, opts, 1, dm, lm);
+    ud.pose = { aim: 0, kick: 0, breath: r.next() * 6 };
+    g.userData = ud;
+    animateCharacter(g, 0);
+    return g;
+  }
   const segs = []; // [group, Set of child joints to skip when baking]
   const variant = r.int(0, 2);
   const fine = Q.tier > 0; // small plates and pouches are skipped on the Low preset
@@ -280,51 +309,64 @@ export function buildCharacter(sp, seed, outfit = 0x445566, opts = {}) {
   };
   const AL = arm(-1), AR = arm(1);
   ud.shL = AL.sh; ud.elL = AL.el; ud.handL = AL.hand; ud.shR = AR.sh; ud.elR = AR.el; ud.handR = AR.hand;
-  // Gun lies along the hand's -Y (down the forearm), so a raised arm points it forward.
-  const gun = new THREE.Group(); AR.hand.add(gun); gun.position.set(0, 0, -0.07 * w);
-  const gm = mat(0x2a2f36, { metal: 0.7, rough: 0.35 });
-  gun.add(_box(0.1, 0.5, 0.15, gm, 0, -0.12, 0));                // receiver
-  gun.add(_box(0.06, 0.12, 0.08, dm, 0, 0.17, 0.02));            // stock stub
-  gun.add(_box(0.07, 0.14, 0.12, dm, 0, -0.08, 0.1));            // magazine
-  gun.add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.34, 6).translate(0, -0.53, -0.02), gm)); // barrel
-  gun.add(_box(0.03, 0.16, 0.03, lm, 0, -0.18, -0.085));         // energy strip
-  const muzzle = new THREE.Object3D(); muzzle.position.set(0, -0.72, -0.02); gun.add(muzzle);
-  if (opts.playerGear || opts.unarmed) {
-    for (const part of [...gun.children]) if (part !== muzzle) { gun.remove(part); disposeTree(part); }
-  }
-  if (opts.unarmed) AR.hand.remove(gun);
-  else { ud.gun = gun; ud.muzzle = muzzle; }
+  const gun = attachGun(ud, opts, w, dm, lm);
   segs.push([spine, new Set([AL.sh, AR.sh])], [hips, new Set([spine, LL.hip, LR.hip, ...(ud.tail ? [ud.tail] : [])])]);
 
   // a ComfyUI-made hero model for this role, when one is loaded, takes over the rig before baking.
   // Keep held equipment separate from skinning and preserve the hand's muzzle anchor.
-  const heroKey = specialist || { gunner: 'soldier', merchant: 'smuggler', medic: 'scientist' }[role] || role;
   const under = (o, p) => { for (let q = o; q; q = q.parent) if (q === p) return true; return false; };
-  const heroFile = heroRig('characters', heroKey, seed >>> 0, g, specialist ? 0xe3e6eb : outfit,
-    specialist ? (role === 'medic' ? 0x35e3bd : 0x37c9ee) : accent, o => under(o, gun));
+  const heroFile = heroRig('characters', heroKey, seed >>> 0, g, tint, trim, o => under(o, gun));
   if (heroFile) ud.hero = heroFile;
+  // Keep attachments separate during background loading. An actor can spawn
+  // before its GLB has decoded and already be carrying gear when it arrives.
+  const pending = !heroFile && !Q.lambert;
+  if (pending && ud.gun) { ud.gun.removeFromParent(); bake(ud.gun); }
   for (const [grp, skip] of segs) bake(grp, skip);
+  if (pending) {
+    const suit = new Set(spine.children), hand = ud.handR;
+    if (ud.gun) hand.add(ud.gun);
+    ud.tryRig = () => {
+      if (!heroAvailable('characters', heroKey)) return;
+      delete ud.tryRig;
+      if (!heroCharacter(heroKey, seed, g, ud, tint, trim)) return;
+      for (const o of [...hand.children]) ud.handR.add(o);
+      for (const o of [...spine.children]) if (!suit.has(o)) {
+        o.scale.divideScalar(h);
+        ud.spine.add(o);
+      }
+      if (ud.gun) ud.gun.position.z = -.07;
+      hips.removeFromParent();
+      disposeTree(hips);
+      delete ud.tail;
+    };
+  }
   ud.pose = { aim: 0, kick: 0, breath: r.next() * 6 };
   g.userData = ud;
   return g;
 }
 
 const _damp = THREE.MathUtils.damp;
-// Procedural pose: walk cycle (legs, knees, counter-swinging arms, hip bob, torso twist), idle breathing,
-// and a two-handed aim that blends in smoothly. Call once per frame for visible characters.
-//   walkT: walk phase clock, speed: ground speed, aim: 0..1 target weight, pitch: aim pitch (+ = up), dt: frame time
-export function animateCharacter(ch, dt, { walkT = 0, speed = 0, aim = 0, pitch = 0, kick = 0 } = {}) {
+// Sample the authored rig or drive the lightweight procedural fallback.
+export function animateCharacter(ch, dt, state = {}) {
+  const { speed = 0, aim = 0, pitch = 0, kick = 0, forward = 1, right = 0, grounded = true } = state;
   const u = ch.userData; if (!u.hips) return;
+  u.tryRig?.();
   const P = u.pose; dt = Math.min(dt, 0.1);
   P.aim = _damp(P.aim, aim, 9, dt);
   P.kick = Math.max(P.kick + kick, 0) * Math.exp(-dt * 14);
   P.breath += dt;
-  const amp = Math.min(1, speed / 6), ph = walkT * 9, s = Math.sin(ph), c = Math.cos(ph);
+  if (u.motion) return playMotion(u, dt, state, ch.rotation.y);
+  P.phase = ((P.phase || 0) + dt * Math.min(16, speed * 3.4)) % (2 * Math.PI);
+  P.stride = _damp(P.stride || 0, grounded ? Math.min(1, speed / 5) : 0, 16, dt);
+  P.jump = _damp(P.jump || 0, grounded ? 0 : 1, 15, dt);
+  const amp = P.stride, ph = P.phase, s = Math.sin(ph), c = Math.cos(ph);
   const a = P.aim;
   // legs: swing from the hip; knee folds on the forward swing, straightens under load
-  u.hipL.rotation.set(0.55 * amp * s, 0, -0.04); u.hipR.rotation.set(-0.55 * amp * s, 0, 0.04);
+  const swing = 0.55 * amp * s;
+  u.hipL.rotation.set(swing * forward + P.jump*.6, 0, -.04 + swing * right);
+  u.hipR.rotation.set(-swing * forward + P.jump*.16, 0, .04 - swing * right);
   if (u.kneeL) { u.kneeL.rotation.x = -amp * (0.08 + 0.85 * Math.max(0, c)); u.kneeR.rotation.x = -amp * (0.08 + 0.85 * Math.max(0, -c)); }
-  u.hips.position.y = 0.95 * (u.height / 2.3) + Math.abs(s) * 0.05 * amp - 0.03 * amp;
+  u.hips.position.y = 0.95 * (u.height / 2.3) + s * s * 0.05 * amp - 0.03 * amp;
   // spine: twist against the stride, lean into a run, breathe at rest
   u.spine.rotation.set(0.12 * amp + a * 0.06 - a * pitch * 0.25, 0.1 * amp * s * (1 - a) - a * 0.18, 0);
   const br = Math.sin(P.breath * 1.8) * 0.012 * (1 - amp);
@@ -435,6 +477,7 @@ export function starfield(count = Q.stars, radius = 90000) {
 export function disposeTree(obj) {
   obj.traverse((o) => {
     if (o.isInstancedMesh) o.dispose();
+    if (o.isSkinnedMesh) o.skeleton.dispose();
     if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();
     if (o.material) {
       const ms = Array.isArray(o.material) ? o.material : [o.material];

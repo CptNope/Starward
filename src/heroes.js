@@ -6,6 +6,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { animator, clips } from './motion.js';
 import { Q } from './quality.js';
 
 const sets = { hulls: {}, stations: {}, creatures: {}, characters: {} };  // set -> key (hull class, station kind) -> [{ geometry, material, size }]
@@ -20,7 +22,11 @@ export function loadHeroes(base = 'models/') {
       let mesh = null; gltf.scene.traverse(o => { if (!mesh && o.isMesh) mesh = o; });
       if (!mesh) return;
       mesh.geometry.computeBoundingBox(); mesh.geometry.userData.shared = true;
-      (sets[set][key] ||= []).push({ geometry: mesh.geometry, material: mesh.material, size: mesh.geometry.boundingBox.getSize(new THREE.Vector3()), file: f });
+      const animated = set === 'characters' && mesh.isSkinnedMesh;
+      if (animated && (!clips.every(k => gltf.animations.some(a => a.name === k)) ||
+          !['hips','spine','head','hipL','hipR','kneeL','kneeR','bootL','bootR','shL','shR','elL','elR','handL','handR']
+            .every(k => mesh.skeleton.getBoneByName(k)))) throw Error('Incomplete crew rig');
+      (sets[set][key] ||= []).push({ rig: animated ? gltf : null, geometry: mesh.geometry, material: mesh.material, size: mesh.geometry.boundingBox.getSize(new THREE.Vector3()), file: f });
     }).catch(e => console.warn('[heroes] skipped', f, e.message))))),
   )).catch(e => console.warn('[heroes] no hero models', e.message)).then(() => hulls);
   return ready;
@@ -97,6 +103,25 @@ export function heroStation(kind, seed, fit, accentHex) {
   fit.getCenter(mesh.position);
   mesh.userData.heroFile = h.file;
   return mesh;
+}
+
+// Every actor owns its bones and clip clock. The vertex buffers, maps and
+// animation tracks stay shared. Legacy static characters still use heroRig.
+export function heroCharacter(key, seed, root, u, outfit, accent) {
+  if (!heroAvailable('characters', key)) return false;
+  const list = sets.characters[key], h = list[(seed >>> 3) % list.length];
+  if (!h.rig) return false;
+  const model = clone(h.rig.scene);
+  const body = model.getObjectByProperty('isSkinnedMesh', true);
+  body.material = heroMaterial(h.material, outfit, accent, false, key === 'medic' || key === 'ranger');
+  body.frustumCulled = false;
+  model.scale.setScalar(u.height / 2.3);
+  root.add(model);
+  for (const bone of body.skeleton.bones) u[bone.name] = bone;
+  u.hero = h.file;
+  u.release = body.userData.release || 0;
+  u.motion = animator(model, h.rig.animations);
+  return true;
 }
 
 // ---------- Rigged heroes (creatures, characters) ----------

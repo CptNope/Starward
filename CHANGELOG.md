@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Character rigs and movement
+
+- Fit Blender armatures to eight crew models and blend eleven movement actions per character.
+- Hold C to walk, release to jog and hold Shift to sprint. Jump, land, sidestep, turn and back up in third person.
+- Match steps to resolved movement, keep gear attached during model loading and walk on the visible landing pad.
+
 ## Unreleased — Settlement standing
 
 - Earn Registered, Trusted and Partner standing independently in each town. Track progress in Factions and on landing surveys.

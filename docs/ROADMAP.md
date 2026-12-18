@@ -39,6 +39,13 @@
 - [x] 0.19 · Track standing independently per settlement and import retained delivery records
 - [x] 0.19 · Add a ComfyUI supplier kiosk, one-time tier rewards, supplies and ship servicing
 - [x] 0.19 · Unlock Partner pricing and Guild gold hull paint and trim
+- [x] Animation 1 · Fit the eight humanoids in Blender and preserve equipment and muzzle sockets
+- [x] Animation 2 · Blend idle, walking, jogging, sprinting, backing up, strafing, turning, jumping and landing
+- [ ] Animation 3 · Add authored combat grips, recoil, reloads, melee, hit reactions and weapon-specific transitions
+- [ ] Animation 4 · Animate crew tasks, meals, conversation, rest and repairs
+- [ ] Animation 5 · Give wildlife distinct gaits, feeding, flight and attack sequences
+- [ ] Animation 6 · Add per-foot terrain placement, hand contacts and climbing
+- [ ] Animation 7 · Animate landing gear, ramps, controls and ship machinery
 - [ ] 0.20 · Prototype settlement emergencies and time-limited relief contracts
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
@@ -254,6 +261,18 @@ Existing saves import paid deliveries still in the 50-entry history, plus repair
 **Checks** — [Rules tests](../tests/suppliers.mjs) cover town isolation, legacy imports, claims, capacity, shift resets, failed writes and pricing. [Chrome tests](../tests/supplier-test.py) passed on Low, Medium, High and with model downloads blocked. They supply test cargo and advance the clock to complete repeated Restock jobs. Medium also checks the appearance studio and reloads the applied finish. The terrain audit includes paths to the kiosks. Screenshots use Medium and in-game cameras.
 
 **Next** — Playtest the Partner economy and profile busy settlements on a physical phone. Explore emergencies that create short-lived demand for local relief shipments.
+
+### Character animation · Phases 1 and 2
+
+![Third-person sprint on a frozen world's landing pad](images/character-sprint.jpg)
+
+**Rigging.** The [Blender skill](../tools/starward-blender/SKILL.md) turns each of the eight existing ComfyUI characters into a textured, editable armature and a compressed GLB. Each has 15 joints, separate boots and wrists, and up to four bone weights per vertex. Players, away teams, ship and base crew, residents and enemies share clip data while retaining individual skeletons and clocks. Late model loads preserve the actor, gear and muzzle. Low and failed downloads use procedural bodies.
+
+**Movement.** Hold C to walk on foot. Normal movement jogs and Shift sprints. Analog input, speed modifiers and collisions affect cadence. Aiming and crew tasks still control the upper body. The pad deck and its sloped edge now contribute to walking height. Gameplay speed, weapon stats and save data are unchanged.
+
+**Verification.** [Rig checks](../tests/motion.mjs) load the eight shipped GLBs, validate all 88 clips and sample both planted boots at 30 Hz on a flat walk. They also check independent playback, 30/60 Hz timing, late loading, gear and Low. [Chrome movement checks](../tests/motion-test.py) exercise keyboard input, jumps, landings and blocked steps. Crew integration covers Low, Medium, High and missing files.
+
+**Open work.** The fastest sideways, reverse and diagonal moves can still slide at the cadence cap. Check coat clearance during sharp turns and add slope-aware contacts in phase 6. Profile crowded towns on a physical phone. Settlement relief work stays on the existing economy track.
 
 ## Target trip
 

@@ -141,7 +141,7 @@ export function syncPersonal(mode) {
     mode.worn.push(hand, view);
   }
   const pack = group(body.spine, 'Personal equipment');
-  pack.scale.setScalar(body.height / 2.3);
+  pack.scale.setScalar(body.motion ? 1 : body.height / 2.3);
   for (const [i, slot] of ['suit', 'shieldgen', 'implant'].entries()) {
     const item = p.pequip[slot];
     if (!item) continue;

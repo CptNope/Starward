@@ -88,6 +88,9 @@ ship 6-8k; capital ship 12k with `--tex 2048`, ~600 KB; station 10k, 2048, 0.5-0
 5k, 1024, ~200-300 KB; character 4k.
 
 ### 5. Making it move: pick one
+
+For Starward humanoids, continue with [starward-blender](../starward-blender/SKILL.md) after step 4. Preserve the optimized rest mesh and texture maps when baking crew rigs and movement clips.
+
 - **The game already animates a joint rig** (procedural three.js characters made of Groups):
   `three/rigToJoints.js` `skinToJoints(root, geometry, material, {keep, absorb})`. Fit over the
   procedural body, one Bone per joint, weights blended at the seams, existing animation untouched.

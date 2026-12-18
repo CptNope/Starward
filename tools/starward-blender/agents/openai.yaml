@@ -1,0 +1,4 @@
+interface:
+  display_name: "Starward Blender"
+  short_description: "Fit crew rigs and bake Starward locomotion clips"
+  default_prompt: "Use $starward-blender to refine a Starward character rig, bake its actions, and verify the result in Three.js."

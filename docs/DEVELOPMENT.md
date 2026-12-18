@@ -214,6 +214,8 @@ Run `node tests/settlements.mjs` for starter systems and local contract transact
 
 Town IDs use the system ID, planet ID and original site index. Local offers use 600-second shifts. Only accepted jobs and payment receipts belong in the save. Request the next step at the correct site and check distance again at interaction time. Use `turnIn` at the issuing board before `game.completeMission` to debit cargo and protect against a second payment.
 
+See the [Starward Blender skill](../tools/starward-blender/SKILL.md) for rigging, manual edits and export. Run `node tests/motion.mjs` to check the actual GLBs and locomotion controller. Serve the rebuilt dist on port 8766 and run `python tests/motion-test.py` with Playwright and Chrome. Set `MOTION_SHOTS` to a directory to capture the sprint. Test the gear and crew flows after a skeleton change.
+
 Run `node tests/crew.mjs` for crew routes and rules. Serve dist on port 8766, then run `python tests/crew-test.py` in Playwright with Chrome. Set `CREW_TIERS` to a comma-separated selection of 0, 1, 2 and missing. Set `CREW_SHOTS` to a directory for gameplay captures. The test controls crew professions, resources and encounter placement.
 
 The crew record owns its issued items and health fraction. Keep actor references, orders, previews and route state in the current mode. A downed companion remains in the party for rescue after leaving the combat actor list. Passive ship perks still use the original profession and level. Field assignments and grades govern expedition abilities.

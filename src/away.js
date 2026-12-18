@@ -3,6 +3,7 @@ import { readyTeam, fieldStats, duty, duties, grades, rank, gear, experience, in
 import { weapon, retire } from './loadout.js';
 import { fixture, beam } from './helm.js';
 import { placement } from './kit.js';
+import { travel } from './motion.js';
 import { animateCharacter, bake, muzzleWorld } from './models.js';
 import { fireWeapon } from './projectiles.js';
 import { genItem } from './gen/items.js';
@@ -21,7 +22,7 @@ function kit(mesh, c) {
   const hand = weapon(u.gun, gear(c), true);
   hand.rotation.x = -Math.PI / 2;
   hand.position.set(0, -0.19, -0.035);
-  const rig = new THREE.Group(); rig.scale.setScalar(u.height / 2.3);
+  const rig = new THREE.Group(); rig.scale.setScalar(u.motion ? 1 : u.height / 2.3);
   u.spine.add(rig);
   fixture(rig, 'fieldpack', placement(0, 0.02, 0.39, 0.71, 0.78, 0.38));
   return () => {
@@ -159,9 +160,9 @@ function support(m, a) {
 }
 
 export function updateCompanion(m, a, dt) {
-  const speed = follow(m, a, dt);
+  const x = a.pos.x, z = a.pos.z;
+  follow(m, a, dt);
   a.pos.y = m.env.height(a.pos.x, a.pos.z);
-  if (speed) a.walkT += dt * Math.min(2, speed / 5);
   a.reaction -= dt; a.cool -= dt;
   const item = gear(a.npc), w = item.weapon;
   if (a.reaction <= 0) {
@@ -189,7 +190,7 @@ export function updateCompanion(m, a, dt) {
       }
     }
   }
-  animateCharacter(a.mesh, dt, { walkT: a.walkT, speed, aim: t ? 1 : 0, pitch, kick });
+  animateCharacter(a.mesh, dt, { ...travel(a.mesh, dt, a.pos.x-x, a.pos.z-z), aim: t ? 1 : 0, pitch, kick });
   a.npc.condition = a.hp / a.hpMax;
 }
 

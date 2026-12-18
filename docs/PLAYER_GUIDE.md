@@ -529,13 +529,16 @@ Choose Review to compare costs, crew berths, cargo space, gun mounts and invento
 
 ### Keyboard and mouse: on foot
 
+Use **C + WASD** for a measured walk around the cabin or settlement. Release C to jog. On a controller or touch stick, tilt partway to walk. Use **V** to see the character in third person.
+
 | Key | Action |
 |---|---|
 | WASD · Mouse | Move · look |
 | Left mouse | Fire |
 | R | Reload |
 | 1 / 2 | Switch weapon |
-| Space · Shift | Jump · sprint |
+| Hold C · Hold Shift | Walk · sprint |
+| Space | Jump |
 | E | Talk, loot, mine, use fixture or exit |
 | B | Enter cabin at landed hatch |
 | H | Medkit |

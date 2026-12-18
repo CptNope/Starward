@@ -30,7 +30,18 @@ export function makeGroundEnv(game, sys, planet, site = null) {
   const { sites, arch, amp, noise, waterY, resolvePad } = surface;
   const level = sys.level, pad = resolvePad(site || undefined);
   const terrain = surface.levelPad(pad), padY = terrain(pad.x, pad.z);
-  const height = (x,z) => baseFloor(env.base,x,z,terrain(x,z));
+  // The pad sits above the terrain. Follow its 16-sided bevel so boots
+  // touch the painted deck and descend smoothly over the outside edge.
+  const height = (x,z) => {
+    const dx = x-pad.x, dz = z-pad.z;
+    if (dx*dx+dz*dz < 225) {
+      const sector = Math.PI/8;
+      const a = (Math.floor(Math.atan2(dz,dx)/sector)+.5)*sector;
+      const r = (dx*Math.cos(a)+dz*Math.sin(a))/Math.cos(sector/2);
+      return padY + .62 * clamp(15-r, 0, 1);
+    }
+    return baseFloor(env.base,x,z,terrain(x,z));
+  };
   const flats = [{ ...pad, r: 22 }, ...sites, ...(arch ? [arch] : [])];
   const stream = tag => new RNG(planet.seed).fork(tag);
   const profile = ECOLOGY[biome.id], zones = surface.zones;
@@ -223,7 +234,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
       const boss = genNPC(U, r, { faction: pir.id, role: 'soldier', level: m.level + 2 }); boss.name = m.targetName; boss.hp *= 3;
       env.actors.push({ kind: 'npc', npc: boss, level: boss.level, team: 'h', aggro: 45, boss: true, missionId: m.id, pos: new THREE.Vector3(cx, 0, cz) });
     }
-    const spawn = new THREE.Vector3(pad.x + 10, padY, pad.z + 10);
+    const spawn = new THREE.Vector3(pad.x + 10, height(pad.x+10,pad.z+10), pad.z + 10);
     const landmark = site?.home && base ? base : env.towns.find(t => t.siteIndex === site?.siteIndex)?.board || arch;
     const yaw = landmark ? Math.atan2(spawn.x - landmark.x, spawn.z - landmark.z) : 0.8;
     return { pos: spawn, yaw, exit: { pos: new THREE.Vector3(pad.x, padY, pad.z), r: 9, label: 'Board your ship (launch)' } };

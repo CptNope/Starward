@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { face, travel } from './motion.js';
 import { animateCharacter, buildCharacter } from './models.js';
 import { retire } from './loadout.js';
 import { fixture } from './helm.js';
@@ -76,14 +77,15 @@ export function baseWatch(scene,game,env) {
     t += dt;
     if ((wait-=dt)<=0) { stop = (stop+1)%3; wait = 8; }
     const [x,z,yaw] = stops[job][stop], pos = mesh.position;
-    const dx=x-pos.x, dz=z-pos.z, d=Math.hypot(dx,dz);
+    const oldX=pos.x, oldZ=pos.z;
+    const dx=x-oldX, dz=z-oldZ, d=Math.hypot(dx,dz);
     const speed = d>0.01 ? 1.65 : 0;
     if (speed) {
       const k = Math.min(1,speed*dt/d);
       pos.x += dx*k; pos.z += dz*k;
-      mesh.rotation.y = Math.atan2(-dx,-dz);
-    } else mesh.rotation.y = yaw;
-    animateCharacter(mesh,dt,{walkT:t*0.6,speed});
+      face(mesh,Math.atan2(-dx,-dz),dt);
+    } else if (dt) face(mesh,yaw,dt); else mesh.rotation.y = yaw;
+    animateCharacter(mesh,dt,travel(mesh,dt,pos.x-oldX,pos.z-oldZ));
     if (!speed) mesh.userData.shR.rotation.x = 0.86+Math.sin(t*2)*0.21;
     updateFlight();
   }

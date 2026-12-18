@@ -8,6 +8,7 @@ import { fitKit, placement } from './kit.js';
 import { RNG, clamp } from './rng.js';
 import { DAMAGE_TYPES } from './data.js';
 import { personalStats, changeRep } from './player.js';
+import { face, travel } from './motion.js';
 import { buildCharacter, animateCharacter, muzzleWorld, glowSprite, mat, disposeTree } from './models.js';
 import { buildCreature, animateCreature } from './creatures.js';
 
@@ -259,13 +260,16 @@ export class OnFootMode {
       if (inp.down('KeyW')) mz -= 1; if (inp.down('KeyS')) mz += 1; if (inp.down('KeyA')) mx -= 1; if (inp.down('KeyD')) mx += 1;
       if (gp) { mx += gp.lx; mz += gp.ly; }
       const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
-      const sprint = (inp.down('ShiftLeft') || inp.gpDown(10)) ? 1.6 : 1;
+      const sprint = inp.down('ShiftLeft') || inp.gpDown(10);
+      const pace = sprint ? 1.6 : inp.down('KeyC') ? 2.28 / 9 : 1;
       const slowdown = this.field?.exposed ? this.field.profile.slow * ps.hazard : 0;
-      const spd = ps.move * sprint * (1 - slowdown);
+      const spd = ps.move * pace * (1 - slowdown);
       const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
       const vx = (mx * cos + mz * sin) * spd, vz = (-mx * sin + mz * cos) * spd;
+      const oldX = me.pos.x, oldZ = me.pos.z;
       me.pos.x += vx * dt; me.pos.z += vz * dt;
       env.collide(me.pos, me.radius);
+      if (env.bound) { me.pos.x = clamp(me.pos.x, -env.bound, env.bound); me.pos.z = clamp(me.pos.z, -env.bound, env.bound); }
       const gy = env.height(me.pos.x, me.pos.z);
       if ((inp.pressed('Space') || inp.gpPressed(0)) && me.onGround) { me.velY = ps.jump * Math.sqrt(1 / env.gravity); me.onGround = false; }
       me.velY -= 25 * env.gravity * dt; me.pos.y += me.velY * dt;
@@ -276,14 +280,15 @@ export class OnFootMode {
         me.velY = Math.min(0,me.velY);
       }
       if (env.ceiling && me.pos.y > env.ceiling - 2.4) { me.pos.y = env.ceiling - 2.4; me.velY = Math.min(0, me.velY); }
-      const moving = ml > 0.05;
-      const firing = inp.mouse(0) || (gp && gp.rt > 0.4);
       this.pmesh.rotation.y = this.yaw;
-      if (moving) this.walkT = (this.walkT || 0) + dt * sprint;
+      const motion = travel(this.pmesh, dt, me.pos.x-oldX, me.pos.z-oldZ);
+      const moving = motion.speed > 0.05;
+      const firing = inp.mouse(0) || (gp && gp.rt > 0.4);
+      if (moving && me.onGround) this.walkT = (this.walkT || 0) + dt * motion.speed / 9;
       // Rifle up whenever you're fighting or standing; carried at low ready while sprinting.
       const sinceFire = this.time - (this.lastFire ?? -9);
-      const aimW = !ps.weapons.length ? 0 : (sprint > 1 && moving && sinceFire > 1.2) ? 0.3 : 1;
-      animateCharacter(this.pmesh, dt, { walkT: this.walkT || 0, speed: moving ? spd : 0, aim: aimW, pitch: this.pitch, kick: this.kick || 0 });
+      const aimW = !ps.weapons.length ? 0 : (sprint && moving && sinceFire > 1.2) ? 0.3 : 1;
+      animateCharacter(this.pmesh, dt, { ...motion, grounded: me.onGround, velocity: me.velY, aim: aimW, pitch: this.pitch, kick: this.kick || 0 });
       this.kick = 0;
       // weapons
       if (inp.pressed('Digit1')) this.wIdx = 0; if (inp.pressed('Digit2') || inp.gpPressed(3)) this.wIdx = ps.weapons.length > 1 ? 1 - this.wIdx : 0;
@@ -319,8 +324,6 @@ export class OnFootMode {
       this.interact = this.findInteract();
       if (this.interact && (inp.pressed('KeyE') || inp.gpPressed(1))) this.doInteract(this.interact);
       if (g.mode !== this) return;
-      // bounds
-      if (env.bound) { me.pos.x = clamp(me.pos.x, -env.bound, env.bound); me.pos.z = clamp(me.pos.z, -env.bound, env.bound); }
     }
     for (const a of this.actors) if (a.alive) { if (a.companion) updateCompanion(this, a, dt); else this.updateActor(a, dt); }
     this.actors = this.actors.filter(a => a.alive);
@@ -362,7 +365,7 @@ export class OnFootMode {
     const env = this.env, me = this.me;
     // Settlement staff hold their posts and never fire a hidden weapon.
     if (a.townId && a.stationary) {
-      if (me.pos.distanceTo(a.pos) < 6) a.mesh.rotation.y = Math.atan2(a.pos.x - me.pos.x, a.pos.z - me.pos.z);
+      if (me.pos.distanceTo(a.pos) < 6) face(a.mesh, Math.atan2(a.pos.x - me.pos.x, a.pos.z - me.pos.z), dt);
       animateCharacter(a.mesh, dt);
       return;
     }
@@ -416,25 +419,28 @@ export class OnFootMode {
       if (!a.stationary && a.wanderTo.distanceTo(a.pos) > 1.5) { moveTo = a.wanderTo; speed *= 0.35; }
       if (a.team === 'p' && me.alive && me.pos.distanceTo(a.pos) < 6) { a.mesh.rotation.y = Math.atan2(-(me.pos.x - a.pos.x), -(me.pos.z - a.pos.z)); moveTo = null; }
     }
+    const oldX = a.pos.x, oldZ = a.pos.z;
     if (moveTo) {
       const dir = _v.copy(moveTo).sub(a.pos).setY(0); const l = dir.length();
       if (l > 0.1) {
         dir.multiplyScalar(speed * dt / l);
         avoidZones(env.zones, a.pos, dir);
         a.pos.add(dir);
-        if (!t) a.mesh.rotation.y = Math.atan2(-dir.x, -dir.z);
+        if (!t) {
+          if (a.kind === 'creature') a.mesh.rotation.y = Math.atan2(-dir.x, -dir.z);
+          else face(a.mesh, Math.atan2(-dir.x, -dir.z), dt);
+        }
         env.collide(a.pos, a.radius);
-        a.walkT += dt;
-        a.moving = speed;
+        if (a.kind === 'creature') { a.walkT += dt; a.moving = speed; }
       }
     }
     if (a.kind === 'creature') { animateCreature(a.mesh, dt, { walkT: a.walkT, speed: a.moving || 0, lunge: a.lunge || 0 }); a.moving = 0; a.lunge = 0; }
     else {
       let pitch = 0;
       if (t) { const tp = t.isPlayer ? this.meProxy.pos : t.center; pitch = Math.atan2(tp.y - (a.pos.y + a.height * 0.62), Math.hypot(tp.x - a.pos.x, tp.z - a.pos.z)); }
-      animateCharacter(a.mesh, dt, { walkT: a.walkT, speed: a.moving || 0, aim: t ? 1 : 0, pitch: clamp(pitch, -0.9, 0.9), kick: a.kick || 0 });
+      animateCharacter(a.mesh, dt, { ...travel(a.mesh, dt, a.pos.x-oldX, a.pos.z-oldZ), aim: t ? 1 : 0, pitch: clamp(pitch, -0.9, 0.9), kick: a.kick || 0 });
       this.aimTell(a, t, dt);
-      a.moving = 0; a.kick = 0;
+      a.kick = 0;
     }
     a.pos.y = env.height(a.pos.x, a.pos.z);
     if (env.bound) { a.pos.x = clamp(a.pos.x, -env.bound, env.bound); a.pos.z = clamp(a.pos.z, -env.bound, env.bound); }

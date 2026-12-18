@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { face, travel } from './motion.js';
 import { animateCharacter, buildCharacter, disposeTree, mat } from './models.js';
 import { route, watchPosts } from './crew-path.js';
 
@@ -51,15 +52,15 @@ export function shipWatch(scene, plan, game, space, parent) {
         if (steps.length) { m.post = next; path.push(...steps); }
         m.wait = 10 + (c.seed >>> 0) % 7;
       }
-      const moving = path.length > 0;
+      const moving = path.length > 0, x = p.x, z = p.z;
       if (moving) {
         const dx = path[0].x - p.x, dz = path[0].z - p.z;
         const k = Math.min(1, 2.28 * dt / Math.max(0.001, Math.hypot(dx, dz)));
-        mesh.rotation.y = Math.atan2(-dx, -dz);
+        face(mesh, Math.atan2(-dx, -dz), dt);
         p.x += k * dx; p.z += k * dz;
         if (k === 1) path.shift();
-      } else mesh.rotation.y = m.post.yaw;
-      animateCharacter(mesh, dt, { walkT: m.t * 0.63, speed: moving ? 3.2 : 0 });
+      } else face(mesh, m.post.yaw, dt);
+      animateCharacter(mesh, dt, travel(mesh, dt, p.x-x, p.z-z));
       const u = mesh.userData, job = m.post.id;
       cup.visible = !moving && job === 'meal';
       if (!moving && job === 'bunk') {

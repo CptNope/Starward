@@ -46,7 +46,7 @@ class Game {
     let tier = this.settings.quality === 'auto' ? detectTier(this.renderer) : +this.settings.quality;
     if (this.settings.quality === 'auto' && this.settings.autoTier !== undefined) tier = Math.min(tier, this.settings.autoTier);
     this.tier = tier; applyPreset(tier);
-    if (!Q.lambert) loadHeroes(); // hero models load in the background (not on Low, which never shows them); things built before they arrive stay procedural
+    if (!Q.lambert) loadHeroes(); // hero models load in the background (not on Low, which never shows them); crew can switch rigs after spawn
     this.composer = new EffectComposer(this.renderer);
     this.renderPass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera());
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.75, 0.5, 0.82);

@@ -6,7 +6,7 @@ Starward builds every ship, station, creature and character from code. Hero mode
 GLBs made with a local ComfyUI pipeline that replace those procedural meshes while the procedural
 systems keep running underneath: the seed still picks the model variant, the hull tone and the
 faction colour; guns, engines, turrets, cockpit camera, docking and collision still come from the
-procedural recipes; creatures and characters move with the same animation as before.
+procedural recipes. Characters use embedded Blender actions and creatures retain procedural motion.
 
 Everything falls back to procedural when a model isn't listed, fails to load, or the Low quality
 preset is on (which also skips the download).
@@ -267,8 +267,9 @@ NVIDIA GPU. The models (about 16 GB, links and licences in
 
 For other games, `tools/model-pipeline/blender/auto_rig.py` rigs and animates a model from
 scratch, `rig_to_skeleton.py` reuses an existing skeleton's clips, and `edit_model.py` cleans
-models up in Blender. Starward doesn't need them: its creatures and characters are skinned onto
-the procedural joints at runtime.
+models up in Blender.
+
+For Starward humanoids, use the [Blender skill](../tools/starward-blender/SKILL.md) after the static optimization step. It builds a role-specific armature, bakes eleven in-place actions and reuses the existing PBR textures. In Three.js, `heroCharacter` clones the rig and `src/motion.js` blends clips using resolved movement, yaw and vertical velocity. Preserve the rest pose, joint names and independent weapon and pack attachments when editing.
 
 ## How each set fits in
 
@@ -277,7 +278,7 @@ the procedural joints at runtime.
 - **Stations:** fitted along the model's own longest axis (a ring's width, a spire's height), so
   docking and collision feel the same. Warm window paint glows; beacons that would float outside
   the model are dropped.
-- **Creatures and characters** go through `heroRig` (the same code as
+- **Creatures and legacy static characters** go through `heroRig` (the same code as
   `tools/model-pipeline/three/rigToJoints.js`): the model is fitted over the procedural body and
   skinned to it. Each joint gets a bone; each vertex is weighted to the nearest body part's joint,
   blended with the next joint near the seams. The existing walk, flap, lunge and aim animation
@@ -290,7 +291,7 @@ the procedural joints at runtime.
 
 - `src/heroes.js` loads the manifest in the background (`loadHeroes`, skipped on Low), and builds
   hero hulls (`heroHull`), stations (`heroStation`) and rigged creatures and characters
-  (`heroRig`). Its shader swaps the teal accent paint for the faction colour, tints the hull per
+  (`heroRig` and `heroCharacter`). Its shader swaps the teal accent paint for the faction colour, tints the hull per
   seed and makes warm windows glow. Hero materials are shared by nearby hull tones.
 - `src/ships.js`, `src/stations.js`, `src/creatures.js` and `buildCharacter` in `src/models.js`
   call it after building the procedural version.
