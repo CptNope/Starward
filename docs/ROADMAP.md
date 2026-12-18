@@ -13,8 +13,10 @@
 - [x] 0.9 · Check landscape touch controls and reduce offscreen terrain on Low and Medium
 - [ ] 0.9 · Validate sustained performance on physical phone hardware
 - [x] 0.10 · Build a modular interior kit and distinct visiting ship layouts
-- [ ] 0.11 · Add a furnished cockpit and working instruments
-- [ ] 0.12 · Walk around the Wayfarer, use the bench and persist upgrades
+- [x] 0.11 · Add a furnished cockpit and working instruments
+- [x] 0.12 · Walk around the Wayfarer from orbit, a station or the landed hatch
+- [x] 0.12 · Refine ore, fabricate medkits, upgrade equipped gear and persist a survey lens
+- [ ] 0.12 · Add advanced mineral filters and preview capacity changes before buying or claiming hulls
 - [ ] 0.13 · Expand ship customization, progression and exploration
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
@@ -43,13 +45,27 @@ The collision audit probes actual pads, buildings, props and arch supports. It c
 
 ![Visiting ship interiors](images/ship-interiors.jpg)
 
-Light craft, freighters, military ships and dreadnoughts have distinct room sequences, floor markings and furnishings. Derelicts use damaged panels and emergency lighting. Follow cyan chevrons home. Freighter quartermasters open the shop. The [seven-model kit](MODELS.md#expedition-and-boarding-kit) includes an ore seam plus six interior fixtures. The fabricator is scenery until the player workshop milestone.
+Light craft, freighters, military ships and dreadnoughts have distinct room sequences, floor markings and furnishings. Derelicts use damaged panels and emergency lighting. Follow cyan chevrons home. Freighter quartermasters open the shop. The [seven-model kit](MODELS.md#expedition-and-boarding-kit) includes an ore seam plus six interior fixtures. Visiting ships use a decorative fabricator. The one in your own cabin works.
 
 **Verification** — 600 seeded layouts and occupant scenarios across all eight hull classes. Chrome tests cover both camera modes, trade, mission caches, leaving, claiming and scuttling, including procedural fallback with blocked model requests. Capture and salvage tests clear enemies programmatically.
 
-**Next** — Profile a physical phone when available, then build the furnished cockpit. The player cabin, crafting and portable upgrades remain separate milestones.
+### Wayfarer cockpit and crew deck
 
-## The first playable trip
+![Instrument panel over an Oceanic world](images/wayfarer-cockpit.jpg)
+
+**0.11** — Cycle to the cockpit with V, R3 or VIEW. The left screen tracks shield, hull and the nearest planet or locked target. The right screen tracks speed, throttle, energy, missiles and drive mode. The radar sits in the center. The flight stick and throttle follow input. Light craft, freighters and large bridges use different canopy frames. The exterior returns for descent and chase views.
+
+![Flight deck, crew deck, berth and work area](images/wayfarer-cabin.jpg)
+
+**0.12** — Come to a full stop away from hostiles and press B, D-pad up or CABIN. The same controls work at the landed hatch. Station menus have a Cabin button. The forward chair returns to cockpit flight. The aft hatch returns to the same landing site, station tab or previous flight view. Flight and surface simulation pause until you return. The forward window shows a snapshot from the ship. The same compact cabin fits all owned hulls.
+
+The [three new ComfyUI fixtures](MODELS.md#wayfarer-cockpit-and-living-quarters) join the existing ship kit. Crew currently aboard appear on the deck, and the cargo shelves fill with the hold. At the fabricator, turn two Raw Ore into a part, fit a one-part survey lens, make medkits or upgrade equipped gear through Rare. Gold circles mark mineral areas on subsequent surveys. The lens travels between hulls. Saves restore gameplay in space.
+
+**Verification** — The [Chrome test](../tests/helm-test.py) checks the seat anchor through a roll, throttle travel, safe entry, crew, fixture access, the workbench, survey unlock, station return, surface state, launch, a hull purchase and reload. Low, Medium, High and blocked kit downloads passed. The test places the captain at fixtures, mocks the controller and isolates parked flight from random encounters. On Low the renderer reported 37 geometries and 8 textures after both the first and twentieth return. These counts do not measure total memory or physical phone performance.
+
+**Next** — Profile sustained performance on phone hardware, add a mineral filter and preview lost capacity on hull changes. Keep the existing quick launch and chase cameras.
+
+## Target trip
 
 Fly the starter **Wayfarer** toward an Oceanic planet. Through the canopy, the survey identifies a pale beach below a split basalt arch. A longer route follows dry sand. A shortcut crosses exposed tidal flats where predators hunt. The same arch is visible during touchdown and points back toward the ship on foot.
 
@@ -191,6 +207,7 @@ Use Node 24 from the repository root after `npm ci`.
 node tests/surface.mjs
 node tests/ecology.mjs
 node tests/deck.mjs
+node tests/helm.mjs
 node tests/terrain-audit.mjs STARWARD
 ```
 

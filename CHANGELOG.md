@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Wayfarer
+
+- Fly from a furnished cockpit with live instruments, radar, moving controls and canopies fitted to light craft, freighters and large bridges.
+- Leave the helm in safe space, at a landed hatch or from the station menu. Visit the flight deck, crew quarters, cargo bay and airlock in either foot camera.
+- Refine ore, fit a portable survey lens, make medkits and upgrade equipped gear through Rare at your own fabricator.
+- Three new ComfyUI meshes add a pilot seat, control stick and bunk. Quick touch inputs now survive between frames.
+
 ## Unreleased — Ship interiors and coastal expeditions
 
 - Follow marked routes to the Oceanic arch, cross a tidal surge or climb the dry ridge. The landing apron has new approach markings. Partially mined veins retain their ore for the current landing.

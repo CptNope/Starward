@@ -56,6 +56,17 @@ Danger and loot level rise the farther you travel from your starting system. Unc
 - Shields regenerate after a few seconds without taking damage. Hull doesn't: repair it at a station or learn **Damage Control**.
 - If your ship is destroyed you wake at the last station you docked at, minus 15% of your credits and your cargo.
 
+### Cockpit and crew deck
+
+Use **V**, **R3** or **VIEW** to cycle into the cockpit. The left panel shows shield, hull and the nearest planet's biome and range. Lock a ship to replace the planet readout with its name and range. Radar sits in the center. The right panel shows speed, throttle, energy, drive mode and missile count.
+
+- **In space**, turn off cruise, cut throttle (**X**) and wait for a full stop clear of hostiles. Enter with **B**, **D-pad up** or **CABIN**.
+- **On a planet**, use the same controls at your landed hatch. **E**, gamepad **B** or **USE** still launches directly.
+- **At a station**, choose **Cabin**. The aft hatch returns to the same station tab. Elsewhere it returns to your landing site or previous flight view.
+- **Inside**, walk up to a fixture and press **E**, controller **B** or **USE**. The forward chair launches, undocks or resumes cockpit flight. The bunk opens your roster. The locker and cargo shelves open inventory. Saving aboard keeps your gear and upgrades. Loading resumes in space.
+
+At your fabricator, two Raw Ore yield one part. Spend it on a survey lens to see gold circles around mineral areas on future surveys. The lens stays with you across ships. One unit of Medical Supplies makes one medkit if your pack has room. Upgrade equipped gear through Rare at station prices. Visit a station to salvage, reforge or upgrade further.
+
 ## Damage types
 
 | Type | vs Shields | vs Hull | Notes |
@@ -416,6 +427,7 @@ Buy hulls at station shipyards (your old ship is traded in for 45% of its price)
 | E | Dock, board, hail |
 | L | Land |
 | V | Camera: chase, cockpit, wide |
+| B | Enter cabin when stopped |
 | M | Galaxy map |
 
 ### Keyboard and mouse: on foot
@@ -427,7 +439,8 @@ Buy hulls at station shipyards (your old ship is traded in for 45% of its price)
 | R | Reload |
 | 1 / 2 | Switch weapon |
 | Space · Shift | Jump · sprint |
-| E | Talk, loot, mine, exit |
+| E | Talk, loot, mine, use fixture or exit |
+| B | Enter cabin at landed hatch |
 | H | Medkit |
 | V | First / third person |
 
@@ -447,7 +460,7 @@ Buy hulls at station shipyards (your old ship is traded in for 45% of its price)
 - **Left thumb:** steer (flying) or move (on foot).
 - **Right thumb:** drag for throttle and roll (flying) or to look (on foot).
 - **Buttons:** FIRE, MSL, BOOST, USE, TARGET, CRUISE when flying; FIRE, JUMP, USE, RELOAD, SWAP, HEAL, SPRINT on foot.
-- **Top right:** VIEW (camera), MAP, GEAR, MENU.
+- **Top right:** CABIN, VIEW (camera), MAP, GEAR, MENU.
 
 ### Gamepad (standard layout)
 
@@ -463,6 +476,7 @@ Buy hulls at station shipyards (your old ship is traded in for 45% of its price)
 | Y | Target | Swap weapon |
 | L3 | Cruise | Sprint |
 | R3 | Camera | First / third person |
+| D-pad up | Cabin when stopped | Cabin at landed hatch |
 | D-pad down | — | Medkit |
 | Back · Start | Inventory · pause | Inventory · pause |
 

@@ -90,17 +90,17 @@ export class OnFootMode {
   init() {
     const g = this.game, env = this.env;
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, env.type === 'interior' ? 140 : Q.drawDist + 80);
+    this.camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, env.type !== 'ground' ? 140 : Q.drawDist + 80);
     const spawn = env.build(this.scene, this);
     // player
     const sp = this.U.species[g.player.species || 0];
-    this.pmesh = buildCharacter(sp, g.player.seed || 7, 0x2f6f8f, { role: 'captain' });
+    this.pmesh = buildCharacter(sp, g.player.seed || 7, 0x2f6f8f, { role: 'captain', unarmed: env.home });
     this.scene.add(this.pmesh);
     // first-person view: hide your body and show a rifle held in front of the camera
     this.fp = g.settings.footView === 1;
     this.scene.add(this.camera);
     this.viewGun = buildViewGun(); this.camera.add(this.viewGun);
-    this.ps = personalStats(g.player);
+    this.refreshStats();
     const P = g.player;
     this.me = {
       isPlayer: true, alive: true, team: 'p', mesh: this.pmesh, pos: this.pmesh.position, velY: 0, onGround: true, radius: 0.55,
@@ -111,6 +111,7 @@ export class OnFootMode {
     this.meProxy = { get alive() { return true && thisRef.me.alive; }, get pos() { return _v.copy(thisRef.me.pos).setY(thisRef.me.pos.y + 1.3); }, radius: 0.75, isPlayer: true, team: 'p', hit: (d, t) => this.playerHit(d, t) };
     const thisRef = this;
     this.exit = spawn.exit;
+    this.viewGun.visible = false;
     this.proj = new Projectiles(this.scene, {
       scale: 1, max: 300,
       canHit: (o, t) => {
@@ -299,6 +300,7 @@ export class OnFootMode {
       // interact
       this.interact = this.findInteract();
       if (this.interact && (inp.pressed('KeyE') || inp.gpPressed(1))) this.doInteract(this.interact);
+      if (g.mode !== this) return;
       // bounds
       if (env.bound) { me.pos.x = clamp(me.pos.x, -env.bound, env.bound); me.pos.z = clamp(me.pos.z, -env.bound, env.bound); }
     }
@@ -425,6 +427,7 @@ export class OnFootMode {
   }
   findInteract() {
     const p = this.me.pos;
+    if (this.env.home) return this.env.interaction(p);
     if (this.exit && p.distanceTo(this.exit.pos) < this.exit.r) return { type: 'exit', label: this.exit.label };
     let best = null, bd = 3.2;
     for (const a of this.actors) if (a.team === 'p' && a.npc) { const d = a.pos.distanceTo(p); if (d < bd) { bd = d; best = { type: 'talk', a, label: `Talk to ${a.npc.name} (${a.quartermaster ? 'Quartermaster' : a.npc.roleName})` }; } }
@@ -434,7 +437,8 @@ export class OnFootMode {
   }
   doInteract(it) {
     const g = this.game;
-    if (it.type === 'exit') this.env.onExit(this);
+    if (this.env.home) this.env.use(this, it);
+    else if (it.type === 'exit') this.env.onExit(this);
     else if (it.type === 'talk') g.ui.talk(it.a.npc, this, it.a);
     else if (it.type === 'crate') {
       const c = it.c;
@@ -484,7 +488,7 @@ export class OnFootMode {
       return;
     }
     const head = _v.copy(me.pos); head.y += 1.9;
-    const dist = this.env.type === 'interior' ? 3.9 : 4.8;
+    const dist = this.env.type !== 'ground' ? 3.9 : 4.8;
     const off = new THREE.Vector3(1.1, 0.45, dist);
     off.applyEuler(new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ'));
     const want = head.clone().add(off);
@@ -503,10 +507,12 @@ export class OnFootMode {
     const w = ps.weapons[this.wIdx];
     ui.footHud({
       hp: me.hp / ps.hpMax, shield: me.shield / ps.pShieldMax, hpTxt: `${Math.ceil(Math.max(0, me.hp))}/${Math.round(ps.hpMax)}`, shieldTxt: `${Math.ceil(me.shield)}/${Math.round(ps.pShieldMax)}`,
-      weapon: w ? w.name : 'Unarmed', tier: w ? w.tier : 0, ammo: w ? (this.reloading > 0 ? 'Reloading…' : `${w._mag ?? w.weapon.mag} / ${w.weapon.mag}`) : '',
+      weapon: this.env.home ? this.env.room(me.pos.z) : w ? w.name : 'Unarmed', tier: w ? w.tier : 0, ammo: w ? (this.reloading > 0 ? 'Reloading…' : `${w._mag ?? w.weapon.mag} / ${w.weapon.mag}`) : '',
       medkits: this.game.player.inventory.filter(i => i.kind === 'medkit').length, hazard: this.env.hazard, warning: this.field?.label, room: this.env.deck?.roomAt(me.pos.x, me.pos.z).name,
     });
-    ui.prompt(this.interact ? `E · ${this.interact.label}` : null);
+    const cabin = this.kind === 'ground' && this.interact?.type === 'exit';
+    const key = this.game.touch.active ? 'CABIN' : this.game.input.padActive ? 'D-pad ↑' : 'B';
+    ui.prompt(this.interact ? 'E · ' + (cabin ? 'Launch  /  ' + key + ' · Enter cabin' : this.interact.label) : null);
     const bars = [];
     for (const a of this.actors) {
       const d = a.pos.distanceTo(me.pos); if (d > 45) continue;
@@ -518,9 +524,22 @@ export class OnFootMode {
     if (this.exit) { const v = this.exit.pos.clone(); v.y += 3; v.project(this.camera); ui.navMarkers(v.z < 1 ? [{ name: this.exit.label.replace(/^.*?· /, ''), d: Math.round(this.exit.pos.distanceTo(me.pos)), s: { x: (v.x * .5 + .5) * innerWidth, y: (-v.y * .5 + .5) * innerHeight }, c: '#9fd8ff' }] : []); }
     ui.radar(this.actors.filter(a => a.pos.distanceTo(me.pos) < 80).map(a => { const rel = a.pos.clone().sub(me.pos).applyAxisAngle(new THREE.Vector3(0, 1, 0), -this.yaw); return { x: rel.x / 80, z: rel.z / 80, y: 0, c: a.team === 'h' ? '#ff4d4d' : '#7ee08a' }; }));
   }
-  savePlayer() { const P = this.game.player; P.hp = Math.max(0.1, this.me.hp / this.ps.hpMax); P.pshield = this.me.shield / this.ps.pShieldMax; }
-  refreshStats() { this.ps = personalStats(this.game.player); }
-  resume() { this.refreshStats(); this.game.ui.setMode('foot'); }
+  savePlayer() { const P = this.game.player; P.hp = Math.min(1, Math.max(0, this.me.hp / this.ps.hpMax)); P.pshield = this.me.shield / this.ps.pShieldMax; }
+  refreshStats() {
+    const next = personalStats(this.game.player);
+    if (this.env.home) next.weapons = [];
+    if (this.me) {
+      this.me.hp *= next.hpMax / this.ps.hpMax;
+      this.me.shield *= next.pShieldMax / this.ps.pShieldMax;
+    }
+    this.ps = next;
+  }
+  resume() {
+    this.refreshStats();
+    this.me.hp = this.game.player.hp * this.ps.hpMax;
+    this.me.shield = this.game.player.pshield * this.ps.pShieldMax;
+    this.game.ui.setMode('foot');
+  }
   dispose() {
     this.env.dispose?.();
     this.scene.traverse(o => { if (o.isGroup) o.userData.retired = true; });

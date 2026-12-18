@@ -77,6 +77,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     title: `${planet.name} — ${biome.name} world · Threat ${planet.hostility}`, actors: [], crates: [], deposits: [], planet, biome,
     onExit: (mode) => game.leaveSurface(mode),
     sites, pad, padY, size: SIZE, waterY, arch, resolvePad, profile, zones, formations, trails: surface.trails,
+    mineralSites: surface.deposits,
   };
   const [mid, low, high] = biome.ground.map(c => new THREE.Color(c));
   const tmp = new THREE.Color(), stone = new THREE.Color(0x77747a);

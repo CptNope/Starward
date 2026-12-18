@@ -1,7 +1,7 @@
 import { TIERS, SKILLS, SKILL_TREES, SLOT_LABELS, HULL_CLASSES, DAMAGE_TYPES, SPECIALS, NPC_ROLES } from './data.js';
 import { shipStats, personalStats, canLearn, repLabel, crewCap, cargoUsed, SHIP_SLOTS, PERSONAL_SLOTS, slotAccepts, xpForLevel, changeRep } from './player.js';
 import { getSystem, dist, npcLine, genNPC } from './gen/universe.js';
-import { genItem, COMMODITIES, itemPower, salvageParts, upgradeCost, reforgeCost, upgradeItem, reforgeItem, canCraft } from './gen/items.js';
+import { genItem, genMedkit, COMMODITIES, itemPower, salvageParts, upgradeCost, reforgeCost, upgradeItem, reforgeItem, canCraft } from './gen/items.js';
 import { genMissions } from './missions.js';
 import { RNG, hashInts } from './rng.js';
 import { PRESETS, detectTier } from './quality.js';
@@ -52,9 +52,13 @@ const fmtStat = (k, v) => ['moveSpeed', 'crit', 'luck'].includes(k) ? pct(v) : (
 function kindLabel(it) { return { sweapon: 'Ship weapon', missile: 'Missile launcher', shield: 'Ship shield', engine: 'Engine', reactor: 'Reactor', plating: 'Hull plating', pweapon: 'Personal weapon', suit: 'Suit', shieldgen: 'Personal shield', implant: 'Implant', skillchip: 'Datachip', medkit: 'Consumable' }[it.kind] || it.kind; }
 
 const HINTS = {
+  cabin: {
+    kbm: '<b>WASD</b> walk · <b>Mouse</b> look · <b>E</b> use · <b>V</b> view · <b>I</b> inventory · <b>Esc</b> pause',
+    pad: '<b>L stick</b> walk · <b>R stick</b> look · <b>B</b> use · <b>R3</b> view · <b>Back</b> menu',
+  },
   space: {
-    kbm: '<b>Mouse</b> aim · <b>W/S</b> throttle · <b>Shift</b> boost · <b>LMB/Space</b> fire · <b>RMB/F</b> missile · <b>T</b> target · <b>C</b> cruise · <b>E</b> interact · <b>L</b> land · <b>V</b> camera · <b>M</b> map · <b>I</b> inventory · <b>G</b> guide · <b>Esc</b> pause',
-    pad: '<b>L stick</b> steer · <b>R stick</b> roll / throttle · <b>RT</b> fire · <b>LT</b> missile · <b>RB</b> boost · <b>Y</b> target · <b>B</b> target ahead · <b>A</b> interact · <b>L3</b> cruise · <b>R3</b> camera · <b>Back</b> menu · <b>Start</b> pause',
+    kbm: '<b>Mouse</b> aim · <b>W/S</b> throttle · <b>Shift</b> boost · <b>LMB/Space</b> fire · <b>RMB/F</b> missile · <b>T</b> target · <b>C</b> cruise · <b>E</b> interact · <b>L</b> land · <b>B</b> cabin · <b>V</b> camera · <b>M</b> map · <b>I</b> inventory · <b>G</b> guide · <b>Esc</b> pause',
+    pad: '<b>L stick</b> steer · <b>R stick</b> roll / throttle · <b>RT</b> fire · <b>LT</b> missile · <b>RB</b> boost · <b>Y</b> target · <b>B</b> target ahead · <b>A</b> interact · <b>L3</b> cruise · <b>D-pad ↑</b> cabin · <b>R3</b> camera · <b>Back</b> menu · <b>Start</b> pause',
   },
   foot: {
     kbm: '<b>WASD</b> move · <b>Mouse</b> look · <b>LMB</b> fire · <b>R</b> reload · <b>1/2</b> weapons · <b>Space</b> jump · <b>Shift</b> sprint · <b>E</b> interact · <b>H</b> medkit · <b>V</b> view · <b>I</b> inventory · <b>G</b> guide · <b>Esc</b> pause',
@@ -79,6 +83,8 @@ export class UI {
   setMode(m) {
     this.mode = m;
     this.hud.dataset.mode = m;
+    this.hud.classList.toggle('home', this.game.mode?.kind === 'cabin');
+    this.prompt(null);
     if (this.game.touch) this.game.touch.setMode(m);
     this.last = {};
     this.hud.style.display = m === 'menu' ? 'none' : '';
@@ -90,7 +96,7 @@ export class UI {
     if (this.mode !== 'space' && this.mode !== 'foot') return;
     const dev = this.game.input.padActive ? 'pad' : 'kbm', k = this.mode + dev;
     if (this.hintKey === k) return; this.hintKey = k;
-    $('#hint').innerHTML = HINTS[this.mode][dev];
+    $('#hint').innerHTML = HINTS[this.game.mode?.kind === 'cabin' ? 'cabin' : this.mode][dev];
   }
   // Same as Esc: step back out of whatever is open, or pause.
   back() {
@@ -260,7 +266,16 @@ export class UI {
   }
   pool(arr, layer, n, cls) { while (arr.length < n) { const d = document.createElement('div'); d.className = cls; layer.appendChild(d); arr.push(d); } for (let i = 0; i < arr.length; i++) arr[i].style.display = i < n ? '' : 'none'; }
   navMarkers(list) {
-    const vis = list.filter(m => m.s && !m.s.behind && m.s.x > -50 && m.s.x < innerWidth + 50 && m.s.y > -50 && m.s.y < innerHeight + 50);
+    let vis = list.filter(m => m.s && !m.s.behind && m.s.x > -50 && m.s.x < innerWidth + 50 && m.s.y > -50 && m.s.y < (this.game.mode?.seated ? innerHeight * 0.7 : innerHeight + 50));
+    if (this.game.mode?.seated) {
+      const placed = [];
+      for (const mark of vis.sort((a, b) => a.d - b.d)) {
+        const { x, y } = mark.s;
+        if (Math.abs(x - innerWidth / 2) < 68 && Math.abs(y - innerHeight / 2) < 42) continue;
+        if (!placed.some(m => Math.abs(m.s.x - x) < 122 && Math.abs(m.s.y - y) < 42)) placed.push(mark);
+      }
+      vis = placed;
+    }
     this.pool(this.navPool, $('#navlayer'), vis.length, 'nav');
     vis.forEach((m, i) => { const d = this.navPool[i]; d.style.transform = `translate(${m.s.x}px,${m.s.y}px)`; d.style.color = m.c; const t = `${m.name}<br><small>${m.d > 9999 ? (m.d / 1000).toFixed(1) + ' km' : Math.round(m.d) + ' m'}</small>`; if (d._t !== t) { d.innerHTML = t; d._t = t; } });
   }
@@ -279,7 +294,7 @@ export class UI {
     $('#toasts').classList.add('over');
     this.game.input.releaseLock(); this.tip.style.display = 'none';
   }
-  close() { this.modal = null; this.land = null; this.overlay.style.display = 'none'; this.overlay.innerHTML = ''; this.tip.style.display = 'none'; $('#toasts').classList.remove('over'); this.game.audio.ui(); this.game.afterMenu(); }
+  close() { this.modal = null; this.land = null; this.dlgButtons = []; this.overlay.style.display = 'none'; this.overlay.innerHTML = ''; this.tip.style.display = 'none'; $('#toasts').classList.remove('over'); this.game.audio.ui(); this.game.afterMenu(); }
   onHover(e) {
     const el = e.target.closest('[data-tip]');
     if (!el) { this.tip.style.display = 'none'; return; }
@@ -457,7 +472,7 @@ export class UI {
     const g = this.game, U = g.U, f = U.factions[station.faction];
     const tabs = [['market', 'Gear Market'], ['commodities', 'Commodities'], ['services', 'Services'], ['missions', 'Mission Board'], ['bar', 'Bar'], ['workshop', 'Workshop'], ...(station.shipyard ? [['shipyard', 'Shipyard']] : []), ['inventory', 'Inventory']];
     const body = tab === 'inventory' ? this.tab_inventory() : this['st_' + tab]();
-    this.open('station', `<div class="panel big"><div class="st-head"><span class="sw" style="background:${hex(f.color)}"></span><div><div class="st-name">${esc(station.name)}</div><div class="muted">${esc(f.name)} · ${esc(g.U.systems[g.player.systemId].name)} · ${fmt(g.player.credits)} cr</div></div></div><div class="tabs">${tabs.map(([k, n]) => `<button data-a="stab" data-v="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('')}<button class="undock" data-a="undock">Undock ▸</button></div><div class="pbody">${body}</div></div>`);
+    this.open('station', `<div class="panel big"><div class="st-head"><span class="sw" style="background:${hex(f.color)}"></span><div><div class="st-name">${esc(station.name)}</div><div class="muted">${esc(f.name)} · ${esc(g.U.systems[g.player.systemId].name)} · ${fmt(g.player.credits)} cr</div></div></div><div class="tabs">${tabs.map(([k, n]) => `<button data-a="stab" data-v="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('')}<button data-a="cabin">Cabin</button><button class="undock" data-a="undock">Undock ▸</button></div><div class="pbody">${body}</div></div>`);
   }
   stock(key, level, seed, n = 12) {
     const g = this.game; g.stockCache = g.stockCache || {};
@@ -520,6 +535,65 @@ export class UI {
     this.barNpcs = npcs;
     return `<h3>The bar is quiet tonight</h3><div class="bar">${npcs.map(n => { const role = NPC_ROLES.find(r => r.id === n.role); return `<div class="crew"><b>${esc(n.name)}</b> <small>${esc(n.speciesName)} ${role.name} · Lv ${n.level} · ${n.traits.join(', ')}</small><div class="muted">${n.faction !== null ? esc(U.factions[n.faction].name) : 'Independent'} · Crew bonus: ${role.crew.label}</div>${this.barLine && this.barLine.id === n.id ? `<div class="say">${esc(this.barLine.text)}</div>` : ''}<button data-a="bartalk" data-v="${n.id}">Talk</button><button data-a="hire" data-v="${n.id}" ${P.credits >= n.hireCost && P.crew.length < crewCap(P) ? '' : 'disabled'}>Hire · ${fmt(n.hireCost)} cr</button></div>`; }).join('')}</div><div class="muted pad">Crew ${P.crew.length}/${crewCap(P)}. Bigger hulls and the Leadership skill hold more crew.</div>`;
   }
+  upgradeGear(it) {
+    const g = this.game, P = g.player;
+    if (!it || !canCraft(it)) return false;
+    const c = upgradeCost(it);
+    if ((P.parts || 0) < c.parts || P.credits < c.credits || !upgradeItem(it, new RNG(Date.now()))) return false;
+    P.parts -= c.parts; g.addCredits(-c.credits); g.statsChanged();
+    g.audio.loot(it.tier); this.toast('Upgraded ' + it.name, TIERS[it.tier].color);
+    return true;
+  }
+  cabinBench() {
+    const g = this.game, P = g.player, mode = g.mode;
+    if (!mode.env?.home) return;
+    const ore = P.cargo.ore || 0, med = P.cargo.med || 0, parts = P.parts || 0;
+    const equipped = () => [...Object.values(P.equip), ...Object.values(P.pequip)].filter(i => i && canCraft(i) && i.tier < 3);
+    // A choice consumes this specific quote. Refresh the panel after each transaction.
+    const once = fn => () => {
+      if (g.mode !== mode || this.modal !== 'dialog' || this.dlgButtons !== buttons) return;
+      if (fn()) { g.statsChanged(); g.save(false); }
+      this.cabinBench();
+    };
+    const buttons = [
+      { label: 'Refine 2 raw ore → 1 part', disabled: ore < 2, fn: once(() => {
+        if (P.cargo.ore !== ore || ore < 2) return false;
+        P.cargo.ore -= 2; P.parts = (P.parts || 0) + 1; return true;
+      }) },
+      { label: '1 medical supply → medkit' + (P.inventory.length >= 40 ? ' · Pack full' : ''),
+        disabled: med < 1 || P.inventory.length >= 40, fn: once(() => {
+          if (P.cargo.med !== med || med < 1 || P.inventory.length >= 40) return false;
+          const kit = genMedkit(P.level);
+          kit.value = 40;
+          P.inventory.push(kit); P.cargo.med--; this.toast('Medkit packed', '#7ee08a'); return true;
+        }) },
+      { label: 'Upgrade equipped gear', disabled: !equipped().length, fn: () => {
+        const options = equipped().map(it => {
+          const cost = upgradeCost(it), tier = it.tier;
+          return { label: it.name + ' → ' + TIERS[tier + 1].name + ' · ' + cost.parts + ' parts / ' + cost.credits + ' cr',
+            disabled: cost.parts > parts || cost.credits > P.credits,
+            fn: () => {
+              if (g.mode !== mode || this.dlgButtons !== options || !equipped().includes(it) || it.tier !== tier) return;
+              if (this.upgradeGear(it)) g.save(false);
+              this.cabinBench();
+            } };
+        });
+        options.push({ label: 'Back', fn: () => this.cabinBench() });
+        this.dialog('Fit an upgrade', 'Up to Rare aboard', parts + ' parts · ' + fmt(P.credits) + ' cr', options);
+      } },
+      { label: 'Done', fn: () => this.close() },
+    ];
+    if (!P.surveyLens) buttons.splice(-1, 0, {
+      label: 'Fit survey lens · 1 part → mineral scans', disabled: !parts,
+      fn: once(() => {
+        if (P.surveyLens || !(P.parts >= 1)) return false;
+        P.parts--; P.surveyLens = true;
+        this.toast('Survey lens fitted · gold circles mark mineral areas', '#ffbe5e');
+        return true;
+      }),
+    });
+    this.dialog('Fabricator', 'Ship workshop', ore + ' raw ore · ' + med + ' medical supplies · ' + parts + ' parts', buttons);
+  }
   st_workshop() {
     const P = this.game.player; P.parts = P.parts || 0;
     const eq = [...SHIP_SLOTS.map(s => P.equip[s]), ...PERSONAL_SLOTS.map(s => P.pequip[s])].filter(Boolean);
@@ -561,7 +635,7 @@ export class UI {
     }).join('');
     this.open('landing', `<div class="panel dlg land"><div class="dh"><div><div class="dn">Land on ${esc(pl.data.name)}</div><div class="muted">${esc(env.biome.name)} world · Threat ${pl.data.hostility} · ${esc(env.profile.weather)} · <span class="haz">⚠ ${esc(env.profile.danger)}</span></div></div></div>
       <div class="landgrid"><canvas id="landmap" width="360" height="360"></canvas>
-      <div class="acts col"><div class="muted small">Click the survey map to choose where to set down, or pick a site. ${env.trails ? '<br>Arch trails · Cyan ridge or amber tidal shortcut with predators. ' : ''}<span id="padstatus">The marker shows where your ship will land.</span></div>
+      <div class="acts col"><div class="muted small">Click the survey map to choose where to set down, or pick a site. ${P.surveyLens ? '<br><span class="rl">Gold circles mark mineral areas.</span>' : ''}${env.trails ? '<br>Arch trails · Cyan ridge or amber tidal shortcut with predators. ' : ''}<span id="padstatus">The marker shows where your ship will land.</span></div>
       <button data-a="landgo" data-v="sel" class="go">Land at the marker</button>${sites}<button data-a="close">Cancel</button></div></div></div>`);
     const cv = $('#landmap', this.overlay);
     cv.addEventListener('pointerdown', (e) => {
@@ -583,6 +657,16 @@ export class UI {
     } else ctx.putImageData(L.img, 0, 0);
     ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.setLineDash([4, 4]); ctx.strokeRect(px(-PAD_LIMIT), px(-PAD_LIMIT), px(PAD_LIMIT) - px(-PAD_LIMIT), px(PAD_LIMIT) - px(-PAD_LIMIT)); ctx.setLineDash([]);
     ctx.font = '600 11px system-ui, sans-serif'; ctx.textAlign = 'center';
+    if (this.game.player.surveyLens) {
+      // Scans resolve 45 m sectors, not individual nodes. Cover the cell diagonal.
+      ctx.lineWidth = 1.5;
+      for (const p of L.env.mineralSites) {
+        const center = v => px((Math.floor(v / 45) + 0.5) * 45);
+        ctx.beginPath(); ctx.arc(center(p.x), center(p.z), 32 * W / S, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffc94b44'; ctx.fill();
+        ctx.strokeStyle = '#ffdb61'; ctx.stroke();
+      }
+    }
     if (L.env.trails) {
       for (const [line, color, dash] of [[L.env.trails.ridge, '#70ffff', []], [L.env.trails.short, '#ffb443', [4, 2]]]) {
         ctx.beginPath();
@@ -690,8 +774,8 @@ export class UI {
       <div class="acts"><button data-a="${g.player ? 'pauseback' : 'titleback'}">Back</button></div></div>`);
   }
   controls() {
-    this.open('pause', `<div class="panel dlg wide"><div class="dn big">Controls</div><div class="cols2"><div><h3>Flying</h3><div class="keys">Mouse — aim; the ship turns to follow (click to capture the mouse)<br>W / S or wheel — throttle · X — all stop<br>A / D — yaw · Q / E — roll<br>Shift — boost · C — cruise drive<br>LMB / Space — guns · RMB / F — missile<br>T — cycle targets · R — target ahead<br>E — dock / board / hail · L — land<br>V — camera (chase, cockpit, wide) · M — galaxy map</div>
-      <div class="acts col"><button data-a="toggleFlight">Mouse flight: ${this.game.settings.flight === 'classic' ? 'Classic (cursor sets turn rate)' : 'Mouse aim (ship follows the cursor)'}</button></div></div><div><h3>On foot</h3><div class="keys">WASD — move · Mouse — look<br>LMB — fire · R — reload · 1 / 2 — swap weapon<br>Space — jump · Shift — sprint<br>E — talk / loot / mine / exit · H — medkit<br>V — first / third person</div><h3>Menus</h3><div class="keys">I / Tab — inventory · K — skills · J — missions<br>M — galaxy map · Esc / P — pause</div><h3>Gamepad</h3><div class="keys">Sticks fly / move & look · RT fire · LT missile · RB boost · A interact/jump · B target ahead/interact · Y target/swap · X reload · L3 cruise / sprint · R3 camera · Start pause<br>Menus: D-pad moves · A selects · B back · LB / RB tabs</div></div></div><div class="acts"><button data-a="${this.game.player ? 'pauseback' : 'titleback'}">Back</button></div></div>`);
+    this.open('pause', `<div class="panel dlg wide"><div class="dn big">Controls</div><div class="cols2"><div><h3>Flying</h3><div class="keys">Mouse — aim; the ship turns to follow (click to capture the mouse)<br>W / S or wheel — throttle · X — all stop<br>A / D — yaw · Q / E — roll<br>Shift — boost · C — cruise drive<br>LMB / Space — guns · RMB / F — missile<br>T — cycle targets · R — target ahead<br>E — dock / board / hail · L — land<br>B — cabin at rest or at landed hatch<br>V — camera (chase, cockpit, wide) · M — galaxy map</div>
+      <div class="acts col"><button data-a="toggleFlight">Mouse flight: ${this.game.settings.flight === 'classic' ? 'Classic (cursor sets turn rate)' : 'Mouse aim (ship follows the cursor)'}</button></div></div><div><h3>On foot</h3><div class="keys">WASD — move · Mouse — look<br>LMB — fire · R — reload · 1 / 2 — swap weapon<br>Space — jump · Shift — sprint<br>E — talk / loot / mine / exit · H — medkit<br>V — first / third person</div><h3>Menus</h3><div class="keys">I / Tab — inventory · K — skills · J — missions<br>M — galaxy map · Esc / P — pause</div><h3>Gamepad</h3><div class="keys">Sticks fly / move & look · RT fire · LT missile · RB boost · A interact/jump · B target ahead/interact · Y target/swap · X reload · L3 cruise / sprint · R3 camera · D-pad up cabin · Start pause<br>Menus: D-pad moves · A selects · B back · LB / RB tabs</div></div></div><div class="acts"><button data-a="${this.game.player ? 'pauseback' : 'titleback'}">Back</button></div></div>`);
   }
   title() {
     const has = this.game.hasSave();
@@ -732,6 +816,7 @@ UI.prototype.handlers = {
   mapz(v) { const V = this.mapView; if (!V) return; if (v === 'home') { const h = this.game.U.systems[this.game.player.systemId]; V.cx = h.x; V.cy = h.y; } else V.z = Math.max(3, Math.min(60, V.z * +v)); this.mapRedraw && this.mapRedraw(); },
   mapto(v) { this.mapSel = +v; this.mapView = null; this.openMenu('galaxy'); },
   jump(v) { this.game.jump(+v); },
+  cabin() { this.game.enterCabin(); },
   undock() { this.close(); },
   cbuy(id) { this.game.tradeCommodity(id, 1); this.refresh(); },
   cbuy5(id) { this.game.tradeCommodity(id, 5); this.refresh(); },
@@ -752,7 +837,7 @@ UI.prototype.handlers = {
     const { space, pl } = L; this.close(); space.startDescent(pl, site);
   },
   hire(id) { const g = this.game, P = g.player; const n = this.barNpcs.find(x => x.id === id); if (!n || P.credits < n.hireCost || P.crew.length >= crewCap(P)) return; g.addCredits(-n.hireCost); P.crew.push(n); g.statsChanged(); this.toast(`${n.name} joined your crew`, '#7ee08a'); this.refresh(); },
-  wup() { const g = this.game, P = g.player, it = this.findItem(this.sel); if (!it) return; const c = upgradeCost(it); if (P.parts < c.parts || P.credits < c.credits) return; if (upgradeItem(it, new RNG(Date.now()))) { P.parts -= c.parts; g.addCredits(-c.credits); g.statsChanged(); g.audio.loot(it.tier); this.toast(`Upgraded: ${it.name}`, TIERS[it.tier].color); } this.refresh(); },
+  wup() { this.upgradeGear(this.findItem(this.sel)); this.refresh(); },
   wref() { const g = this.game, P = g.player, it = this.findItem(this.sel); if (!it) return; const c = reforgeCost(it); if (P.parts < c.parts || P.credits < c.credits) return; if (reforgeItem(it, new RNG(Date.now()))) { P.parts -= c.parts; g.addCredits(-c.credits); g.statsChanged(); this.toast(`Reforged: ${it.name}`, TIERS[it.tier].color); } this.refresh(); },
   wsalv() { const P = this.game.player, it = P.inventory.find(i => i.id === this.sel); if (!it) return; P.parts = (P.parts || 0) + salvageParts(it); P.inventory = P.inventory.filter(i => i !== it); this.sel = null; this.refresh(); },
   wsalvall() { const P = this.game.player; let n = 0; P.inventory = P.inventory.filter(i => { if (canCraft(i) && i.tier <= 1) { n += salvageParts(i); return false; } return true; }); P.parts = (P.parts || 0) + n; this.toast(`+${n} parts`, '#9fd8ff'); this.refresh(); },

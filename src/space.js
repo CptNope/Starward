@@ -9,6 +9,7 @@ import { buildShip } from './ships.js';
 import { buildStation, stationKind } from './stations.js';
 import { Q } from './quality.js';
 import { buildRocks, updateRocks, spawnWingmen, wingTarget, flyFormation, wingmanDown, spawnSignal, updateSignals } from './spacefeatures.js';
+import { Cockpit } from './helm.js';
 import { Projectiles, fireWeapon } from './projectiles.js';
 
 const FWD = new THREE.Vector3(0, 0, -1), UP = new THREE.Vector3(0, 1, 0);
@@ -350,6 +351,7 @@ export class SpaceMode {
     this.time += dt;
     const g = this.game, inp = g.input, p = this.player, ui = g.ui;
     if (this.descent) this.updateDescent(dt); else if (p.alive) this.controlPlayer(dt, inp);
+    if (g.mode !== this) return;
     if (this.jumpSpool) { const j = this.jumpSpool; j.t -= dt; if (!p.alive) this.jumpSpool = null; else if (j.t <= 0) { this.jumpSpool = null; g.doJump(j.sysId); } }
     for (const s of this.ships) if (!s.isPlayer && s.alive) this.updateAI(s, dt);
     // physics + regen
@@ -435,6 +437,7 @@ export class SpaceMode {
         pitch += clamp(e.pitch * 4, -1, 1) * k * (1 - Math.min(1, Math.abs(pitch)));
       }
     }
+    this.stickYaw = yaw; this.stickPitch = pitch;
     const turn = st.turn * (this.cruiseOn ? 0.35 : 1);
     p.steer(yaw * turn, pitch * turn, roll * turn * 1.4, dt);
     // throttle
@@ -730,22 +733,35 @@ export class SpaceMode {
       if (c.life <= 0) { this.scene.remove(c.mesh); disposeTree(c.mesh); this.crates.splice(i, 1); }
     }
   }
+  get seated() { return this.viewMode === 1 && !this.descent && this.player.alive; }
+  prepareCockpit() {
+    const p = this.player;
+    p.mesh.visible = p.alive && !this.seated;
+    if (!this.seated) return false;
+    if (this.cockpit?.cls !== p.hc.id || this.cockpit.low !== Q.lambert) {
+      this.cockpit?.dispose();
+      this.cockpit = new Cockpit(p.hc.id);
+    }
+    this.cockpit.update(this);
+    return true;
+  }
   updateCamera(dt) {
     const p = this.player, cam = this.camera;
     const size = p.hc.size * 2.2;
-    const off = [new THREE.Vector3(0, 7 * size, 26 * size), (p.mesh.userData.cockpit || new THREE.Vector3(0, 2.2 * size, 4 * size)).clone(), new THREE.Vector3(0, 13 * size, 52 * size)][this.viewMode] || new THREE.Vector3(0, 7 * size, 26 * size);
+    const off = [new THREE.Vector3(0, 7 * size, 26 * size), (p.mesh.userData.cockpit || new THREE.Vector3(0, 2.2 * size, 4 * size)).clone(), new THREE.Vector3(0, 13 * size, 52 * size)][this.descent ? 0 : this.viewMode] || new THREE.Vector3(0, 7 * size, 26 * size);
     const want = off.applyQuaternion(p.quat).add(p.pos);
-    const k = 1 - Math.exp(-(this.viewMode === 1 ? 30 : 8) * dt);
+    const k = this.seated ? 1 : 1 - Math.exp(-8 * dt);
     if (!p.alive) { cam.lookAt(p.pos); return; }
     this.camPos.lerp(want, k);
     // keep up to speed (avoid lag at cruise)
     this.camPos.addScaledVector(p.vel, dt * (1 - k));
     cam.position.copy(this.camPos);
-    const look = p.forward(_v).multiplyScalar(this.viewMode === 1 ? 200 : 600).add(p.pos);
     cam.up.copy(UP).applyQuaternion(p.quat);
-    cam.lookAt(look);
+    if (this.seated) cam.quaternion.copy(p.quat);
+    else cam.lookAt(p.forward(_v).multiplyScalar(600).add(p.pos));
     const targetFov = 70 + (p.boosting ? 8 : 0) + this.cruise * 18;
     cam.fov += (targetFov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
     this.sky.position.copy(cam.position); this.stars.position.copy(cam.position);
   }
   updateHud() {
@@ -808,5 +824,5 @@ export class SpaceMode {
   }
   snapshot() { return { type: 'resume', pos: this.player.pos.toArray(), quat: this.player.quat.toArray() }; }
   resume() { this.player.refreshPlayerStats(false); this.player.vel.set(0, 0, 0); this.game.ui.setMode('space'); }
-  dispose() { this.proj.clear(); disposeTree(this.scene); }
+  dispose() { this.cockpit?.dispose(); this.proj.clear(); disposeTree(this.scene); }
 }

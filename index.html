@@ -101,7 +101,7 @@ h3{margin:14px 0 8px;font-size:15px;font-weight:600;color:#a9d8ff;letter-spacing
 .crew{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px}.crew button{margin:6px 6px 0 0}.bar{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}.say{margin-top:8px;padding:8px 10px;border-left:3px solid var(--acc);background:rgba(77,214,255,.08);border-radius:0 6px 6px 0;font-size:15px;line-height:1.45}
 .panel.dlg.land{width:min(720px,96vw);max-height:96vh;overflow:auto}.landgrid{display:grid;grid-template-columns:minmax(0,360px) minmax(180px,1fr);gap:16px;margin-top:14px;align-items:start}#landmap{width:100%;aspect-ratio:1;border:1px solid var(--line);border-radius:8px;cursor:crosshair;touch-action:none;image-rendering:pixelated}.land .acts{margin-top:0}.land .acts button{text-align:left}.land .acts .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}.land button.go{background:rgba(77,214,255,.18);border-color:rgba(77,214,255,.55);font-weight:700}
 @media(max-width:620px),(max-height:500px){.landgrid{grid-template-columns:minmax(0,220px) minmax(150px,1fr);gap:10px}}
-.panel.dlg{width:min(560px,94vw);padding:18px}.panel.dlg.wide{width:min(900px,96vw);max-height:92vh;overflow:auto}.dh{display:flex;gap:14px;align-items:center}.dn{font-size:20px;font-weight:700}.dn.big{font-size:28px}.dlg .dt{margin:14px 0;font-size:16px;line-height:1.5}
+.panel.dlg{width:min(560px,94vw);padding:18px;max-height:94vh;overflow:auto}.panel.dlg.wide{width:min(900px,96vw);max-height:92vh;overflow:auto}.dh{display:flex;gap:14px;align-items:center}.dn{font-size:20px;font-weight:700}.dn.big{font-size:28px}.dlg .dt{margin:14px 0;font-size:16px;line-height:1.5}
 .portrait{width:64px;height:64px;border-radius:10px;flex:none;border:1px solid var(--line);position:relative}.portrait span{position:absolute;left:0;right:0;top:20px;text-align:center;color:#111;letter-spacing:3px;font-size:14px}
 .death .dn{color:var(--red)}.keys{font-size:14px;line-height:1.8;color:#cfe0f5}
 .title{text-align:center;pointer-events:auto}.logo{font-size:clamp(48px,9vw,110px);font-weight:700;letter-spacing:.18em;color:#e8f7ff;text-shadow:0 0 40px rgba(77,214,255,.6)}.tag{color:#a9c8e8;font-size:18px;margin-bottom:28px}.title .acts{width:260px;margin:0 auto}.title .foot{margin-top:30px}
@@ -145,6 +145,14 @@ a{color:var(--acc)}
 .credit{margin-top:14px;font-size:13px;color:#8fa7c4;pointer-events:auto}.credit a{color:#bfe8ff}
 @media(max-width:760px){.guide{grid-template-columns:minmax(0,1fr)}.gnav{flex-direction:row;overflow-x:auto}.gnav button{flex:none}.gbody ul.cols{columns:1}}
 @media(prefers-reduced-motion:reduce){.toast,#warp{transition:none}}
+/* The live radar sits inside the physical console. */
+#hud.home #bl,#hud.home #tl{background:rgba(3,12,24,.74);border-left:2px solid #58d8ef;padding:8px 10px;border-radius:4px}
+#hud.home #radar,#hud.home #crosshair,#hud.seated #bl{display:none}
+#hud.seated #radar{left:50%;top:87.6%;transform:translate(-50%,-50%);width:min(11.7vw,20.8vh);height:min(11.7vw,20.8vh);background:#051221;border:1px solid #468fa9}
+.is-touch #hud.seated #radar{left:41%;width:min(10vw,20vh);height:min(10vw,20vh)}
+#hud.seated #prompt{bottom:28%;top:auto}
+#hud.seated #hint{background:#040914b8;bottom:0}
+@media(max-height:520px){#hud.seated #hint{display:none}.is-touch #hud.seated #tpanel{top:60px;width:190px}}
 </style>
 </head>
 <body>

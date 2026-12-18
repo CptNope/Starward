@@ -25,6 +25,18 @@ The tools that made them, with every dependency linked, are in
 
 About 11 MB in total, loaded in the background after the title screen appears.
 
+## Wayfarer cockpit and living quarters
+
+The [local model skill](../tools/model-pipeline/SKILL.md) generated four 768 px MOSS-Image concepts per fixture. The [prompt record](../tools/model-pipeline/helm-prompts.json) includes the chosen seeds. The three files add **375,868 bytes** on demand. Low uses procedural proxies. The dashboard, instrument surfaces, canopy and cabin collision use code-defined dimensions.
+
+| File | Concept seed | Triangles | Bytes |
+|---|---:|---:|---:|
+| kit-seat.glb | 9813 | 3000 | 148544 |
+| kit-stick.glb | 9823 | 2198 | 114736 |
+| kit-bunk.glb | 9831 | 2100 | 112588 |
+
+TRELLIS.2 used the same first-pass settings as the expedition kit with mesh seed 1, 12,000 source faces and 1024 px color. After checking the textured turnarounds, we ran game_ready.mjs with +Z input facing, 768 px WebP, level 0.75, no metal/roughness map and meshopt. The seat faces the forward window. The stick pivots with steering. Bunks face the center aisle.
+
 ## Expedition and boarding kit
 
 Each file lives in `models/kit-<id>.glb`. The [shared loader](../src/kit.js) decodes each type on demand,

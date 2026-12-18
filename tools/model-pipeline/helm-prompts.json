@@ -1,0 +1,24 @@
+{
+  "size": 768,
+  "count": 4,
+  "concepts": [
+    {
+      "id": "seat",
+      "seed": 9810,
+      "prompt": "One stylized 3D sci-fi game asset, a single starfighter pilot chair with segmented black padded seat and backrest, high armored white headrest, two armrests, orange racing harness straps and compact pedestal foot, empty seat facing viewer. Clean hard surface, chunky low poly industrial design, worn off-white armor panels, charcoal machinery and teal enamel accents. Front view very slightly from above and slightly to one side. Whole object centered with margin, plain light grey background, soft even studio lighting, no shadow, no ground, no person, no room, no lettering.",
+      "selectedSeed": 9813
+    },
+    {
+      "id": "stick",
+      "seed": 9820,
+      "prompt": "One stylized 3D sci-fi game asset, a single short chunky flight control joystick with an ergonomic dark graphite pistol grip and bright red thumb trigger plus orange buttons on top, on a ribbed rubber boot and solid wide ivory rectangular base with teal edge, standalone compact cockpit flight stick controller. Clean hard surface, chunky low poly industrial design, worn off-white armor panels, charcoal machinery and teal enamel accents. Front view very slightly from above and slightly to one side. Whole object centered with margin, plain light grey background, soft even studio lighting, no shadow, no ground, no person, no room, no lettering.",
+      "selectedSeed": 9823
+    },
+    {
+      "id": "bunk",
+      "seed": 9830,
+      "prompt": "One stylized 3D sci-fi game asset, a single horizontal capsule bunk bed module with a large open front revealing a flat dark blue quilt mattress and white pillow inside, rounded chamfered ivory shell around the sleeping nook, thick built-in cyan strip light overhead, long side facing viewer, no glass. Clean hard surface, chunky low poly industrial design, worn off-white armor panels, charcoal machinery and teal enamel accents. Front view very slightly from above and slightly to one side. Whole object centered with margin, plain light grey background, soft even studio lighting, no shadow, no ground, no person, no room, no lettering.",
+      "selectedSeed": 9831
+    }
+  ]
+}

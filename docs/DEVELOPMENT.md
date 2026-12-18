@@ -42,6 +42,8 @@ src/
   trails.js           Oceanic route selection, tide and arch coordinates
   landing.js          batched apron markings and trail beacons
   kit.js              shared loader for seam and interior GLBs
+  helm.js             instrument surfaces, canopy and live flight data
+  cabin.js            crew deck, parent view, collision and stations
   deck.js             room layouts, doors, occupancy and cover
   deck-art.js         wall and floor batches, fixtures, signs and emergency lighting
   interior.js         boarding environment, crew and loot
@@ -164,6 +166,10 @@ Optional fields: `count` (projectiles per shot), `aoe`, `homing`. Personal weapo
 ## Testing
 
 For the biome browser tests install Python Playwright and Chromium, then serve the built dist/ directory on port 8766. Run `python tests/biome-test.py` or pass biome IDs such as `ice volcanic`. Set STARWARD_URL or CHROME_PATH to override the server and browser, BIOME_TIERS to a comma-separated list of preset indices, and BIOME_SHOTS to a directory for optional screenshots.
+
+Run `node tests/helm.mjs` for telemetry and access rules. Serve the built game on port 8766 and run `python tests/helm-test.py` with Playwright and Chromium. The script drives touch, keyboard and simulated gamepad input, checks twenty Low cabin round trips and tests missing models. Set HELM_TIERS to a comma-separated subset of 0, 1, 2 and missing. It places the test captain near fixtures and uses a reduced device scale for software rendering.
+
+The cabin is a separate mode above paused flight or ground. The forward window uses one render target per visit. Release it in env.dispose. The flight dashboard renders after bloom and before output, or after the direct world draw with depth cleared. Never attach cabin state to the serialized player.
 
 Run `node tests/deck.mjs` to flood-test deck layouts. With the same local server, run `python tests/deck-test.py` to exercise the Low, detailed and failed-download paths. Use DECK_SHOTS to save room images. Run `python tests/coast-touch.py` to check the landscape touch layout, partial mining and relative draw cost in software Chrome. This test does not measure phone hardware.
 

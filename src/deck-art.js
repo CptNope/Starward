@@ -10,14 +10,28 @@ const glow = color => new THREE.MeshBasicMaterial({ color });
 
 // A single normalized fallback for each kind of furnishing. Geometry and hit
 // volumes are fitted to the same floor sockets on every preset.
-function proxy(id) {
+export function proxy(id) {
   const g = new THREE.Group();
   const part = (color, x, y, z, w, h, d) => {
     const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color));
     o.position.set(x, y, z); g.add(o);
   };
   const body = 0x425365, edge = 0x9aaab7, black = 0x172331;
-  if (id === 'cargo') {
+  if (id === 'stick') {
+    part(black, 0, 0.09, 0, 1, 0.18, 1);
+    part(body, 0, 0.53, 0, 0.35, 0.84, 0.38);
+    part(0xff7034, 0, 0.88, 0.18, 0.22, 0.15, 0.16);
+  } else if (id === 'seat') {
+    part(body, 0, 0.28, 0, 1, 0.56, 0.96);
+    part(edge, 0, 0.63, -0.35, 0.9, 0.74, 0.3);
+    part(black, 0, 0.69, -0.18, 0.76, 0.56, 0.18);
+    for (const x of [-0.42, 0.42]) part(edge, x, 0.54, 0, 0.16, 0.24, 0.82);
+  } else if (id === 'bunk') {
+    part(body, 0, 0.5, -0.38, 1, 1, 0.24);
+    for (const y of [0.1, 0.95]) part(edge, 0, y, 0, 1, 0.1, 1);
+    for (const x of [-0.46, 0.46]) part(edge, x, 0.5, 0, 0.08, 1, 1);
+    part(0x37648c, 0, 0.24, 0, 0.9, 0.18, 1);
+  } else if (id === 'cargo') {
     part(edge, 0, 0.50, 0, 1, 1, 0.85);
     for (const x of [-0.31, 0, 0.31]) for (const y of [0.27, 0.73]) {
       part(0xd37737, x, y, 0, 0.28, 0.41, 0.98);
@@ -41,7 +55,7 @@ function proxy(id) {
   return bake(g).children[0];
 }
 
-function signs(scene, text, position, yaw, width, height, accent, display = false) {
+export function signs(scene, text, position, yaw, width, height, accent, display = false) {
   const c = document.createElement('canvas');
   c.width = 768; c.height = display ? 320 : 144;
   const ctx = c.getContext('2d');

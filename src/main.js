@@ -14,6 +14,7 @@ import { Audio } from './audio.js';
 import { Music } from './music.js';
 import { SpaceMode } from './space.js';
 import { OnFootMode } from './onfoot.js';
+import { makeCabin, cabinBlock } from './cabin.js';
 import { makeGroundEnv } from './ground.js';
 import { makeInteriorEnv } from './interior.js';
 import { planetTexture, nebulaTexture, starfield, glowSprite, litMat, texJobs } from './models.js';
@@ -44,9 +45,20 @@ class Game {
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.75, 0.5, 0.82);
     const bloomSize = this.bloom.setSize.bind(this.bloom);
     this.bloom.setSize = (w, h) => bloomSize(Math.max(64, Math.round(w * Q.bloomRes * 2)), Math.max(64, Math.round(h * Q.bloomRes * 2)));
-    this.composer.addPass(this.renderPass); this.composer.addPass(this.bloom); this.composer.addPass(new OutputPass());
+    this.composer.addPass(this.renderPass); this.composer.addPass(this.bloom);
+    // The bloom pass changes targets. Bind its result before clearing depth.
+    this.helmPass = {
+      enabled: false, needsSwap: false, setSize() {},
+      render: (renderer, write, read) => {
+        renderer.setRenderTarget(read);
+        this.drawHelm();
+      },
+    };
+    this.composer.addPass(this.helmPass);
+    this.composer.addPass(new OutputPass());
     this.governor = new FrameGovernor(this);
     this.applyResolution();
+    this.modes = [];
     this.input = new Input(this.canvas);
     this.touch = new Touch(this); this.input.touchSource = this.touch;
     // Esc (or alt-tab) frees the mouse without a key event reaching the page: pause instead of
@@ -57,7 +69,6 @@ class Game {
     this.music = new Music(this);
     if (this.settings.sfxVol !== undefined) this.audio.vol = 0.35 * this.settings.sfxVol;
     this.ui = new UI(this);
-    this.modes = [];
     this.clock = new THREE.Clock();
     addEventListener('resize', () => this.resize());
     // Browsers only allow sound after a user gesture: any click, key or tap unlocks music and effects.
@@ -87,11 +98,21 @@ class Game {
     this.applyResolution();
   }
   persistSettings() { try { localStorage.setItem('starward-settings', JSON.stringify(this.settings)); } catch (e) {} }
+  drawHelm() {
+    const { scene, camera } = this.mode.cockpit, r = this.renderer;
+    const auto = r.autoClear;
+    r.autoClear = false;
+    try { r.clearDepth(); r.render(scene, camera); }
+    finally { r.autoClear = auto; }
+  }
   renderFrame(scene, camera) {
+    this.helmPass.enabled = !!this.mode?.prepareCockpit?.();
+    this.ui.hud.classList.toggle('seated', this.helmPass.enabled);
     if (this.mode && this.mode.proj) this.mode.proj.setCamera(camera, this.renderer), this.mode.proj.fxBudget = Q.fx;
     const useBloom = this.settings.bloom && Q.bloom;
+    this.bloom.strength = this.mode?.env?.home ? 0.19 : 0.75;
     if (useBloom) { this.renderPass.scene = scene; this.renderPass.camera = camera; this.composer.render(); }
-    else this.renderer.render(scene, camera);
+    else { this.renderer.render(scene, camera); if (this.helmPass.enabled) this.drawHelm(); }
   }
   resize() {
     this.applyResolution();
@@ -137,6 +158,7 @@ class Game {
     try {
       const d = JSON.parse(localStorage.getItem(SAVE_KEY));
       this.U = genUniverse(d.seed); this.player = d.player;
+      this.player.surveyLens ??= false;
       this.ui.modal = null; this.ui.overlay.style.display = 'none';
       this.stockCache = {}; this.boardCache = {}; this.barCache = {};
       const ld = this.player.lastDock || { sysId: this.player.systemId, stationId: 0 };
@@ -207,6 +229,53 @@ class Game {
     setTimeout(() => this.ui.entryFx(false), 250);
     this.addXP(this.player.landed <= 50 ? 10 : 2, null);
   }
+  enterCabin() {
+    const m = this.mode, ui = this.ui;
+    const dock = ui.modal === 'station' && ui.stationMode === m;
+    if ((ui.modal && !dock) || !m || this.jumping) return;
+    const denied = cabinBlock(m, dock);
+    if (denied) return ui.toast(denied, '#ffb05a');
+    const origin = dock ? { station: ui.station, tab: ui.stab } : {};
+    if (dock) ui.close();
+    if (m.kind === 'ground') m.savePlayer();
+    else {
+      m.savePlayerShip();
+      m.player.vel.set(0, 0, 0); m.player.throttle = 0;
+      m.player.boosting = m.cruiseOn = false; m.cruise = 0;
+      m.aimDir = null; m.stickPitch = m.stickYaw = 0;
+    }
+    this.pushFoot(makeCabin(this, m, origin));
+    this.fadeSeat();
+  }
+  fadeSeat() {
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      this.canvas.animate([{ opacity: 0.18 }, { opacity: 1 }], { duration: 230, easing: 'ease-out' });
+  }
+  leaveCabin(f, helm) {
+    if (this.mode !== f || !f.env.home) return;
+    const { station, tab } = f.env.origin;
+    this.fadeSeat();
+    let parent = this.popFoot(f);
+    if (parent.kind === 'ground') {
+      if (!helm) return;
+      this.leaveSurface(parent);
+      parent = this.mode;
+    }
+    if (station && !helm) {
+      this.ui.sel = null;
+      this.ui.openStation(station, parent, tab);
+      return;
+    }
+    if (helm) {
+      parent.viewMode = this.settings.spaceView = 1;
+      this.persistSettings();
+    }
+    parent.player.throttle = 0; parent.player.vel.set(0, 0, 0);
+    parent.aimDir = null;
+    this.input.vc.x = this.input.vc.y = 0;
+    parent.updateCamera(0);
+    this.ui.toast('Helm controls online', '#7ee08a');
+  }
   board(space, ship, peaceful) {
     space.savePlayerShip();
     this.boardingShip = ship;
@@ -216,7 +285,8 @@ class Game {
   pushFoot(env) {
     const f = new OnFootMode(this, env);
     this.modes.push(f); f.init();
-    this.input.requestLock();
+    if (!this.touch.active && !this.input.padActive) this.input.requestLock();
+    f.updateCamera(0);
   }
   popFoot(f) {
     f.savePlayer();
@@ -314,6 +384,7 @@ class Game {
     for (const w of s.ships.filter(x => x.ally)) s.removeShip(w);
     s.ships = s.ships.filter(x => x.alive);
     s.spawnWingmenNow();
+    this.mode.env?.syncCrew?.();
   }
   afterMenu() { if (this.mode && !this.ui.modal && !this.touch.active && this.input.lastDevice === 'kbm' && (this.mode.kind !== 'space' || this.settings.flight !== 'classic')) this.input.requestLock(); }
 
@@ -414,7 +485,9 @@ class Game {
       // on the landing map, the same keys that opened it confirm the marked spot
       else if (ui.modal === 'landing' && (inp.pressed('Enter') || inp.pressed('KeyL') || inp.pressed('KeyE'))) ui.handlers.landgo.call(ui, 'sel');
       if (!ui.modal) {
-        this.mode.update(dt);
+        const current = this.mode;
+        if ((inp.pressed('KeyB') || inp.gpPressed(12)) && (current.kind === 'space' || current.kind === 'ground')) this.enterCabin();
+        if (current === this.mode) current.update(dt);
         this.player.time += dt;
         this.saveTimer -= dt; if (this.saveTimer <= 0) { this.saveTimer = 90; this.save(false); }
       }

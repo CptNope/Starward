@@ -282,7 +282,8 @@ export function buildCharacter(sp, seed, outfit = 0x445566, opts = {}) {
   gun.add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.34, 6).translate(0, -0.53, -0.02), gm)); // barrel
   gun.add(_box(0.03, 0.16, 0.03, lm, 0, -0.18, -0.085));         // energy strip
   const muzzle = new THREE.Object3D(); muzzle.position.set(0, -0.72, -0.02); gun.add(muzzle);
-  ud.gun = gun; ud.muzzle = muzzle;
+  if (opts.unarmed) { AR.hand.remove(gun); disposeTree(gun); }
+  else { ud.gun = gun; ud.muzzle = muzzle; }
   segs.push([spine, new Set([AL.sh, AR.sh])], [hips, new Set([spine, LL.hip, LR.hip, ...(ud.tail ? [ud.tail] : [])])]);
 
   // a ComfyUI-made hero model for this role, when one is loaded, takes over the rig before baking.
