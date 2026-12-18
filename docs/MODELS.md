@@ -25,6 +25,18 @@ The tools that made them, with every dependency linked, are in
 
 About 11 MB in total, loaded in the background after the title screen appears.
 
+## Base modules
+
+[Concepts and selected seeds](../tools/model-pipeline/base-prompts.json) for the [ComfyUI workflow](../tools/model-pipeline/SKILL.md). Four 640 px MOSS-Image concepts per module. TRELLIS.2 used seed 1, a 12,000-face target and 1024 px textures, then game_ready used level 0.82 and MR 0.
+
+| File | Pick | Seed | Raw front | Texture | Triangle target | Final triangles | Bytes |
+|---|---:|---:|---|---:|---:|---:|---:|
+| kit-vault.glb | 3 | 14612 | −Z | 512 | 2050 | 2158 | 117076 |
+| kit-solar.glb | 3 | 14622 | +Z | 512 | 2400 | 2400 | 107284 |
+| kit-drill.glb | 1 | 14630 | +Z | 768 | 3100 | 4458 | 240248 |
+
+All three add **464,608 bytes** on demand. The roof pair shares one solar asset. The shelter shell, open doorway, stairs and collision volumes are built in [base-art.js](../src/base-art.js). Low uses procedural equipment, also visible during loading and when requests fail.
+
 ## Planetary settlements
 
 The [local ComfyUI skill](../tools/model-pipeline/SKILL.md) produced four 640 px MOSS-Image concepts per object. See [prompts and picks](../tools/model-pipeline/settlement-prompts.json). TRELLIS.2 used seed 1, a 12,000-face target and 1024 px textures. All three models face +Z before export. The optimizer used level 0.82 and MR 0.

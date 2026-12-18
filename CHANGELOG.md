@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Planetary bases
+
+- Open Bases with N to preview, rotate and build one walk-in shelter per planet. Return from the survey map and track your base on foot.
+- Store gear and cargo locally. Upgrade to a 48-slot vault, add rooftop solar for faster shield recovery and collect ore from a powered drill.
+- Save each build and transfer immediately. Recover construction parts by dismantling an empty shelter.
+
 ## Unreleased — Planetary settlements
 
 - Visit trading settlements, research colonies and mining towns. Walk into the contract hall, clinic and workshop or browse gear at the bazaar.

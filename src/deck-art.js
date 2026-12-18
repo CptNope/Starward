@@ -17,7 +17,30 @@ export function proxy(id) {
     o.position.set(x, y, z); g.add(o);
   };
   const body = 0x425365, edge = 0x9aaab7, black = 0x172331;
-  if (id === 'hab') {
+  if (id === 'vault') {
+    part(body,0,0.5,0,1,0.9,0.95);
+    for (const s of [-1,1]) {
+      part(edge,0,0.5+0.43*s,0,0.95,0.14,1);
+      part(0xf88634,s*0.35,0.5,0,0.08,1,1);
+    }
+    part(0x4ce3e4,0,0.5,0.48,0.2,0.36,0.06);
+  } else if (id === 'solar') {
+    part(body,0,0.16,0,0.9,0.32,0.94);
+    part(edge,0,0.58,0,1,0.14,0.99);
+    g.children.at(-1).rotation.x = 0.7;
+    for (let i=-2;i<=2;i++) {
+      part(0x223f73,i*0.19,0.65,0.06,0.18,0.06,0.94);
+      g.children.at(-1).rotation.x = 0.7;
+    }
+  } else if (id === 'drill') {
+    for (const s of [-1,1]) {
+      part(0xf88634,s*0.4,0.44,0,0.15,0.88,0.52);
+      part(body,s*0.4,0.08,0,0.2,0.16,1);
+    }
+    part(edge,0,0.9,0,0.96,0.2,0.66);
+    part(black,0,0.48,0,0.22,0.86,0.22);
+    for (let i=0;i<6;i++) part(body,0,0.2+i*0.1,0,0.35,0.06,0.35);
+  } else if (id === 'hab') {
     for (const [y,w,h,col] of [[0.14,1,0.28,body],[0.44,0.94,0.32,edge],[0.68,0.94,0.16,black],
       [0.82,0.98,0.12,edge],[0.94,0.75,0.12,body]]) {
       const geo = new THREE.CylinderGeometry(w/2,w/2,h,12).translate(0,y,0);

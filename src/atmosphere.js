@@ -232,6 +232,7 @@ export function addAtmosphere(scene, env, rng) {
     clock.value = mode.time;
     fields.update(mode.time);
     plumes.update(mode.time);
+    weather.points.visible = !env.sheltered?.(mode.me.pos);
     weather.update(mode.me.pos);
   };
 }

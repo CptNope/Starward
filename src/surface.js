@@ -54,7 +54,7 @@ function sampler(grid) {
   };
 }
 
-export function makeSurface(U, sys, planet, biome) {
+export function makeSurface(U, sys, planet, biome, base = null) {
   const sites = makeSites(U, sys, planet);
   const noise = new Noise(planet.seed), r = new RNG(planet.seed).fork('landforms');
   const id = biome.id, amp = amplitudes[id] || 16;
@@ -168,6 +168,7 @@ export function makeSurface(U, sys, planet, biome) {
   const [camp] = populate(new RNG(planet.seed).fork('camp'), 1, 40);
   const zones = makeZones(planet.seed, id, baseHeight, waterY, [...flats, ...resources], trails);
   function suitable(p) {
+    if (base && distance(base,p) < PAD_CLEAR) return false;
     if (trails && nearTrail(trails, p.x, p.z, 25) && distance(p, origin) > 1) return false;
     if (zones.some(z => distance(p, z) < z.r + 40)) return false;
     if (flats.some(f => distance(p, f) < (f === arch ? 58 : PAD_CLEAR - 0.01)) ||

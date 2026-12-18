@@ -2,6 +2,8 @@ import { TIERS, SKILLS, SKILL_TREES, SLOT_LABELS, HULL_CLASSES, DAMAGE_TYPES, SP
 import { shipStats, personalStats, canLearn, repLabel, crewCap, cargoUsed, SHIP_SLOTS, PERSONAL_SLOTS, slotAccepts, xpForLevel, changeRep } from './player.js';
 import { getSystem, dist, npcLine, genNPC } from './gen/universe.js';
 import { genItem, genMedkit, COMMODITIES, itemPower, salvageParts, upgradeCost, reforgeCost, upgradeItem, reforgeItem, canCraft } from './gen/items.js';
+import { basesPage, baseHandlers, clearDraft } from './base-panel.js';
+import { socket } from './bases.js';
 import { board } from './dispatch.js';
 import { activeHere } from './settlements.js';
 import { crewPage, manage, conversation } from './crew-panel.js';
@@ -297,15 +299,16 @@ export class UI {
 
   // ---------------- Overlay framework ----------------
   open(kind, html) {
+    if (kind !== 'placement') clearDraft(this);
     this.modal = kind; this.overlay.innerHTML = html; this.overlay.style.display = 'flex';
     $('#toasts').classList.add('over');
     this.game.input.releaseLock(); this.tip.style.display = 'none';
   }
-  close() { this.terminal = null; this.design = null; this.modal = null; this.land = null; this.dlgButtons = []; this.overlay.style.display = 'none'; this.overlay.innerHTML = ''; this.tip.style.display = 'none'; $('#toasts').classList.remove('over'); this.game.audio.ui(); this.game.afterMenu(); }
+  close() { clearDraft(this); this.terminal = null; this.design = null; this.modal = null; this.land = null; this.dlgButtons = []; this.overlay.style.display = 'none'; this.overlay.innerHTML = ''; this.tip.style.display = 'none'; $('#toasts').classList.remove('over'); this.game.audio.ui(); this.game.afterMenu(); }
   onHover(e) {
     const el = e.target.closest('[data-tip]');
     if (!el) { this.tip.style.display = 'none'; return; }
-    const it = this.findItem(el.dataset.tip);
+    const it = this.findItem(el.dataset.tip) || (this.tab === 'bases' && this.game.mode?.env?.base?.inventory.find(i => i.id === el.dataset.tip));
     if (!it) { this.tip.style.display = 'none'; return; }
     const cmp = this.equippedFor(it);
     this.tip.innerHTML = itemHTML(it, cmp && cmp !== it ? cmp : null);
@@ -330,9 +333,10 @@ export class UI {
   }
 
   // ---------------- Main menu (tabs) ----------------
+  tab_bases() { return basesPage(this.game,esc); }
   openMenu(tab = this.tab) {
     this.tab = tab;
-    const tabs = [['inventory', 'Inventory'], ['character', 'Character'], ['crew', 'Crew'], ['skills', 'Skills'], ['missions', 'Missions'], ['factions', 'Factions'], ['career', 'Career'], ['galaxy', 'Galaxy Map'], ['guide', 'Guide']];
+    const tabs = [['inventory', 'Inventory'], ['character', 'Character'], ['crew', 'Crew'], ['bases', 'Bases'], ['skills', 'Skills'], ['missions', 'Missions'], ['factions', 'Factions'], ['career', 'Career'], ['galaxy', 'Galaxy Map'], ['guide', 'Guide']];
     const body = this['tab_' + tab]();
     this.open('menu', `<div class="panel big"><div class="tabs">${tabs.map(([k, n]) => `<button data-a="tab" data-v="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('')}<button class="x" data-a="close">✕</button></div><div class="pbody">${body}</div></div>`);
     if (tab === 'galaxy') this.drawMap();
@@ -697,7 +701,7 @@ export class UI {
     this.open('landing', `<div class="panel dlg land"><div class="dh"><div><div class="dn">Land on ${esc(pl.data.name)} <small class="small">${P.career?.biomes.includes(pl.data.biome) ? '✓ Biome logged' : '<span class="up">New biome · Pathfinder</span>'}</small></div><div class="muted">${esc(env.biome.name)} world · Threat ${pl.data.hostility} · ${esc(env.profile.weather)} · <span class="haz">⚠ ${esc(env.profile.danger)}</span></div></div></div>
       <div class="landgrid"><canvas id="landmap" width="360" height="360"></canvas>
       <div class="acts col"><div class="muted small">Click the survey map to choose where to set down, or pick a site. ${P.surveyLens && !P.mineralFilter ? '<br><span class="rl">Gold circles mark mineral areas.</span>' : ''}${env.trails ? '<br>Arch trails · Cyan ridge or amber tidal shortcut with predators. ' : ''}<span id="padstatus">The marker shows where your ship will land.</span></div>
-      ${selector}<button data-a="landgo" data-v="sel" class="go primary">Land at the marker</button>${sites}<button data-a="close">Cancel</button></div></div></div>`);
+      ${selector}<button data-a="landgo" data-v="sel" class="go primary">Land at the marker</button>${env.base ? '<button data-a="landgo" data-v="base" class="up">Land near my base</button>' : ''}${sites}<button data-a="close">Cancel</button></div></div></div>`);
     const cv = $('#landmap', this.overlay);
     cv.addEventListener('pointerdown', (e) => {
       const r = cv.getBoundingClientRect(), S = env.size;
@@ -752,6 +756,11 @@ export class UI {
       ctx.fillStyle = 'rgba(45,13,6,.74)'; ctx.fill();
       ctx.strokeStyle = '#ffb05a'; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.fillStyle = '#ffe4b4'; ctx.fillText('!', x, y + 4);
+    }
+    if (L.env.base) {
+      const {x,z} = L.env.base;
+      ctx.lineWidth = 3; ctx.strokeStyle = '#052a31'; ctx.fillStyle = '#74ffd1';
+      ctx.strokeText('⌂ Base',px(x),px(z)); ctx.fillText('⌂ Base',px(x),px(z));
     }
     for (const s of L.env.sites) {
       ctx.fillStyle = s.color; ctx.strokeStyle = '#04070d'; ctx.lineWidth = 2;
@@ -852,7 +861,7 @@ export class UI {
       <div class="acts"><button data-a="${g.player ? 'pauseback' : 'titleback'}">Back</button></div></div>`);
   }
   controls() {
-    this.open('pause', `<div class="panel dlg wide"><div class="dn big">Controls</div><div class="cols2"><div><h3>Flying</h3><div class="keys">Mouse — aim; the ship turns to follow (click to capture the mouse)<br>W / S or wheel — throttle · X — all stop<br>A / D — yaw · Q / E — roll<br>Shift — boost · C — cruise drive<br>LMB / Space — guns · RMB / F — missile<br>T — cycle targets · R — target ahead<br>E — dock / board / hail · L — land<br>B — cabin at rest or at landed hatch<br>V — camera (chase, cockpit, wide) · M — galaxy map</div>
+    this.open('pause', `<div class="panel dlg wide"><div class="dn big">Controls</div><div class="cols2"><div><h3>Flying</h3><div class="keys">Mouse — aim; the ship turns to follow (click to capture the mouse)<br>W / S or wheel — throttle · X — all stop<br>A / D — yaw · Q / E — roll<br>Shift — boost · C — cruise drive<br>LMB / Space — guns · RMB / F — missile<br>T — cycle targets · R — target ahead<br>E — dock / board / hail · L — land<br>B — cabin at rest or at landed hatch<br>V — camera (chase, cockpit, wide) · M — galaxy map<br>N — bases and surface construction</div>
       <div class="acts col"><button data-a="toggleFlight">Mouse flight: ${this.game.settings.flight === 'classic' ? 'Classic (cursor sets turn rate)' : 'Mouse aim (ship follows the cursor)'}</button></div></div><div><h3>On foot</h3><div class="keys">WASD — move · Mouse — look<br>LMB — fire · R — reload · 1 / 2 — swap weapon<br>Space — jump · Shift — sprint<br>E — talk / loot / mine / exit · H — medkit<br>V — first / third person</div><h3>Menus</h3><div class="keys">I / Tab — inventory · K — skills · J — missions<br>M — galaxy map · Esc / P — pause</div><h3>Gamepad</h3><div class="keys">Sticks fly / move & look · RT fire · LT missile · RB boost · A interact/jump · B target ahead/interact · Y target/swap · X reload · L3 cruise / sprint · R3 camera · D-pad up cabin · Start pause<br>Menus: D-pad moves · A selects · B back · LB / RB tabs</div></div></div><div class="acts"><button data-a="${this.game.player ? 'pauseback' : 'titleback'}">Back</button></div></div>`);
   }
   title() {
@@ -870,11 +879,13 @@ export class UI {
 
 // ---------------- Click handlers ----------------
 UI.prototype.handlers = {
+  ...baseHandlers,
   local(v) { const [action, id] = v.split('/'); board(this, this.terminal, action, id); },
   trackLocal(id) {
     const g = this.game;
     if (!g.player.missions.some(m => m.type === 'local' && m.id === id)) return;
     g.player.trackedLocal = id;
+    if (g.mode.kind === 'ground') g.mode.trackBase = false;
     g.save(false); this.refresh();
   },
   crew(key) { manage(this, key); },
@@ -929,7 +940,8 @@ UI.prototype.handlers = {
   landgo(v) {
     const L = this.land; if (!L) return;
     let site = L.sel;
-    if (v !== 'sel') { const s = L.env.sites[+v]; if (!s) return; const d = Math.hypot(s.x, s.z) || 1; site = { x: s.x - s.x / d * PAD_CLEAR, z: s.z - s.z / d * PAD_CLEAR, siteIndex: +v }; }
+    if (v === 'base' && L.env.base) site = { ...socket(L.env.base,0,PAD_CLEAR+2), home:true };
+    else if (v !== 'sel') { const s = L.env.sites[+v]; if (!s) return; const d = Math.hypot(s.x, s.z) || 1; site = { x: s.x - s.x / d * PAD_CLEAR, z: s.z - s.z / d * PAD_CLEAR, siteIndex: +v }; }
     const { space, pl } = L; this.close(); space.startDescent(pl, site);
   },
   hire(id) { const g = this.game, P = g.player; const n = this.barNpcs.find(x => x.id === id); if (!n || P.crew.some(c => c.id === id) || P.credits < n.hireCost || P.crew.length >= crewCap(P)) return; g.addCredits(-n.hireCost); P.crew.push(n); g.statsChanged(); this.toast(`${n.name} joined your crew`, '#7ee08a'); this.refresh(); },

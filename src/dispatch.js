@@ -37,6 +37,7 @@ export function useLocal(mode, it) {
   const current = localInteraction(mode);
   if (current?.id !== it.id || current.step !== it.step) return;
   if (stepLocal(p,town,it.id,it.step,mode.me.pos)) {
+    mode.trackBase = false;
     p.trackedLocal = it.id;
     const m = p.missions.find(job => job.id === it.id);
     g.ui.toast(m.step === m.steps.length ? 'Report to ' + town.name : 'Next · ' + m.steps[m.step].label, '#ffd34d');
@@ -58,6 +59,7 @@ export function board(ui, town, action, id) {
   if (action) {
     if (ui.modal !== 'dispatch' || ui.terminal !== town) return;
     if (action === 'take' && acceptLocal(p,town,id,env.sys,env.planet,faction)) {
+      mode.trackBase = false;
       p.trackedLocal = id;
       ui.toast('Contract accepted · follow the gold marker', '#ffda74');
       g.save(false);
@@ -116,7 +118,9 @@ export function localTarget(mode) {
     const d = distance(pos,town.board);
     if (d < best && !closed(mode,town)) { nearest = { ...town.board, name: town.name }; best = d; }
   }
-  const target = mission || nearest;
+  const base = mode.env.base;
+  const home = base && (mode.trackBase || distance(pos,base) < best) ? { ...base, name: 'My base' } : null;
+  const target = (mode.trackBase && home) || mission || home || nearest;
   if (!target) return null;
   const dx = target.x - pos.x, dz = target.z - pos.z;
   const side = dx * Math.cos(mode.yaw) - dz * Math.sin(mode.yaw);
@@ -124,7 +128,7 @@ export function localTarget(mode) {
   const d = Math.hypot(dx,dz);
   const arrow = forward > 0.8*d ? '↑' : forward < -0.92*d ? '↓' : side < 0 ? '←' : '→';
   const v = pos.clone().set(target.x, mode.env.height(target.x,target.z) + 2.8, target.z).project(mode.camera);
-  const color = mission ? '#ffcf50' : '#81efff';
+  const color = target === home ? '#74ffd1' : mission ? '#ffcf50' : '#81efff';
   const scale = Math.max(80,d*1.1);
   return {
     hud: (d < 3 ? '◆ ' : arrow + ' ') + target.name + ' · ' + Math.round(d) + ' m',

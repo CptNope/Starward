@@ -124,6 +124,10 @@ class Game {
     this.applyResolution();
     for (const m of this.modes) { m.camera.aspect = innerWidth / innerHeight; m.camera.updateProjectionMatrix(); }
     if (this.title) { this.title.camera.aspect = innerWidth / innerHeight; this.title.camera.updateProjectionMatrix(); }
+    if (this.ui.draft) {
+      const c = this.ui.draft.camera;
+      c.aspect = innerWidth/innerHeight; c.updateProjectionMatrix();
+    }
     if (this.ui.modal === 'menu' && this.ui.tab === 'galaxy') this.ui.drawMap();
   }
   buildTitleScene() {
@@ -158,7 +162,8 @@ class Game {
       localStorage.setItem(SAVE_KEY, JSON.stringify({ seed: this.U.seed, player: this.player }));
       this.persistSettings();
       if (announce) this.ui.toast('Game saved', '#7ee08a');
-    } catch (e) { if (announce) this.ui.toast('Could not save in this browser', '#ff7a5a'); }
+      return true;
+    } catch (e) { if (announce) this.ui.toast('Could not save in this browser', '#ff7a5a'); return false; }
   }
   loadGame() {
     try {
@@ -239,6 +244,7 @@ class Game {
     this.landedPlanet = planet;
     const env = makeGroundEnv(this, sys, planet, site);
     this.pushFoot(env);
+    this.mode.trackBase = !!site?.home;
     setTimeout(() => this.ui.entryFx(false), 250);
     this.addXP(this.player.landed <= 50 ? 10 : 2, null);
   }
@@ -487,7 +493,7 @@ class Game {
     if (this.mode && !this.jumping) {
       // global hotkeys
       if (!ui.modal || ['menu'].includes(ui.modal)) {
-        const map = { KeyI: 'inventory', Tab: 'inventory', KeyK: 'skills', KeyM: 'galaxy', KeyJ: 'missions', KeyG: 'guide' };
+        const map = { KeyN: 'bases', KeyI: 'inventory', Tab: 'inventory', KeyK: 'skills', KeyM: 'galaxy', KeyJ: 'missions', KeyG: 'guide' };
         for (const [k, tab] of Object.entries(map)) if (inp.pressed(k)) { if (ui.modal === 'menu' && ui.tab === tab) ui.close(); else { ui.sel = null; ui.openMenu(tab); } }
         if (inp.gpPressed(8)) ui.modal === 'menu' ? ui.close() : ui.openMenu('inventory');
       }
@@ -503,7 +509,7 @@ class Game {
         this.player.time += dt;
         this.saveTimer -= dt; if (this.saveTimer <= 0) { this.saveTimer = 90; this.save(false); }
       }
-      this.renderFrame(this.mode.scene, this.mode.camera);
+      this.renderFrame(this.mode.scene, ui.draft?.camera || this.mode.camera);
     } else if (this.title && !this.mode) {
       const t = performance.now() * 0.00003; this.title.pl.rotation.y += dt * 0.03;
       this.title.camera.position.set(Math.sin(t) * 300, 100, 1200); this.title.camera.lookAt(this.title.pl.position);

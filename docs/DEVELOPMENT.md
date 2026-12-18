@@ -35,6 +35,9 @@ src/
   onfoot.js           OnFootMode: third-person controller, actors, AI, crates, deposits
   surface.js          deterministic landforms, site rolls, safe landing and resource positions
   ground.js           planet surface environment, props, settlements and wildlife
+  bases.js            site checks, construction, play-clock production and storage transactions
+  base-art.js         walk-in shelter, collisions and upgrade sockets
+  base-panel.js       placement camera, base directory and storage controls
   settlements.js      seeded layouts, local jobs, requirements and payment receipts
   settlement-art.js   walk-in service buildings, kit placement and collision
   dispatch.js         settlement terminal, field interactions and objective guidance
@@ -183,6 +186,8 @@ Optional fields: `count` (projectiles per shot), `aoe`, `homing`. Personal weapo
 For the biome browser tests install Python Playwright and Chromium, then serve the built dist/ directory on port 8766. Run `python tests/biome-test.py` or pass biome IDs such as `ice volcanic`. Set STARWARD_URL or CHROME_PATH to override the server and browser, BIOME_TIERS to a comma-separated list of preset indices, and BIOME_SHOTS to a directory for optional screenshots.
 
 Run `node tests/refit.mjs` for hull comparisons, transfer checks and scanner costs. Run `python tests/refit-test.py` with the built game on port 8766 for the cabin purchase, filter controls, shipyard and airlock. Set REFIT_SHOTS to an existing folder to save screenshots. The test places the captain near the fabricator and clears enemies programmatically.
+
+Run `node tests/bases.mjs` for placement across biomes, capacity limits, upgrades, failed saves and drill timing. Serve dist on port 8766 and run `python tests/base-test.py` with Playwright and Chrome. Use `BASE_TIERS=0,1,2,missing` and optional `BASE_SHOTS` for captures. The browser test supplies materials, positions the captain along the entrance path, drives touch controls and reloads the page. The optional player.bases dictionary uses system/planet keys. Save the player before rebuilding scene objects and roll back if local storage refuses the write.
 
 Run `node tests/settlements.mjs` for starter systems and local contract transactions. Run `node tests/terrain-audit.mjs STARWARD` to test routes to terminals, breakers, relays and residents across quality presets. Serve dist on port 8766 and run `python tests/settlement-test.py` with Playwright and Chrome. Set `SETTLEMENT_TIERS` to a comma-separated subset of 0, 1, 2 and missing. Set `SETTLEMENT_SHOTS` for captures. The browser test uses a seeded colony, moves the captain to interaction points and supplies an engineer and cargo.
 

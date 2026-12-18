@@ -95,10 +95,11 @@ export function exposureAt(env, pos, time) {
 
 export function applyExposure(me, stats, env, time, dt, field) {
   const inField = field?.exposed;
-  const safe = (env.pad && Math.hypot(me.pos.x - env.pad.x, me.pos.z - env.pad.z) <= 23) ||
+  const shelter = env.sheltered?.(me.pos);
+  const safe = shelter || (env.pad && Math.hypot(me.pos.x - env.pad.x, me.pos.z - env.pad.z) <= 23) ||
     env.towns?.some(t => Math.hypot(me.pos.x - t.center.x, me.pos.z - t.center.z) < 31);
   if (!inField && time - me.lastHit > 3) {
-    me.shield = Math.min(stats.pShieldMax, me.shield + stats.pShieldRegen * dt);
+    me.shield = Math.min(stats.pShieldMax, me.shield + stats.pShieldRegen * dt * (shelter && env.base.solar ? 2 : 1));
   }
   const rate = inField ? field.profile.drain : safe ? 0 : env.hazard * 0.5;
   if (!rate) return;

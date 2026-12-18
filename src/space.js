@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { baseAt } from './bases.js';
 import { RNG, hashInts, hashStr, clamp } from './rng.js';
 import { HULL_CLASSES, DAMAGE_TYPES, BIOMES, TIERS } from './data.js';
 import { getSystem, genShipDef, hostileToPlayer, factionsAtWar } from './gen/universe.js';
@@ -833,7 +834,7 @@ export class SpaceMode {
     for (const pl of this.planets) {
       const local = this.game.player.missions.some(m => m.type === 'local' && m.sysId === this.sysId && m.planetId === pl.data.id);
       const open = pl.ports.some(id => !hostileToPlayer(this.U, this.game.player, id));
-      marks.push({ name: pl.data.name + (local ? ' ◆ Job' : open ? ' · Settlement' : ''), d: pl.pos.distanceTo(p.pos) - pl.radius,
+      marks.push({ name: pl.data.name + (baseAt(this.game.player,this.sys,pl.data) ? ' · Base' : '') + (local ? ' ◆ Job' : open ? ' · Settlement' : ''), d: pl.pos.distanceTo(p.pos) - pl.radius,
         s: this.project(pl.pos), c: local ? '#ffd34d' : '#9fd8ff' });
     }
     for (const st of this.stations) marks.push({ name: st.data.name, d: st.pos.distanceTo(p.pos), s: this.project(st.pos), c: '#' + new THREE.Color(this.U.factions[st.data.faction].color).getHexString(), station: true });

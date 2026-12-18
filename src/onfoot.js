@@ -270,6 +270,11 @@ export class OnFootMode {
       if ((inp.pressed('Space') || inp.gpPressed(0)) && me.onGround) { me.velY = ps.jump * Math.sqrt(1 / env.gravity); me.onGround = false; }
       me.velY -= 25 * env.gravity * dt; me.pos.y += me.velY * dt;
       if (me.pos.y <= gy) { me.pos.y = gy; me.velY = 0; me.onGround = true; }
+      if (env.base && Math.abs(me.pos.x-env.base.x) < 5.4 && Math.abs(me.pos.z-env.base.z) < 5.4 &&
+          me.pos.y > env.base.floor+1.6) {
+        me.pos.y = env.base.floor+1.6;
+        me.velY = Math.min(0,me.velY);
+      }
       if (env.ceiling && me.pos.y > env.ceiling - 2.4) { me.pos.y = env.ceiling - 2.4; me.velY = Math.min(0, me.velY); }
       const moving = ml > 0.05;
       const firing = inp.mouse(0) || (gp && gp.rt > 0.4);
@@ -457,6 +462,7 @@ export class OnFootMode {
     if (fallen && this.game.player.inventory.some(it => it.kind === 'medkit'))
       return { type: 'revive', a: fallen, label: 'Revive ' + fallen.npc.name + ' · 1 medkit' };
     if (this.exit && p.distanceTo(this.exit.pos) < this.exit.r) return { type: 'exit', label: this.exit.label };
+    if (this.env.sheltered?.(p)) return { type: 'base', label: 'Base storage and upgrades' };
     if (this.env.towns) {
       const local = localInteraction(this);
       if (local) return local;
@@ -471,6 +477,7 @@ export class OnFootMode {
     const g = this.game;
     if (this.env.home) this.env.use(this, it);
     else if (it.type === 'exit') this.env.onExit(this);
+    else if (it.type === 'base') g.ui.openMenu('bases');
     else if (it.type === 'revive') rescue(this, it.a);
     else if (it.type === 'dispatch' || it.type === 'fieldwork') useLocal(this, it);
     else if (it.type === 'talk') g.ui.talk(it.a.npc, this, it.a);
@@ -543,11 +550,11 @@ export class OnFootMode {
     const w = ps.weapons[this.wIdx];
     const local = this.env.towns ? localTarget(this) : null;
     ui.footHud({
-      destination: local?.hud,
+      destination: this.env.sheltered?.(me.pos) ? 'Sheltered' + (this.env.base.solar ? ' · Shield recovery ×2' : '') : local?.hud,
       hp: me.hp / ps.hpMax, shield: me.shield / ps.pShieldMax, hpTxt: `${Math.ceil(Math.max(0, me.hp))}/${Math.round(ps.hpMax)}`, shieldTxt: `${Math.ceil(me.shield)}/${Math.round(ps.pShieldMax)}`,
       weapon: this.env.home ? this.env.room(me.pos.z) : w ? w.name : 'Unarmed', tier: w ? w.tier : 0, ammo: w ? (this.reloading > 0 ? 'Reloading…' : `${w._mag ?? w.weapon.mag} / ${w.weapon.mag}`) : '',
       team: this.party.length ? orders[this.order] + ' · ' + this.party.map(a => a.alive ? Math.ceil(100 * a.hp / a.hpMax) + '%' : 'DOWN').join(' / ') : '',
-      medkits: this.game.player.inventory.filter(i => i.kind === 'medkit').length, hazard: this.env.hazard, warning: this.field?.label, room: this.env.deck?.roomAt(me.pos.x, me.pos.z).name,
+      medkits: this.game.player.inventory.filter(i => i.kind === 'medkit').length, hazard: this.env.sheltered?.(me.pos) ? 0 : this.env.hazard, warning: this.field?.label, room: this.env.deck?.roomAt(me.pos.x, me.pos.z).name,
     });
     const cabin = this.kind === 'ground' && this.interact?.type === 'exit';
     const key = this.game.touch.active ? 'CABIN' : this.game.input.padActive ? 'D-pad ↑' : 'B';

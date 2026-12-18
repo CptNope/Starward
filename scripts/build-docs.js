@@ -233,6 +233,23 @@ Each system sets its own prices. In the Commodity exchange, goods marked *cheap 
 ${t(['Commodity', 'Base price'], COMMODITIES.map(c => [c.name, `${c.base} cr`]))}
 Cargo space depends on your hull. Mining on planets fills your hold for free, and Commerce lowers buy prices and raises sell prices.
 
+## Planetary bases
+
+Bring eight Raw Ore aboard. Refine four into two parts at the cabin fabricator and keep four in the hold. After touchdown open **Bases** with **N** or the menu and choose **Preview placement**. Arrows move the plan four metres. Rotate turns the amber doorway. Auto searches within 120 m of the captain. Build on a green footprint or cancel for free.
+
+One shelter fits on each planet. Look for dry, level ground at least 62 m from the current pad and the centre of the survey. Leave space for trails, wildlife, hazard fields, settlements, formations and resources.
+
+Walk inside to escape ambient exposure. Enemies can still enter. Press **E**, controller **B** or **USE** for storage and construction. Every unit of cargo or unequipped item takes one slot. Max moves as much as will fit. Construction and transfers save immediately in the current browser.
+
+| Module | Parts | Raw Ore | Benefit |
+|---|---:|---:|---|
+| Field shelter | 2 | 4 | Protected interior and 12 storage slots |
+| Cargo vault | 2 | 2 | Expand storage to 48 slots |
+| Solar array | 3 | 2 | Double indoor shield recovery and power a drill |
+| Ore drill | 4 | 4 | Requires solar. Collect one ore per 90 seconds of play, up to eight |
+
+The drill runs while you travel and stops when the hopper fills. Stored items stay on the planet through death, hull changes and reloads. Open Bases to locate the system. Fly to the marked planet, open its survey and choose **Land near my base**. To move house, empty the locker and collect the hopper before confirming dismantling. You get the construction parts back. Construction ore and uncollected drill output are lost.
+
 ## Contracts
 
 ${t(['Contract', 'What to do'], [['Bounty', 'A named ship and its escorts spawn when you arrive in the target system. Destroy it.'], ['Recover black box', 'Board the derelict and loot the recorder from its bridge.'], ['Courier run', 'Dock at the named station.'], ['Survey', 'Land on the named planet.'], ['Raid', 'Land on the named planet and defeat the warlord.']])}
@@ -264,7 +281,7 @@ ${t(['Key', 'Action'], [['Mouse', 'Aim; the ship follows (click to capture)'], [
 ${t(['Key', 'Action'], [['WASD · Mouse', 'Move · look'], ['Left mouse', 'Fire'], ['R', 'Reload'], ['1 / 2', 'Switch weapon'], ['Space · Shift', 'Jump · sprint'], ['E', 'Talk, loot, mine, use fixture or exit'], ['B', 'Enter cabin at landed hatch'], ['H', 'Medkit'], ['Q', 'Team orders'], ['V', 'First / third person']])}
 ### Menus
 
-${t(['Key', 'Menu'], [['I / Tab', 'Inventory'], ['K', 'Skills'], ['J', 'Missions'], ['M', 'Galaxy map'], ['G', 'Field Guide'], ['Esc / P', 'Pause']])}
+${t(['Key', 'Menu'], [['I / Tab', 'Inventory'], ['N', 'Bases'], ['K', 'Skills'], ['J', 'Missions'], ['M', 'Galaxy map'], ['G', 'Field Guide'], ['Esc / P', 'Pause']])}
 ### Touch
 
 - **Left thumb:** steer (flying) or move (on foot).

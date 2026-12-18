@@ -15,20 +15,27 @@ import { addFormations } from './formations.js';
 import { nearTrail } from './trails.js';
 import { townsFor } from './settlements.js';
 import { buildTown } from './settlement-art.js';
+import { baseAt, baseFloor, inside } from './bases.js';
+import { buildShelter } from './base-art.js';
+import { retire } from './loadout.js';
 import { dressLanding } from './landing.js';
 export { PAD_LIMIT, PAD_CLEAR };
 
 export function makeGroundEnv(game, sys, planet, site = null) {
   const U = game.U, P = game.player, N = SEGMENTS;
   const biome = BIOMES.find(b => b.id === planet.biome);
-  const surface = makeSurface(U, sys, planet, biome);
+  const base = baseAt(P, sys, planet);
+  const surface = makeSurface(U, sys, planet, biome, base);
   const { sites, arch, amp, noise, waterY, resolvePad } = surface;
   const level = sys.level, pad = resolvePad(site || undefined);
-  const height = surface.levelPad(pad), padY = height(pad.x, pad.z);
+  const terrain = surface.levelPad(pad), padY = terrain(pad.x, pad.z);
+  const height = (x,z) => baseFloor(env.base,x,z,terrain(x,z));
   const flats = [{ ...pad, r: 22 }, ...sites, ...(arch ? [arch] : [])];
   const stream = tag => new RNG(planet.seed).fork(tag);
   const profile = ECOLOGY[biome.id], zones = surface.zones;
-  const formations = formationSites(surface, planet, pad);
+  const formations = formationSites(surface, planet, pad)
+    .filter(f => !base || Math.hypot(f.x-base.x,f.z-base.z) >= f.r+16);
+  if (base) flats.push({ ...base, r: 15 });
 
   // ---- colliders ----
   const boxes = []; // {minX,maxX,minZ,maxZ,top}
@@ -56,7 +63,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
   // Reuse the same core for projectiles and the camera on every quality preset.
   const shotGrid = new Map();
   for (const p of formations) {
-    const cover = { x: p.x, z: p.z, r2: (p.r * 0.8) ** 2, top: height(p.x, p.z) + p.span * 0.52 };
+    const cover = { x: p.x, z: p.z, r2: (p.r * 0.8) ** 2, top: terrain(p.x, p.z) + p.span * 0.52 };
     for (let i = Math.floor((p.x - p.r) / 20); i <= Math.floor((p.x + p.r) / 20); i++) {
       for (let j = Math.floor((p.z - p.r) / 20); j <= Math.floor((p.z + p.r) / 20); j++) {
         const key = i + ',' + j;
@@ -76,6 +83,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
   };
 
   const env = {
+    surface, base, scenery: [], sheltered: pos => inside(env.base,pos),
     type: 'ground', level, gravity: planet.gravity, hazard: biome.hazard, bound: SIZE / 2 - 30, height, collide, blocksShot,
     title: `${planet.name} — ${biome.name} world · Threat ${planet.hostility}`, actors: [], crates: [], deposits: [], planet, biome,
     onExit: (mode) => game.leaveSurface(mode),
@@ -115,7 +123,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     const geo = new THREE.PlaneGeometry(SIZE, SIZE, N, N); geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position; const cols = new Float32Array(pos.count * 3);
     for (let k = 0; k < pos.count; k++) {
-      const x = pos.getX(k), z = pos.getZ(k), h = height(x, z);
+      const x = pos.getX(k), z = pos.getZ(k), h = terrain(x, z);
       pos.setY(k, h);
       tint(x, z, h).toArray(cols, k * 3);
     }
@@ -133,7 +141,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     env.update = (dt, mode) => { updateTerrain(mode.me.pos); set.update(mode.me.pos); weather(mode); for (const update of terminals) update(); };
     env.dispose = () => set.dispose();
     // props
-    scatterProps(scene, stream('props'), biome, height, addCircle, [...flats, ...formations], surface);
+    scatterProps(scene, stream('props'), biome, height, addCircle, [...flats, ...formations], surface, env.scenery);
     if (arch) {
       addArch(scene, arch, addCircle);
       dressCoast(scene, surface, pad, height, stream('tideline'));
@@ -156,6 +164,13 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     const terminals = env.towns.map(town => buildTown(scene, town, env, game, boxes));
     for (const [i, s] of sites.entries()) if (s.kind !== 'faction')
       buildSite(scene, s, env, stream(`site-${i}`), U, P, sys, boxes);
+    const permanent = boxes.length;
+    env.refreshBase = () => {
+      if (env.shelter) retire(env.shelter);
+      boxes.length = permanent;
+      env.shelter = env.base ? buildShelter(scene,env.base,boxes) : null;
+    };
+    env.refreshBase();
     // wildlife
     const r = stream('wildlife');
     const packs = Math.round(2 + planet.hostility * 0.8);
@@ -205,7 +220,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
       env.actors.push({ kind: 'npc', npc: boss, level: boss.level, team: 'h', aggro: 45, boss: true, missionId: m.id, pos: new THREE.Vector3(cx, 0, cz) });
     }
     const spawn = new THREE.Vector3(pad.x + 10, padY, pad.z + 10);
-    const landmark = env.towns.find(t => t.siteIndex === site?.siteIndex)?.board || arch;
+    const landmark = site?.home && base ? base : env.towns.find(t => t.siteIndex === site?.siteIndex)?.board || arch;
     const yaw = landmark ? Math.atan2(spawn.x - landmark.x, spawn.z - landmark.z) : 0.8;
     return { pos: spawn, yaw, exit: { pos: new THREE.Vector3(pad.x, padY, pad.z), r: 9, label: 'Board your ship (launch)' } };
   };
@@ -245,7 +260,7 @@ function terrainWindow(geo, pad) {
   return update;
 }
 
-function scatterProps(scene, r, biome, height, addCircle, flats, surface) {
+function scatterProps(scene, r, biome, height, addCircle, flats, surface, scenery) {
   const kinds = {
     desert: [['rock', 60], ['cactus', 50]], ice: [['spike', 70], ['rock', 40]], jungle: [['tree', 220], ['rock', 30], ['bush', 80]],
     volcanic: [['rock', 120], ['spike', 30]], toxic: [['shroom', 110], ['rock', 30]], barren: [['rock', 140]], ocean: [['tree', 165], ['bush', 60], ['rock', 30]], crystal: [['crystal', 120], ['rock', 40]],
@@ -287,6 +302,7 @@ function scatterProps(scene, r, biome, height, addCircle, flats, surface) {
       Pv.set(x, height(x, z) - (kind === 'rock' ? s * 0.3 : 0), z); QQ.setFromEuler(new THREE.Euler(kind === 'rock' ? roll.next() * 3 : roll.range(-0.1, 0.1), roll.next() * 6.28, 0)); S.set(s, s * (kind === 'rock' ? roll.range(0.5, 1) : 1), s);
       M.compose(Pv, QQ, S); for (const mm of meshes) mm.setMatrixAt(i, M);
       const cr = kind === 'rock' ? s * 0.8 : kind === 'tree' || kind === 'cactus' || kind === 'shroom' ? 0.5 * s : kind === 'spike' || kind === 'crystal' ? 0.7 * s : 0;
+      scenery.push({ x, z, r: kind === 'tree' ? 4*s : s });
       if (cr > 0.6) addCircle(x, z, cr);
     }
     for (const mm of meshes) { mm.count = placed; scene.add(mm); }

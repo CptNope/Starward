@@ -113,6 +113,15 @@ export const GUIDE = [
     <p>Each system sets its own prices. In the Commodity exchange, goods marked <span class="up">cheap here</span> are worth buying and goods marked <span class="down">in demand</span> are worth selling.</p>
     ${table(['Commodity', 'Base price'], COMMODITIES.map(c => [c.name, `${c.base} cr`]))}
     <p>Cargo space depends on your hull. Freighters carry the most. Mining on planets fills your hold for free. Commerce lowers buy prices and raises sell prices.</p>` },
+  { id: 'bases', title: 'Planetary bases', html: () => `
+    <h2>Build a field shelter</h2>
+    <p>Bring eight Raw Ore. Use the cabin fabricator twice to turn four ore into two parts. Keep the remaining four ore in the hold. After touchdown open <b>Bases</b> with <kbd>N</kbd> or the menu. Choose Preview placement. Arrows move four metres, Rotate turns the amber doorway and Auto finds a nearby site. Build on green. Cancel costs nothing.</p>
+    <p>Each planet supports one shelter. Keep 62 m clear of the active pad and central landing area. Move to open ground if the planner cannot find a dry, level site within 120 m.</p>
+    <p>Follow the marker inside for protection from ambient exposure. Hostiles can still enter. Use <kbd>E</kbd>, controller B or USE to reach the locker. Each unit of cargo or unequipped item takes one of 12 slots. Max moves what fits. Transfers and construction save immediately in this browser.</p>
+    <ul><li><b>Vault</b> · 2 parts and 2 ore expand the locker to 48 slots.</li>
+    <li><b>Solar</b> · 3 parts and 2 ore double shield recovery inside.</li>
+    <li><b>Drill</b> · After solar, spend 4 parts and 4 ore. Collect one ore per 90 seconds of play, up to eight. The drill runs while you travel.</li></ul>
+    <p>Open Bases to find the system. Fly to the planet marked Base and choose <b>Land near my base</b>. Storage stays on that world, even after death. Empty the locker and collect the hopper before dismantling. Only parts are refunded.</p>` },
   { id: 'contracts', title: 'Contracts', html: () => `
     <ul><li><b>Bounty</b> — a named ship and its escorts spawn when you arrive in the target system. Destroy it.</li><li><b>Recover black box</b> — board a derelict and loot the recorder from its bridge.</li><li><b>Courier run</b> — dock at the named station.</li><li><b>Survey</b> — land on the named planet.</li><li><b>Raid</b> — land on the named planet and defeat the warlord.</li></ul>
     <h4>Local work</h4>

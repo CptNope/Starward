@@ -27,7 +27,10 @@
 - [x] 0.15 · Replace faction outposts with named settlements, resident services and a starter port
 - [x] 0.15 · Add local deliveries, relay repairs and field surveys with crew bonuses
 - [x] 0.15 · Track surface objectives, save progress and prevent duplicate payments
-- [ ] 0.16 · Prototype a player-built surface shelter and storage module
+- [x] 0.16 · Preview, rotate and place a walk-in shelter with protected landing and settlement zones
+- [x] 0.16 · Save cargo and gear locally on each planet and return via the landing survey
+- [x] 0.16 · Add a cargo vault, solar power and capped ore production with ComfyUI models
+- [ ] 0.17 · Prototype crew assignments at bases and a settlement resupply contract
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
 
@@ -167,7 +170,21 @@ The survey uses squares for settlements, circles for pirate camps and diamonds f
 
 **Verification** — [Rules tests](../tests/settlements.mjs) covered 96 starter systems and 44 settlement boards. The [terrain audit](../tests/terrain-audit.mjs) checked routes and quality consistency across 154 planets. [Browser tests](../tests/settlement-test.py) passed on Low, Medium, High and with kit downloads blocked. They use touch controls, supply a test engineer and cargo, move the captain to interaction points, reload during active work and verify payment at the correct settlement. The renderer used software graphics.
 
-**Next** — Profile busy settlements on a physical phone and playtest job payouts. Prototype a placeable shelter and persistent storage with protected landing and settlement zones.
+### Planetary bases
+
+![A player-built shelter with solar panels and an ore drill on Gamma Vruijuith I](images/base-outside.jpg)
+
+**0.16** — Bring eight Raw Ore, refine four into two parts in the cabin and land. Open **N → Bases → Preview placement**. Use the arrows to reposition the foundation, rotate the amber doorway and build on green. The planner checks dry ground, grade, protected sites, resources, hazards and occupants. It keeps both the current and fallback pads clear. One shelter is available per planet.
+
+![Shelter interior with the upgraded vault, power display and bunks](images/base-inside.jpg)
+
+Walk inside to avoid ambient exposure. Use **E**, controller **B** or **USE** to store cargo or unequipped gear. The vault expands 12 slots to 48. Solar doubles shield recovery indoors and powers a drill. Its separate hopper holds eight ore and advances with game time, including travel. [Module recipes](PLAYER_GUIDE.md#planetary-bases) and [model settings](MODELS.md#base-modules) are recorded alongside the code.
+
+Every build and transfer saves immediately. A failed write cancels the change. The base directory identifies the system, and **Land near my base** returns to a clear pad. Storage stays on that planet. Empty it before dismantling to recover construction parts. The screenshots use in-game cameras on Medium.
+
+**Checks** — [Base rules](../tests/bases.mjs) cover all eight biomes and [browser tests](../tests/base-test.py) exercise touch placement, blocked walls, upgrades, inventory, save failure, reload, re-entry and dismantling. The STARWARD terrain audit covered 154 planets, 2,210 deposits and 5,728 actor placements across the three presets.
+
+**Next** — Test sustained performance on a physical phone and playtest storage costs and ore output. Explore assigning an engineer to a base and delivering supplies to a nearby settlement without duplicating stored items.
 
 ## Target trip
 

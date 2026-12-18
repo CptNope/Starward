@@ -105,6 +105,17 @@ h3{margin:14px 0 8px;font-size:15px;font-weight:600;color:#a9d8ff;letter-spacing
 .portrait{width:64px;height:64px;border-radius:10px;flex:none;border:1px solid var(--line);position:relative}.portrait span{position:absolute;left:0;right:0;top:20px;text-align:center;color:#111;letter-spacing:3px;font-size:14px}
 .death .dn{color:var(--red)}.keys{font-size:14px;line-height:1.8;color:#cfe0f5}
 .title{text-align:center;pointer-events:auto}.logo{font-size:clamp(48px,9vw,110px);font-weight:700;letter-spacing:.18em;color:#e8f7ff;text-shadow:0 0 40px rgba(77,214,255,.6)}.tag{color:#a9c8e8;font-size:18px;margin-bottom:28px}.title .acts{width:260px;margin:0 auto}.title .foot{margin-top:30px}
+.base-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;line-height:1.5}
+.base-grid section{min-width:0;overflow-wrap:anywhere}
+.base-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.base-row button,.base-row span:last-child{flex:none}
+.base-row button{padding:7px 10px}
+#overlay:has(.siting){background:linear-gradient(transparent 58%,#03111bbf);backdrop-filter:none;align-items:flex-end}
+body:has(.siting) #hud{visibility:hidden}
+.siting{margin:6px 10px max(10px,env(safe-area-inset-bottom));background:#081626f5;border:1px solid #448084;border-radius:12px;text-align:center;padding:12px;line-height:1.55}
+.siting button{margin:4px 2px 0;min-width:39px}
+@media(max-width:780px){.base-grid{grid-template-columns:1fr;gap:6px}.siting button{padding:6px 9px}}
+@media(max-height:500px){.siting{padding:5px;font-size:13px;line-height:1.25}.siting button{padding:6px 10px}}
 #overlay:has(.title){background:transparent;backdrop-filter:none}
 .form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}.form label{display:flex;flex-direction:column;gap:4px;color:var(--mut);font-size:13px}.form input{font:inherit;font-size:16px;color:var(--ink);background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:6px;padding:8px;pointer-events:auto;user-select:text}.row{display:flex;gap:6px}.row input{flex:1}
 .species{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.species button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px}.species button.on{border-color:var(--gold);background:rgba(255,211,77,.1)}.species small{font-size:11px;text-align:center}
