@@ -1,5 +1,6 @@
 import { SKILLS, HULL_CLASSES, NPC_ROLES } from './data.js';
 import { genItem, genMedkit } from './gen/items.js';
+import { rank } from './career.js';
 import { RNG } from './rng.js';
 
 export const SHIP_SLOTS = ['weapon1', 'weapon2', 'weapon3', 'weapon4', 'missile', 'shield', 'engine', 'reactor', 'plating'];
@@ -78,6 +79,9 @@ export function shipStats(p) {
   s.boostDrain = 26 * (1 + (m.boostDrain || 0));
   s.cruise = 14 * (1 + (m.cruisePct || 0));
   s.jumpRange += m.jumpRange || 0;
+  if (rank(p, 'survey') === 3) s.jumpRange++;
+  if (rank(p, 'craft') === 3) s.energyRegen *= 1.1;
+  if (rank(p, 'jobs') === 3) s.cargo += 2;
   s.hullRegen = m.hullRegen || 0;
   s.regenDelay = Math.max(0.8, 3 + (m.regenDelay || 0));
   s.luck += m.luck || 0;

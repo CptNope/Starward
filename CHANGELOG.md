@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Ship appearance and captain careers
+
+- Preview and save separate hull paint, trim, cabin lights and brightness for each of the eight player classes. Rotate the fitted ship and try locked colors before earning them.
+- Track unique biomes, equipment upgrades and completed contracts in Career. Each track unlocks paint, cabin lighting and a permanent ship perk.
+- Landing surveys flag new biomes. Cabin gates use the ComfyUI Prism lamp with a procedural fallback.
+
 ## Unreleased — Player hulls and equipment
 
 - Walk eight distinct player layouts, from the fighter’s two work areas to the dreadnought’s command center, reactor hall and supply hangar.

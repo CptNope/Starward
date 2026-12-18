@@ -6,6 +6,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { genUniverse, getSystem, dist } from './gen/universe.js';
 import { genItem } from './gen/items.js';
 import { newPlayer, xpForLevel, shipStats, changeRep, cargoUsed, SHIP_SLOTS, PERSONAL_SLOTS, slotAccepts } from './player.js';
+import { advance } from './career.js';
 import { previewHull, transferHull } from './refit.js';
 import { HULL_CLASSES, TIERS } from './data.js';
 import { COMMODITIES } from './gen/items.js';
@@ -225,6 +226,7 @@ class Game {
   land(space, planet, site = null) {
     space.savePlayerShip();
     this.player.landed++;
+    this.progress('survey', planet.biome);
     const sys = getSystem(this.U, this.player.systemId);
     for (const m of this.player.missions) if (!m.done && m.type === 'survey' && m.sysId === sys.id && m.planetId === planet.id) this.completeMission(m);
     this.landedPlanet = planet;
@@ -442,8 +444,16 @@ class Game {
     if ((m.type === 'bounty' || m.type === 'raid') && ev === 'kill') this.completeMission(m);
     if (m.type === 'derelict' && ev === 'loot') this.completeMission(m);
   }
+  progress(track, biome) {
+    const award = advance(this.player, track, biome);
+    if (!award) return;
+    this.statsChanged();
+    this.ui.toast(award, '#ffd34d');
+  }
   completeMission(m) {
     const P = this.player;
+    if (m.done || !P.missions.includes(m)) return;
+    this.progress('jobs');
     m.done = true;
     const mult = 1 + (P.skills.bounty || 0) * 0.1;
     this.addCredits(Math.round(m.reward.credits * mult), 'contract');

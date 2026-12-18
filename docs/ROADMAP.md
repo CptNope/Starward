@@ -19,8 +19,8 @@
 - [x] 0.12 · Add advanced mineral filters and preview capacity changes before buying or claiming hulls
 - [x] 0.13 · Give every owned hull a walkable layout with accessible crew, cargo and workshop stations
 - [x] 0.13 · Show equipped weapons, ship systems and personal gear in flight, aboard ship and on foot
-- [ ] 0.13 · Extend ship customization with paint and cabin lighting
-- [ ] 0.13 · Expand progression and exploration
+- [x] 0.13 · Preview and save paint, trim, lighting and brightness per hull class
+- [x] 0.13 · Track distinct biome landings, equipment upgrades and contracts with nine career rewards
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
 
@@ -97,7 +97,27 @@ The [three ComfyUI parts](MODELS.md#player-equipment) share mounts across weapon
 
 **Verification** — The [layout test](../tests/cabin-plan.mjs) reached 102 stations with the full player radius. The [Chrome test](../tests/cabin-test.py) covers all eight hulls on Low, Medium and High and with kit downloads blocked. It moves the captain to stations, fills holds and exercises equipment changes, the parked ship and launch. Screenshots use fixed cameras. Browser runs use software rendering.
 
-**Next** — Test sustained performance on a physical phone, particularly aboard the dreadnought. Then add paint and lighting choices with a preview before applying them.
+### Ship appearance and career progression
+
+![Fighter with Lagoon paint and Copper trim](images/ship-appearance.jpg)
+
+**0.13** — At the cabin fabricator, choose **Hull paint & cabin lights**. You can also open it from **Career** while aboard. Rotate the fitted ship, pick separate hull and trim colors, then try the cabin lights at Dim, Normal or Bright. Each palette includes the factory setting, five starting colors and three career unlocks. Previewing a locked color shows the rank needed to apply it. Factory reset also requires Apply. Cancel or Esc discards the draft.
+
+A saved finish belongs to the hull class. [View all eight painted hulls](images/hull-finishes.jpg). Buying or claiming a fighter restores the fighter design. Both active flight and the ship on the landing pad update when you apply paint. The [Prism 3 fixtures](MODELS.md#prism-cabin-lamp) share the aisle lighting. Warning colors, signs and equipment lamps retain their independent settings.
+
+![Cabin lighting on landscape touch controls](images/ship-lighting.jpg)
+
+**Career rewards** unlock automatically and follow the captain. The survey marks unvisited biomes. Repeat landings in a logged biome, failed upgrades and repeat contract turn-ins earn no additional progress. Older saves start with factory finishes and an empty log because they lack individual biome and work histories.
+
+| Career | Earn progress by | First milestone | Second milestone | Final milestone |
+|---|---|---|---|---|
+| Pathfinder | Landing in distinct biomes | 1 · Lagoon paint | 3 · Aurora lighting | 8 · +1 ly jump range |
+| Engineer | Upgrading equipment aboard or at a station | 1 · Copper paint | 4 · Foundry lighting | 10 · +10% energy regeneration |
+| Contractor | Completing contracts | 1 · Iris paint | 3 · Orchid lighting | 8 · +2 cargo capacity |
+
+**Verification** — [Career tests](../tests/career.mjs) cover rewards, old-save defaults, purchases and capture. [Browser tests](../tests/studio-test.py) passed on Low, Medium and High and with GLBs blocked. They exercise draft cancellation, previews, touch application, a parked ship, reload and trade-ins. They supply resources and a test contract. Touch and graphics checks used Chrome with software rendering.
+
+**Next** — Measure sustained performance on a physical phone, especially on the dreadnought. Playtest the time required to reach each career rank before adjusting thresholds.
 
 ## Target trip
 

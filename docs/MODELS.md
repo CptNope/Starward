@@ -25,6 +25,12 @@ The tools that made them, with every dependency linked, are in
 
 About 11 MB in total, loaded in the background after the title screen appears.
 
+## Prism cabin lamp
+
+[Prism 3](../tools/model-pipeline/prism-prompts.json) came from four local MOSS-Image concepts at 640 px. The selected seed was 11312. TRELLIS.2 used seed 1, 12,000 faces and a 1024 px texture. The game-ready export used +Z forward, level 0.8, MR 0, a 1100-triangle target and a 512 px texture. The final `kit-prism.glb` has **1,420 triangles and 72,096 bytes**.
+
+The cabin instances the same octagonal housing on both sides of each bulkhead. A separate emissive lens follows the selected lighting and brightness. Low and missing downloads use a two-layer octagonal proxy. Existing hull textures supply the paint masks.
+
 ## Player equipment
 
 The [ComfyUI skill](../tools/model-pipeline/SKILL.md) produced four 640 px MOSS-Image concepts per part. [Prompts and selected seeds](../tools/model-pipeline/loadout-prompts.json) reproduce the concept choices. The three models add **309,688 bytes**. The cannon serves hull mounts and weapon racks, the carbine fits both player cameras and the capacitor appears in engine pods, equipment racks and the magazine.

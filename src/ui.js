@@ -2,6 +2,7 @@ import { TIERS, SKILLS, SKILL_TREES, SLOT_LABELS, HULL_CLASSES, DAMAGE_TYPES, SP
 import { shipStats, personalStats, canLearn, repLabel, crewCap, cargoUsed, SHIP_SLOTS, PERSONAL_SLOTS, slotAccepts, xpForLevel, changeRep } from './player.js';
 import { getSystem, dist, npcLine, genNPC } from './gen/universe.js';
 import { genItem, genMedkit, COMMODITIES, itemPower, salvageParts, upgradeCost, reforgeCost, upgradeItem, reforgeItem, canCraft } from './gen/items.js';
+import { studio, careerPage } from './studio.js';
 import { filters, upgradeScanner } from './survey.js';
 import { previewHull, PACK_LIMIT, tradeValue } from './refit.js';
 import { genMissions } from './missions.js';
@@ -297,7 +298,7 @@ export class UI {
     $('#toasts').classList.add('over');
     this.game.input.releaseLock(); this.tip.style.display = 'none';
   }
-  close() { this.modal = null; this.land = null; this.dlgButtons = []; this.overlay.style.display = 'none'; this.overlay.innerHTML = ''; this.tip.style.display = 'none'; $('#toasts').classList.remove('over'); this.game.audio.ui(); this.game.afterMenu(); }
+  close() { this.design = null; this.modal = null; this.land = null; this.dlgButtons = []; this.overlay.style.display = 'none'; this.overlay.innerHTML = ''; this.tip.style.display = 'none'; $('#toasts').classList.remove('over'); this.game.audio.ui(); this.game.afterMenu(); }
   onHover(e) {
     const el = e.target.closest('[data-tip]');
     if (!el) { this.tip.style.display = 'none'; return; }
@@ -328,7 +329,7 @@ export class UI {
   // ---------------- Main menu (tabs) ----------------
   openMenu(tab = this.tab) {
     this.tab = tab;
-    const tabs = [['inventory', 'Inventory'], ['character', 'Character'], ['skills', 'Skills'], ['missions', 'Missions'], ['factions', 'Factions'], ['galaxy', 'Galaxy Map'], ['guide', 'Guide']];
+    const tabs = [['inventory', 'Inventory'], ['character', 'Character'], ['skills', 'Skills'], ['missions', 'Missions'], ['factions', 'Factions'], ['career', 'Career'], ['galaxy', 'Galaxy Map'], ['guide', 'Guide']];
     const body = this['tab_' + tab]();
     this.open('menu', `<div class="panel big"><div class="tabs">${tabs.map(([k, n]) => `<button data-a="tab" data-v="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('')}<button class="x" data-a="close">✕</button></div><div class="pbody">${body}</div></div>`);
     if (tab === 'galaxy') this.drawMap();
@@ -369,6 +370,7 @@ export class UI {
   sellPrice(it) { return Math.round(it.value * 0.35 * (1 + (this.game.player.skills.commerce || 0) * 0.04)); }
   buyPrice(it) { return Math.round(it.value * (1 - (this.game.player.skills.commerce || 0) * 0.04)); }
 
+  tab_career() { return careerPage(this.game.player, this.game.mode.env?.home); }
   tab_character() {
     const g = this.game, P = g.player, ss = shipStats(P), ps = personalStats(P), sp = g.U.species[P.species || 0];
     const row = (k, v) => `<div class="it-row"><span>${k}</span><b>${v}</b></div>`;
@@ -544,6 +546,7 @@ export class UI {
     const c = upgradeCost(it);
     if ((P.parts || 0) < c.parts || P.credits < c.credits || !upgradeItem(it, new RNG(Date.now()))) return false;
     P.parts -= c.parts; g.addCredits(-c.credits); g.statsChanged();
+    g.progress('craft');
     g.audio.loot(it.tier); this.toast('Upgraded ' + it.name, TIERS[it.tier].color);
     return true;
   }
@@ -584,6 +587,7 @@ export class UI {
         options.push({ label: 'Back', fn: () => this.cabinBench() });
         this.dialog('Fit an upgrade', 'Up to Rare aboard', parts + ' parts · ' + fmt(P.credits) + ' cr', options);
       } },
+      { label: 'Hull paint & cabin lights', fn: () => studio(this) },
       { label: 'Done', fn: () => this.close() },
     ];
     if (!P.surveyLens) buttons.splice(-1, 0, {
@@ -678,7 +682,7 @@ export class UI {
       s.color = s.kind === 'ruins' ? '#c792ff' : s.kind === 'pirate' ? '#ff6b6b' : hex(fac.color); s.hostile = hostile;
       return `<button data-a="landgo" data-v="${i}"><span class="dot" style="background:${s.color}"></span>Land near the ${esc(s.label)}${hostile && s.kind !== 'pirate' ? ' <small class="down">hostile</small>' : ''}</button>`;
     }).join('');
-    this.open('landing', `<div class="panel dlg land"><div class="dh"><div><div class="dn">Land on ${esc(pl.data.name)}</div><div class="muted">${esc(env.biome.name)} world · Threat ${pl.data.hostility} · ${esc(env.profile.weather)} · <span class="haz">⚠ ${esc(env.profile.danger)}</span></div></div></div>
+    this.open('landing', `<div class="panel dlg land"><div class="dh"><div><div class="dn">Land on ${esc(pl.data.name)} <small class="small">${P.career?.biomes.includes(pl.data.biome) ? '✓ Biome logged' : '<span class="up">New biome · Pathfinder</span>'}</small></div><div class="muted">${esc(env.biome.name)} world · Threat ${pl.data.hostility} · ${esc(env.profile.weather)} · <span class="haz">⚠ ${esc(env.profile.danger)}</span></div></div></div>
       <div class="landgrid"><canvas id="landmap" width="360" height="360"></canvas>
       <div class="acts col"><div class="muted small">Click the survey map to choose where to set down, or pick a site. ${P.surveyLens && !P.mineralFilter ? '<br><span class="rl">Gold circles mark mineral areas.</span>' : ''}${env.trails ? '<br>Arch trails · Cyan ridge or amber tidal shortcut with predators. ' : ''}<span id="padstatus">The marker shows where your ship will land.</span></div>
       ${selector}<button data-a="landgo" data-v="sel" class="go primary">Land at the marker</button>${sites}<button data-a="close">Cancel</button></div></div></div>`);
@@ -847,6 +851,8 @@ export class UI {
 
 // ---------------- Click handlers ----------------
 UI.prototype.handlers = {
+  studio() { studio(this); },
+  style(action) { studio(this, action); },
   close() { this.close(); },
   tab(v) { this.sel = null; this.openMenu(v); },
   stab(v) { this.sel = null; this.openStation(this.station, this.stationMode, v); },

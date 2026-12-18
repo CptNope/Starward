@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { cabinLighting } from './cabin-light.js';
+import { finish } from './career.js';
 import { cabinPlan } from './cabin-plan.js';
 import { dressBays } from './cabin-bays.js';
 import { cargoUsed } from './player.js';
@@ -54,7 +56,7 @@ export function makeCabin(game, parent, origin) {
   const plan = cabinPlan(P.ship.cls);
   const { extension, accent } = plan;
   const crew = new Map();
-  let view, panel, bays;
+  let view, panel, bays, illumination;
   const env = {
     type: 'cabin', home: true, origin, title: P.ship.name + ' · Crew deck',
     actors: [], crates: [], gravity: 1, hazard: 0, ceiling: 4.6, height: () => 0,
@@ -86,6 +88,7 @@ export function makeCabin(game, parent, origin) {
       for (const mesh of crew.values()) animateCharacter(mesh, dt, {});
     },
     syncGear() { bays?.syncGear(); },
+    setLighting(style) { illumination.set(style); },
     dispose() { view?.dispose(); },
   };
   env.build = scene => {
@@ -93,15 +96,9 @@ export function makeCabin(game, parent, origin) {
     view = windshield(game, parent, scene);
     const shell = new THREE.Group(); scene.add(shell);
     const block = (...args) => beam(shell, ...args);
-    const light = (color, x, y, z, w, h, d, angle = 0) => block(color, x, y, z, w, h, d, angle, true);
+    illumination = cabinLighting(scene, plan, shell);
+    const { light } = illumination;
     const label = (s, x, y, z, w, yaw = 0, col = '#67f3ff') => signs(scene, s, V(x, y, z), yaw, w, 0.48, col);
-    scene.add(new THREE.HemisphereLight(0xf0f9ff, 0x7493bb, 1.65));
-    const key = new THREE.DirectionalLight(0xbadaff, 1.85);
-    key.position.set(-4, 6, -3); scene.add(key);
-    for (const [color, z] of [[0x51cfff, -6], [0xffb065, 0], [accent, 7 + extension]].slice(0, Q.lights)) {
-      const lamp = new THREE.PointLight(color, 15, 7);
-      lamp.position.set(0, 3.5, z); scene.add(lamp);
-    }
     block(dark, 0, -0.14, extension / 2, 10, 0.23, 20 + extension);
     block(dark, 0, 4.7, extension / 2, 10, 0.28, 20 + extension);
     for (let z = -9; z <= 9 + extension; z += 2) {
@@ -176,6 +173,7 @@ export function makeCabin(game, parent, origin) {
     label(ground ? 'Surface' : origin.station ? 'Station' : 'Flight controls', 0, 3.84, 9.5 + extension, 3.16, Math.PI, '#ffb452');
     fixture(scene, 'bulkhead', ...[-1, 1].map(s => placement(s * 2.27, 0, 9.4 + extension, 0.83, 4.5, 0.62, Math.PI)));
     bake(shell);
+    illumination.seal(); illumination.set(finish(P));
     // Keep crew as unarmed scenery. The roster screen owns orders and dismissal.
     env.syncCrew = () => {
       const aboard = P.crew.filter(c => !space.ships.some(s => s.alive && s.ally && s.crew === c));

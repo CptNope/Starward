@@ -67,6 +67,10 @@ Use **V**, **R3** or **VIEW** to cycle into the cockpit. The left panel shows sh
 
 Every hull has its own layout. Look beside the aft hatch for Weapons and Engineering. Use either rack to inspect your loadout. The left cockpit lamps show reactor, engine, shield and plating tiers from the center out. The right lamps track gun slots. A dark lamp means the slot is empty or unavailable. Astrogation consoles open the galaxy map.
 
+Open Hull paint & cabin lights at the fabricator or from Career while aboard. Choose Hull, Trim or Cabin. Rotate the ship with the arrows. Factory reset changes the preview. Apply saves the design for that hull class, and Cancel discards it. Diamonds mark locked colors you can preview.
+
+Career tracks new landings in distinct biomes, successful equipment upgrades and completed contracts. Each track unlocks paint at rank one, cabin lighting at rank two and a ship bonus at rank three. Visit all eight biomes for +1 ly jump range, upgrade gear ten times for +10% energy regeneration, and finish eight contracts for two extra cargo units. These bonuses follow you between ships.
+
 At your fabricator, two Raw Ore yield one part. Spend it on a survey lens to see gold circles around mineral areas on future surveys. The lens stays with you across ships. Once the lens is installed, spend two Void Crystals and four parts at the cabin fabricator to fit Scan II. Filter the survey by ore, crystals or relics without moving your landing marker. A circle can contain several deposits. Hazard warnings stay visible with every filter. One unit of Medical Supplies makes one medkit if your pack has room. Upgrade equipped gear through Rare at station prices. Visit a station to salvage, reforge or upgrade further.
 
 ## Damage types

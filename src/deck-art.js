@@ -17,7 +17,12 @@ export function proxy(id) {
     o.position.set(x, y, z); g.add(o);
   };
   const body = 0x425365, edge = 0x9aaab7, black = 0x172331;
-  if (id === 'capacitor') {
+  if (id === 'prism') {
+    for (const [radius, depth, z, color] of [[0.53, 0.7, -0.15, edge], [0.44, 0.28, 0.33, black]]) {
+      const rim = new THREE.CylinderGeometry(radius, radius, depth, 8).rotateY(Math.PI / 8).rotateX(Math.PI / 2);
+      g.add(new THREE.Mesh(rim.translate(0, 0.5, z), mat(color)));
+    }
+  } else if (id === 'capacitor') {
     part(black, 0, 0.5, 0, 0.78, 1, 0.78);
     for (const y of [0.12, 0.88]) part(edge, 0, y, 0, 1, 0.22, 1);
     for (const y of [0.32, 0.5, 0.68]) part(0x46cace, 0, y, 0, 0.84, 0.11, 0.84);

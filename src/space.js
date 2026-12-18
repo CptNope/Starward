@@ -5,7 +5,7 @@ import { getSystem, genShipDef, hostileToPlayer, factionsAtWar } from './gen/uni
 import { genLoot, genItem } from './gen/items.js';
 import { shipStats, changeRep } from './player.js';
 import { glowSprite, planetTexture, nebulaTexture, starfield, disposeTree, mat, litMat } from './models.js';
-import { buildShip } from './ships.js';
+import { buildShip, playerHull } from './ships.js';
 import { buildStation, stationKind } from './stations.js';
 import { Q } from './quality.js';
 import { buildRocks, updateRocks, spawnWingmen, wingTarget, flyFormation, wingmanDown, spawnSignal, updateSignals } from './spacefeatures.js';
@@ -37,7 +37,7 @@ class Ship {
     const color = opts.ally ? 0x5be37d : def.faction !== null && def.faction !== undefined ? mode.U.factions[def.faction].color : (this.isPlayer ? 0x4dd6ff : 0xaaaaaa);
     const hc = HULL_CLASSES.find(h => h.id === def.cls);
     this.hc = hc; this.turrets = hc.turrets || 0;
-    this.mesh = buildShip(def.seed, hc.size * 2.2, this.isPlayer ? 0x4dd6ff : color, hc.id);
+    this.mesh = this.isPlayer ? playerHull(mode.game.player, hc.size * 2.2) : buildShip(def.seed, hc.size * 2.2, color, hc.id);
     this.pos = this.mesh.position; this.quat = this.mesh.quaternion;
     this.vel = new THREE.Vector3(); this.throttle = opts.throttle ?? 0.6;
     this.radius = this.mesh.userData.radius * 0.9;

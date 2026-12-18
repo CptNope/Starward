@@ -4,6 +4,8 @@ import { bake, disposeTree, mat } from './models.js';
 import { fixture, beam } from './helm.js';
 import { placement } from './kit.js';
 import { signs } from './deck-art.js';
+import { playerHull } from './ships.js';
+import { finish } from './career.js';
 import { Q } from './quality.js';
 
 const ink = 0x162235, alloy = 0x83919e;
@@ -154,7 +156,15 @@ export function syncPersonal(mode) {
 
 // Use the hull's local bounds before engine flares and accessories are added.
 // A saddle crosses the spine under the outer guns on narrow hulls.
-export function syncHull(mesh, player) {
+export function syncHull(mesh, player, style = finish(player)) {
+  // Preserve object identity, flight transforms and the parked engine state.
+  if (mesh.userData.paint !== style.body + '/' + style.trim) {
+    const replacement = playerHull(player, mesh.userData.size, style);
+    replacement.userData.engines[0].material.opacity = mesh.userData.engines[0].material.opacity;
+    for (const child of [...mesh.children]) retire(child);
+    mesh.add(...replacement.children);
+    mesh.userData = replacement.userData;
+  }
   const token = gearKey(player);
   const data = mesh.userData;
   if (data.equipmentKey === token) return;

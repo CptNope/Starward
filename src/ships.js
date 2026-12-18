@@ -2,19 +2,30 @@
 // distance and a freighter as a hauler. Ships face -Z, +Y is up, and one unit is the `size` passed in.
 // Each ship bakes to two draw calls (lit + glow) plus one Points draw for its engine flares.
 import * as THREE from 'three';
-import { RNG } from './rng.js';
+import { finish, paints } from './career.js';
+import { RNG, hashStr } from './rng.js';
 import { mat, bake, glowPoints } from './models.js';
 import { PROFILES, loft, wing, mirrorX, prim } from './geo.js';
 import { heroHull } from './heroes.js';
 
 const CONTAINER_COLS = [0x8a4b3a, 0x3f6f78, 0x7d7f86, 0xa08a3c, 0x4d6a4a, 0x6a5078];
 
-export function buildShip(seed, size = 1, color = 0x88aaff, cls = 'fighter') {
+export function playerHull(p, size, style = finish(p)) {
+  const { cls, name } = p.ship;
+  const ship = buildShip(hashStr(name + cls), size, paints[style.trim][1] ?? 0x4dd6ff, cls, paints[style.body][1]);
+  ship.userData.paint = style.body + '/' + style.trim;
+  ship.userData.size = size;
+  return ship;
+}
+
+export function buildShip(seed, size = 1, color = 0x88aaff, cls = 'fighter', paint = null) {
   const r = new RNG(seed);
   const g = new THREE.Group(), k = new THREE.Group(); k.scale.setScalar(size); g.add(k);
   // --- palette: a muted hull tone, a darker panel tone, dark machinery, and the faction colour ---
   const hue = r.next(), sat = r.range(0.05, 0.22), lum = r.range(0.44, 0.62);
-  const hcol = (dl = 0, ds = 0) => new THREE.Color().setHSL(hue, Math.max(0, sat + ds), Math.max(0.05, lum + dl)).getHex();
+  const hcol = (dl = 0, ds = 0) => paint === null
+    ? new THREE.Color().setHSL(hue, Math.max(0, sat + ds), Math.max(0.05, lum + dl)).getHex()
+    : new THREE.Color(paint).multiplyScalar(1 + dl * 3).getHex();
   const M = {
     hull: mat(hcol(), { metal: 0.6, rough: 0.4 }),
     hull2: mat(hcol(-0.1), { metal: 0.6, rough: 0.45 }),
@@ -202,7 +213,7 @@ export function buildShip(seed, size = 1, color = 0x88aaff, cls = 'fighter') {
   bake(g); g.remove(k);
   // a ComfyUI-made hero hull, when one is loaded for this class, replaces the baked meshes;
   // engines are pushed back to its stern so the flares sit on its nozzles
-  const hero = heroHull(cls, seed >>> 0, bb, hcol(), color);
+  const hero = heroHull(cls, seed >>> 0, bb, hcol(), color, paint !== null);
   if (hero) {
     for (const o of [...g.children]) { g.remove(o); o.geometry.dispose(); }
     g.add(hero); g.userData.hero = hero.userData.heroFile;

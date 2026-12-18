@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { RNG, clamp, hashStr } from './rng.js';
+import { RNG, clamp } from './rng.js';
 import { BIOMES } from './data.js';
 import { genNPC, hostileToPlayer } from './gen/universe.js';
 import { mat, glowSprite, starfield, litMat } from './models.js';
-import { buildShip } from './ships.js';
+import { playerHull } from './ships.js';
 import { Q } from './quality.js';
 import { HULL_CLASSES } from './data.js';
 import { mineralCatalog } from './survey.js';
@@ -144,7 +144,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     scene.add(beacons);
     dressLanding(scene, env);
     const hc = HULL_CLASSES.find(h => h.id === P.ship.cls);
-    const ship = buildShip(hashStr(P.ship.name + P.ship.cls), hc.size * 1.4, 0x4dd6ff, hc.id); ship.position.set(pad.x, padY + 3.2, pad.z); ship.rotation.y = 0.6; scene.add(ship);
+    const ship = playerHull(P, hc.size * 1.4); ship.position.set(pad.x, padY + 3.2, pad.z); ship.rotation.y = 0.6; scene.add(ship);
     env.shipMesh = ship; env.shipRest = padY + 3.2;
     for (const e of ship.userData.engines) e.material.opacity = 0.12; // parked: engines idling
     boxes.push({ minX: pad.x - 5, maxX: pad.x + 5, minZ: pad.z - 5, maxZ: pad.z + 5, top: padY + 4 });

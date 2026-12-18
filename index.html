@@ -173,6 +173,49 @@ a{color:var(--acc)}
  .land .acts .small{font-size:12px;line-height:1.25}
  .land .dh .dn{font-size:17px}
 }
+/* Cabin appearance and career */
+.studio{width:min(960px,96vw);max-height:96vh;overflow:auto;background:#081221}
+.studio header,.studio footer{display:flex;align-items:center;gap:10px;padding:12px 18px}
+.studio header{border-bottom:1px solid var(--line);font-size:21px;justify-content:space-between}
+.studio footer{border-top:1px solid var(--line)}
+.studio footer button:first-child{margin-right:auto}
+.stylegrid{display:grid;grid-template-columns:1.35fr 1fr;align-items:center}
+.proof{position:relative;background:#0c192a;height:100%;display:grid;align-content:center}
+.proof canvas{width:100%;display:block;transform:scaleY(-1)}
+.proof button{position:absolute;top:42%;left:8px;font-size:24px;line-height:1;background:#081221bc}
+.proof button+button{left:auto;right:8px}
+.proof div{position:absolute;bottom:0;width:100%;text-align:center;padding:10px;background:#071120cf;font-size:14px}
+.picker{padding:18px;min-height:365px}
+.picker nav,.swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.picker nav{margin-bottom:18px}
+.picker button{padding:6px 3px;font-size:14px}
+.picker button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);background:#12334a;color:white}
+.swatches i{display:block;height:18px;margin:0 3px 4px;border-radius:3px}
+.picker p{margin:12px 0 0;font-size:14px}
+.career{margin:18px 0}
+.career section{padding:18px;border:1px solid var(--line);border-radius:8px;background:#09182ac9}
+.career small,.career progress{color:var(--acc);accent-color:var(--acc);letter-spacing:.11em}
+.career progress{width:100%;height:10px}
+.career h2{margin:4px 0}
+.career p{min-height:3em;margin:4px 0 10px}
+.career ol{list-style:none;padding:0;margin:16px 0 0}
+.career li{border-top:1px solid var(--line);padding:9px 0}
+.career li b{display:inline-block;width:30px}
+.biomelog{display:flex;gap:16px;flex-wrap:wrap}
+@media(max-width:760px),(max-height:540px){
+ .stylegrid{grid-template-columns:1fr 1fr}
+ .studio header,.studio footer{padding:5px 10px;gap:5px}
+ .studio header{font-size:17px}.studio button{min-height:31px;padding:3px 6px}
+ .picker{padding:8px;min-height:0}.picker nav,.swatches{gap:4px}
+ .picker nav{margin-bottom:6px}.swatches i{height:10px;margin:0 1px 1px}
+ .picker p,.picker h3{font-size:12px;margin:4px 0}
+ .picker button{font-size:12px;padding:3px 1px}.proof div{font-size:11px;padding:4px}
+}
+@media(max-width:600px){
+ .stylegrid{grid-template-columns:1fr}
+ .studio footer button{font-size:12px}.studio header{font-size:16px}
+ .proof canvas{max-height:33vh;object-fit:contain}
+}
 </style>
 </head>
 <body>
