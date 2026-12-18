@@ -76,6 +76,13 @@ export function hopper(b, time, worker) {
   return b.drill ? Math.min(8, Math.max(0, Math.floor((time-b.since)/drillPeriod(worker)))) : 0;
 }
 
+export function drawOre(b,time,worker,count) {
+  const ready = hopper(b,time,worker), period = drillPeriod(worker);
+  if (!Number.isInteger(count) || count <= 0 || count > ready) return false;
+  b.since = ready === 8 ? time - (8-count)*period : b.since + count*period;
+  return true;
+}
+
 // Only publish geometry after the matching player state has been saved.
 // Copy containers, keeping equipment instances and their generated stats intact.
 export function baseAction(game, action, value) {
@@ -104,17 +111,18 @@ export function baseAction(game, action, value) {
     if (action !== 'shelter') b[action] = true;
     if (action === 'drill') b.since = p.time;
   } else if (action === 'remove') {
+    if (b.route) return 'End the recurring route before dismantling';
     if (shipment(p,b)) return 'Finish or abandon your resupply contract first';
     if (operator(p,b)) return 'Recall your base crew first';
     if (stored(b)) return 'Empty storage before dismantling';
     next.parts += Object.entries(modules).reduce((sum,[id,m]) => sum + (id === 'shelter' || b[id] ? m.parts : 0), 0);
     b = null;
   } else if (action === 'collect') {
-    const worker = operator(p,b), period = drillPeriod(worker);
+    const worker = operator(p,b);
     const ready = hopper(b,p.time,worker), count = Math.min(ready,shipStats(p).cargo-cargoUsed(p));
     if (count < 1) return 'Check hopper and hold space';
     next.cargo.ore = (p.cargo.ore || 0) + count;
-    b.since = ready === 8 ? p.time - (8-count)*period : b.since + count*period;
+    drawOre(b,p.time,worker,count);
   } else {
     const [kind,id,amount] = String(value).split('/');
     if (action !== 'store' && action !== 'take') return 'Invalid transfer';

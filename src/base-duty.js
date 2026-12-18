@@ -23,6 +23,7 @@ export function changePost(game, id, job) {
   const c = p.crew.find(member => member.id === id);
   if (!c || c.injured || c.wing || c.away || mode.party?.some(a => a.npc === c)) return 'Choose healthy ship crew';
   const current = operator(p,b), recall = job === 'recall';
+  if (b.route?.flight) return 'Wait for the scheduled delivery to arrive';
   if (shipment(p,b)?.flight) return 'Collect payment or abandon the shipment before changing duty';
   if ((current && current !== c) || (c.posting && c !== current) || (recall && current !== c) ||
       (!recall && !Object.hasOwn(posts,job))) return 'Post unavailable';
@@ -69,6 +70,7 @@ export function launch(game,id) {
   if (mode.kind !== 'ground' || mode.intro || me.hp <= 0 || !b || !env.sheltered(me.pos) ||
       p.bases?.[baseKey(env.sys.id,env.planet.id)] !== b || !m || m.id !== id || m.flight ||
       !env.towns.some(t => t.id === m.townId)) return 'Shipment unavailable';
+  if (b.route?.flight) return 'Courier already in flight';
   if (!c || c.injured || m.freight.some(l => !(b.cargo[l.id] >= l.qty))) return freightStatus(p,m);
   const previous = p.trackedLocal;
   m.flight = { start:p.time, arrive:p.time+(c.posting.job === 'dispatch' ? 30 : 60), crew:c.id };

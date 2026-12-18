@@ -55,6 +55,13 @@ export const localDay = p => Math.floor(p.time / 600);
 export const activeHere = (p,town) => p.missions.filter(m => !m.done && m.townId === town.id);
 
 const supplies = { ore: ['Raw Ore', 3, 180], food: ['Rations', 3, 120], med: ['Medical Supplies', 1, 210] };
+export function freightFor(trade) {
+  const [label,amount] = supplies[trade];
+  return trade === 'ore'
+    ? [{id:'ore', label:'Raw Ore', qty:6}, {id:'tech', label:'Electronics', qty:1}]
+    : [{id:trade, label, qty:amount+1}, {id:'ore', label:'Raw Ore', qty:3}];
+}
+
 export function offers(p, town, sys, planet, faction) {
   const day = localDay(p), done = p.localJobs?.[town.id], list = [];
   function job(key, title, details, steps, credits, specialty) {
@@ -77,10 +84,8 @@ export function offers(p, town, sys, planet, faction) {
     'Take readings at two marked mineral sites. Mining is optional.',
     town.samples.map((pos, i) => ({ ...pos, label: 'Scan sample ' + (i+1) })), 520, 'scout');
   const base = p.bases?.[baseKey(sys.id,planet.id)];
-  if (base && !shipment(p,base)) {
-    const freight = commodity === 'ore'
-      ? [{id:'ore', label:'Raw Ore', qty:6}, {id:'tech', label:'Electronics', qty:1}]
-      : [{id:commodity, label, qty:amount+1}, {id:'ore', label:'Raw Ore', qty:3}];
+  if (base && !base.route?.flight && !shipment(p,base)) {
+    const freight = freightFor(commodity);
     job('resupply','Base resupply · '+town.name,
       'Send '+manifest({freight})+' from this planet’s base locker. Post crew and launch inside the shelter.',
       [], 790 + price, 'scout');

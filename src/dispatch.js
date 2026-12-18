@@ -95,7 +95,7 @@ export function board(ui, town, action, id) {
     <div class="localSummary"><b>Local contracts</b><span>Log ${p.missions.length} / 5 · New shift in ${Math.floor(seconds/60)}m ${seconds%60}s</span></div>
     <div class="localList">${active.map(m => card(m,true)).join('')}${available.map(m => card(m,false)).join('')}
     ${!active.length && !available.length ? '<p>All work complete for this shift.</p>' : ''}</div>
-    <footer>Collect payment here. ${env.base ? 'One base courier contract at a time on this planet.' : 'Build a shelter to unlock base resupply.'}</footer></section>`);
+    <footer>Collect payment here. ${env.base?.route?.flight ? 'Base courier in flight. New orders unlock after arrival.' : env.base ? 'Manual shipments take priority over scheduled runs.' : 'Build a shelter to unlock base resupply.'}</footer></section>`);
 }
 
 // Prefer the tracked contract on this planet, then another local job, then

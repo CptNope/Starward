@@ -4,6 +4,7 @@ import { retire } from './loadout.js';
 import { fixture } from './helm.js';
 import { placement } from './kit.js';
 import { socket } from './bases.js';
+import { routeState } from './routes.js';
 import { operator, posts, shipment } from './base-duty.js';
 
 const stops = {
@@ -16,6 +17,32 @@ const stops = {
 // Keep the worker out of combat lists so the same person cannot be hired twice.
 export function baseWatch(scene,game,env) {
   const members = new Map();
+  let beacon, light, checked = -1;
+  function signal() {
+    const b=env.base;
+    if (!b?.route) {
+      if (beacon && beacon.parent===env.shelter) retire(beacon);
+      beacon=null;
+      return;
+    }
+    if (!beacon || beacon.parent!==env.shelter) {
+      beacon=fixture(env.shelter,'beacon',placement(0,4.49,3.66,1.98,2.6,1.85));
+      beacon.name='route-beacon';
+      light=new THREE.Mesh(new THREE.CylinderGeometry(0.69,0.69,0.14,16),new THREE.MeshBasicMaterial());
+      light.name='route-status';
+      light.position.set(0,7.05,3.66);
+      beacon.add(light);
+      checked=-1;
+    }
+    const second=Math.floor(game.player.time);
+    if (second!==checked) {
+      const state=routeState(game,b);
+      const color=state==='In flight'?0x66ff95:state==='Paused'?0x9aafc7:
+        state==='Scheduled'||state==='Ready'?0x4be5ff:0xff952e;
+      light.material.color.setHex(color);
+      checked=second;
+    }
+  }
   let root, mesh, drone, cargo, worker, job, t, stop, wait, inbound;
   function sync() {
     const b = env.base;
@@ -44,6 +71,7 @@ export function baseWatch(scene,game,env) {
     update(0);
   }
   function update(dt) {
+    signal();
     if (!worker) return;
     t += dt;
     if ((wait-=dt)<=0) { stop = (stop+1)%3; wait = 8; }
@@ -61,14 +89,17 @@ export function baseWatch(scene,game,env) {
   }
   // Derive the whole flight from the saved clock, including mid-flight reloads.
   function updateFlight() {
-    const p=game.player, b=env.base, m=shipment(p,b);
+    const p=game.player, b=env.base;
+    const m=shipment(p,b) || b.route;
     const pad=socket(b,-6.58,0);
     const town=m && env.towns.find(t=>t.id===m.townId);
-    const flight=town && m.flight;
-    const fraction=flight ? THREE.MathUtils.clamp((p.time-flight.start)/(flight.arrive-flight.start),0,1) : 0;
+    const returning=town && m===b.route && !m.flight && p.time-m.deliveredAt<18;
+    const flight=town && (m.flight || (returning && {start:m.deliveredAt+3,arrive:m.deliveredAt+18}));
+    const progress=flight ? THREE.MathUtils.clamp((p.time-flight.start)/(flight.arrive-flight.start),0,1) : 0;
+    const fraction=returning ? 1-progress : progress;
     const dest=flight ? town.receiving : pad;
     const landed=fraction===1;
-    if (landed && inbound === m) game.ui.toast('Shipment delivered · collect payment at '+town.name,'#74ffd1');
+    if (landed && inbound === m && m.job==='resupply') game.ui.toast('Shipment delivered · collect payment at '+town.name,'#74ffd1');
     inbound=flight && !landed ? m : null;
     const endY=flight ? env.height(dest.x,dest.z)+0.36 : b.floor+0.36;
     const u=THREE.MathUtils.smoothstep(fraction,0.16,0.84);
@@ -78,7 +109,7 @@ export function baseWatch(scene,game,env) {
     const descent=THREE.MathUtils.smoothstep(fraction,0.8,1);
     const y=y0+(high-y0)*lift+(y1-high)*descent;
     drone.position.set(pad.x+(dest.x-pad.x)*u,y+0.09*Math.sin(t*3.4),pad.z+(dest.z-pad.z)*u);
-    drone.rotation.y=flight ? Math.atan2(dest.x-pad.x,dest.z-pad.z) : b.turn*Math.PI/2;
+    drone.rotation.y=flight ? Math.atan2(dest.x-pad.x,dest.z-pad.z)+(returning?Math.PI:0) : b.turn*Math.PI/2;
     // Lift the pallet clear of its berth before turning, then line it up
     // with the receiving pad before setting it down.
     const carried = THREE.MathUtils.smoothstep(lift-descent,0,0.12);
@@ -86,6 +117,10 @@ export function baseWatch(scene,game,env) {
     cargo.position.set(drone.position.x,THREE.MathUtils.lerp(dockY,drone.position.y-1.53,carried),drone.position.z);
     const berthYaw = fraction<0.5 ? b.turn*Math.PI/2 : town.yaw;
     cargo.rotation.y=THREE.MathUtils.lerp(berthYaw,drone.rotation.y,carried);
+    if (returning) {
+      cargo.position.set(dest.x,endY,dest.z);
+      cargo.rotation.y=town.yaw;
+    }
   }
   function blocksShot(pos) {
     if (!worker || pos.y<cargo.position.y || pos.y>cargo.position.y+1.5) return false;

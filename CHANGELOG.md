@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Recurring supply routes
+
+- Schedule a courier at each staffed shelter. Crews use locker stock and drill output, with optional capped purchases to cover shortages.
+- Track the courier and roof beacon, manage routes from space and receive automatic payment and operator XP on arrival.
+- Review the latest 50 deliveries and cancellations by planet and type, including supplier costs and net payments.
+
 ## Unreleased — Base crew and resupply
 
 - Post a crew member inside a shelter. Choose faster drilling, medical treatment or faster courier flights. Talk to the worker and recall them when you return.

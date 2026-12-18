@@ -267,6 +267,24 @@ Hire crew at a bar and leave a healthy crew member on Ship duty. Inside your she
 
 The locker reserves the shipment until payment. You can withdraw any excess. **Abandon** in Missions releases the reservation and cancels the job without a payout. Finish or cancel the contract and recall the worker before dismantling.
 
+### Recurring routes and delivery history
+
+Inside a staffed shelter, press **N → Routes**. Choose a friendly settlement on that planet, set the departure interval to 5, 10 or 20 game minutes, review the manifest and choose **Start route**. One route can run from each base. A manual resupply job gets priority. You can add a manual order between automatic flights.
+
+**Stock only** is the default. Each run uses the locker, then mined ore from the hopper. To cover shortfalls, authorize up to 250, 500 or 1,000 credits in total. A supplier charges 125% of standard price rounded up per missing unit. **Set allowance** replaces the remaining amount. Payments never refill the allowance. If the crew, goods, credits or budget are missing, the route waits without loading or spending.
+
+| District | Manifest | Automatic payout |
+|---|---|---:|
+| Research colony | 2 Medical Supplies and 3 Raw Ore | 410 cr |
+| Exchange | 4 Rations and 3 Raw Ore | 318 cr |
+| Mining town | 6 Raw Ore and 1 Electronics | 440 cr |
+
+Cargo and purchases leave at departure. On arrival, the operator earns 3 field XP and the captain receives payment automatically. A dispatcher takes 30 seconds, other crew take 60. The roof beacon is cyan when scheduled, green in flight, amber when blocked and grey when paused. Close menus to let game time pass. Leaving the game does not advance routes.
+
+You can manage existing routes from any system. **Pause** leaves an active flight intact. Change the interval for future departures, or **End route** between flights before dismantling. Changing routes preserves the current departure cooldown.
+
+**Delivery history** keeps the latest 50 recurring runs, base contracts, Restock handoffs and cancellations. Filter by type or use **History** on a route card to see deliveries for that planet. Times are elapsed game time. Net is the payout less supplier charges, excluding the value of your own stock.
+
 ## Contracts
 
 ${t(['Contract', 'What to do'], [['Bounty', 'A named ship and its escorts spawn when you arrive in the target system. Destroy it.'], ['Recover black box', 'Board the derelict and loot the recorder from its bridge.'], ['Courier run', 'Dock at the named station.'], ['Survey', 'Land on the named planet.'], ['Raid', 'Land on the named planet and defeat the warlord.']])}

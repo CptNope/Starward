@@ -33,7 +33,10 @@
 - [x] 0.17 · Post and recall a visible crew member at each shelter with engineering, dispatch and medical duties
 - [x] 0.17 · Launch supply flights from base storage and pay once at the issuing hall
 - [x] 0.17 · Add ComfyUI courier and freight meshes, Low fallbacks and flight recovery on reload
-- [ ] 0.18 · Prototype recurring supply routes with delivery history and manual spending limits
+- [x] 0.18 · Schedule recurring settlement deliveries at staffed shelters and manage routes remotely
+- [x] 0.18 · Draw from local stock and drill hoppers with optional capped purchases
+- [x] 0.18 · Add a ComfyUI route beacon, visible return flights and a saved delivery history
+- [ ] 0.19 · Prototype settlement reputation tiers and unlocks for reliable suppliers
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
 
@@ -209,7 +212,23 @@ Goods remain reserved until payment. Abandon the order to unlock the worker and 
 
 **Checks** — [Rules tests](../tests/resupply.mjs) cover all three districts, assignment conflicts, drill timing, healing, cargo reservations and payout. The [browser test](../tests/resupply-test.py) hires a crew member, posts them, launches with touch controls, reloads during a shipment, checks the cabin, advances the game clock, simulates a save failure and collects payment before recall. Chrome passed on Low, Medium, High and with kit downloads blocked. Existing crew, shelter and settlement flows passed on Low. Captures use in-game cameras and supplied test resources. The terrain audit still covers 154 planets across three quality presets.
 
-**Next** — Playtest delivery payouts, drilling rates and sustained performance on a physical phone. Explore optional recurring supply routes with a delivery log and spending limits.
+### Recurring supply routes
+
+![Beacon 2 on a staffed shelter as the courier takes off](images/route-roof.jpg)
+
+**0.18** — Open **N → Routes** inside a staffed shelter. Schedule one nearby friendly settlement per base, every 5, 10 or 20 minutes of game time. The [ComfyUI roof beacon](MODELS.md#route-beacon) signals scheduled departures in cyan, active flights in green, blocked routes in amber and pauses in grey. Manage routes across systems. Time stops in menus and outside the game.
+
+![Mica Field departure planner with a full locker](images/route-plan.jpg)
+
+The crew load the locker first and draw any remaining ore from the drill. **Stock only** is the default. An optional 250, 500 or 1,000 credit allowance covers shortfalls at 125% of standard price rounded up per unit. It never replenishes automatically. A shortage, missing worker, hostile port or manual order holds the courier. Departure consumes the load. Arrival automatically pays the captain and awards the worker 3 field XP. Pause lets a current flight finish. End the route between flights.
+
+![Delivery history showing locker stock and supplier charges](images/route-history.jpg)
+
+**Delivery history** stores the latest 50 runs, manual handoffs and cancellations. Filter by planet or type to compare costs and payments. With the STARWARD seed, the two illustrated Mica Field runs paid 820 credits and spent 302 on missing goods, leaving a net 518. See the [player guide](PLAYER_GUIDE.md#recurring-routes-and-delivery-history) for recipes and payouts.
+
+**Checks** — [Route rules](../tests/routes.mjs) cover the shared wallet, shortfalls, manual priority, drill timing, failed saves, reloads, duplicate payments and the log limit. The [Chrome test](../tests/route-test.py) uses touch controls, supplied cargo and a simulated play clock to run two shipments, reload mid-flight, manage the route remotely and verify history. Chrome passed on Low, Medium, High and with model downloads blocked. The terrain audit covered 154 planets. Screenshots use the Medium preset and an in-game camera.
+
+**Next** — Playtest the economy and sustained performance on a physical phone. Explore settlement reputation and new services for frequent suppliers.
 
 ## Target trip
 

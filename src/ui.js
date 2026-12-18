@@ -2,7 +2,9 @@ import { TIERS, SKILLS, SKILL_TREES, SLOT_LABELS, HULL_CLASSES, DAMAGE_TYPES, SP
 import { shipStats, personalStats, canLearn, repLabel, crewCap, cargoUsed, SHIP_SLOTS, PERSONAL_SLOTS, slotAccepts, xpForLevel, changeRep } from './player.js';
 import { getSystem, dist, npcLine, genNPC } from './gen/universe.js';
 import { genItem, genMedkit, COMMODITIES, itemPower, salvageParts, upgradeCost, reforgeCost, upgradeItem, reforgeItem, canCraft } from './gen/items.js';
-import { basesPage, baseHandlers, clearDraft } from './base-panel.js';
+import { logisticsPage, routeHandlers } from './routes-panel.js';
+import { baseHandlers, clearDraft } from './base-panel.js';
+import { logContract } from './delivery-log.js';
 import { freightStatus } from './base-duty.js';
 import { socket } from './bases.js';
 import { board } from './dispatch.js';
@@ -334,8 +336,11 @@ export class UI {
   }
 
   // ---------------- Main menu (tabs) ----------------
-  tab_bases() { return basesPage(this.game,esc); }
+  tab_bases() { return logisticsPage(this,esc); }
   openMenu(tab = this.tab) {
+    if (tab==='bases' && (this.modal!=='menu' || this.tab!=='bases')) {
+      this.logistics='overview'; this.routeDraft=null; this.logKind=''; this.routeLimit=this.routeTiming=this.logBase=null;
+    }
     this.tab = tab;
     const tabs = [['inventory', 'Inventory'], ['character', 'Character'], ['crew', 'Crew'], ['bases', 'Bases'], ['skills', 'Skills'], ['missions', 'Missions'], ['factions', 'Factions'], ['career', 'Career'], ['galaxy', 'Galaxy Map'], ['guide', 'Guide']];
     const body = this['tab_' + tab]();
@@ -881,6 +886,7 @@ export class UI {
 // ---------------- Click handlers ----------------
 UI.prototype.handlers = {
   ...baseHandlers,
+  ...routeHandlers,
   local(v) { const [action, id] = v.split('/'); board(this, this.terminal, action, id); },
   trackLocal(id) {
     const g = this.game;
@@ -908,11 +914,12 @@ UI.prototype.handlers = {
   learn(id) { const g = this.game, P = g.player; const sk = SKILLS.find(s => s.id === id); if (P.skillPoints > 0 && canLearn(P, sk)) { P.skillPoints--; P.skills[id] = (P.skills[id] || 0) + 1; g.audio.loot(4); g.statsChanged(); } this.openMenu('skills'); },
   abandon(id) {
     const p = this.game.player;
-    const before = p.missions, tracked = p.trackedLocal;
+    const before = p.missions, tracked = p.trackedLocal, history = p.deliveries;
+    logContract(p,before.find(m=>m.id===id),0,true);
     p.missions = before.filter(m => m.id !== id);
     if (p.trackedLocal === id) delete p.trackedLocal;
     if (!this.game.save(false)) {
-      p.missions = before; p.trackedLocal = tracked;
+      p.missions = before; p.trackedLocal = tracked; p.deliveries = history;
       this.toast('Could not save · contract kept','#ff7a5a');
     }
     this.refresh();

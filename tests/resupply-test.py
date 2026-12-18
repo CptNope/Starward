@@ -168,7 +168,8 @@ with sync_playwright() as pw:
         assert page.evaluate("""()=>{
           const p=game.player,b=game.mode.env.base;
           return p.credits===before+reward && !p.missions.length && p.crew[0].fieldXP===15 &&
-            p.career.jobs===1 && !b.cargo.med && !b.cargo.ore && p.cargo.ore===1
+            p.career.jobs===1 && p.deliveries.length===1 && p.deliveries[0].kind==='Contract' &&
+            p.deliveries[0].credits===reward && !b.cargo.med && !b.cargo.ore && p.cargo.ore===1
         }""")
         action('close')
         visit('base')

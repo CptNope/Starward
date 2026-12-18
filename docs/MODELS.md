@@ -25,6 +25,12 @@ The tools that made them, with every dependency linked, are in
 
 About 11 MB in total, loaded in the background after the title screen appears.
 
+## Route beacon
+
+The [ComfyUI pipeline](../tools/model-pipeline/SKILL.md) produced four 640 px MOSS-Image concepts from the [beacon prompt](../tools/model-pipeline/route-prompts.json). Beacon 2 used seed 16811. TRELLIS.2 used seed 1, a 12,000-face target and a 1024 px texture. The turnaround faces +Z. Export used a 1,800-triangle target, 512 px texture, level 0.82 and MR 0.
+
+The resulting `kit-beacon.glb` has **2,696 triangles** and adds **121,432 bytes** when a route is active on Medium or High. A procedural model covers Low and missing requests. The status light changes color independently of the model.
+
 ## Settlement resupply
 
 The [ComfyUI pipeline](../tools/model-pipeline/SKILL.md) made four 640 px MOSS-Image variants for each [prompt](../tools/model-pipeline/resupply-prompts.json). TRELLIS.2 used seed 1, a 12,000-face target and 1024 px textures. Turntable checks confirmed +Z as the front for both meshes. Export used level 0.82 and MR 0.

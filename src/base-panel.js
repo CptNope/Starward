@@ -36,7 +36,7 @@ function dutyPanel(p,b,esc) {
   const candidates = p.crew.filter(c => !c.posting && !c.injured && !c.wing && !c.away);
   const crew = worker ? `<div class="base-row"><div><b>${esc(worker.name)}</b> · ${posts[worker.posting.job][0]}
     <div class="small up">${posts[worker.posting.job][1]}</div></div>${button('baseTalk','','Talk')}</div>
-    ${order?.flight ? '<p class="gold small">Post locked until payment or cancellation.</p>' :
+    ${b.route?.flight ? '<p class="gold small">On route · duty unlocks after delivery.</p>' : order?.flight ? '<p class="gold small">Post locked until payment or cancellation.</p>' :
       button('postMenu',worker.id,'Change duty')+' '+button('post',worker.id+'/recall','Recall')}` :
     candidates.map(c => button('postMenu',c.id,'Post '+esc(c.name))).join(' ') ||
       '<p class="muted">Hire crew or switch a healthy member to Ship duty in flight.</p>';
@@ -74,7 +74,7 @@ export function basesPage(game,esc) {
       <p class="muted">Use Land near my base on the planetary survey to return. Each locker stays on its planet.</p></section></div>`;
   }
   const worker = operator(p,b), ready = hopper(b,p.time,worker);
-  const lock = shipment(p,b) ? 'Resolve shipment first' : worker ? 'Recall crew first' : stored(b) ? 'Empty storage to dismantle' : '';
+  const lock = b.route ? 'End route first' : shipment(p,b) ? 'Resolve shipment first' : worker ? 'Recall crew first' : stored(b) ? 'Empty storage to dismantle' : '';
   return `<div class="base-grid"><section>
     <h3>${esc(b.name)} · Sheltered</h3>${resources}
     ${dutyPanel(p,b,esc)}

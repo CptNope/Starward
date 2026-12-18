@@ -129,6 +129,12 @@ export const GUIDE = [
     <li><b>Medic</b> · Recover 2 HP per second in the shelter after three seconds without a hit.</li></ul>
     <p>Build a shelter to unlock <b>Base resupply</b> in friendly contract halls on the same planet. Accept one order, store the requested goods in the base locker, then choose <b>Launch courier</b>. Any posted worker can send it. Standard Restock contracts still draw from the ship’s hold.</p>
     <p>Follow the gold marker back to the issuing hall. Close menus to advance time. Payment consumes the reserved cargo and awards 15 XP to the operator. Bring a scout within 12 metres for a bonus part. Abandon in Missions to free the goods. Resolve the shipment before recalling the operator or dismantling the shelter.</p>` },
+  { id: 'routes', title: 'Routes & history', html: () => `
+    <p>Inside a staffed shelter, press <kbd>N</kbd> and open <b>Routes</b>. Pick a friendly settlement and an interval of 5, 10 or 20 game minutes. Check the load and choose <b>Start route</b>. One courier serves each base. A manual order goes first.</p>
+    <p>The crew use locker goods, then ore from the drill. <b>Stock only</b> spends no credits. To buy shortfalls at 125% of standard price rounded up per unit, allow 250, 500 or 1,000 credits across all departures. Set allowance replaces the remaining limit. It never refills on its own.</p>
+    <p>The courier waits for a full load and enough credits. The roof beacon shows cyan for scheduled, green for flying, amber for blocked and grey for paused. Each run uses 30 seconds with a dispatcher or 60 with another worker. Close menus to advance time. Routes keep working while you travel.</p>
+    <p>Pause remotely to stop future departures. A flight already out will finish. End the route between flights. Each arrival pays automatically and grants 3 field XP to the operator.</p>
+    <p><b>Delivery history</b> lists the latest 50 runs, handoffs and cancellations. Filter by type or choose History on a route for its planet. Net subtracts supplier spending from payments.</p>` },
   { id: 'contracts', title: 'Contracts', html: () => `
     <ul><li><b>Bounty</b> — a named ship and its escorts spawn when you arrive in the target system. Destroy it.</li><li><b>Recover black box</b> — board a derelict and loot the recorder from its bridge.</li><li><b>Courier run</b> — dock at the named station.</li><li><b>Survey</b> — land on the named planet.</li><li><b>Raid</b> — land on the named planet and defeat the warlord.</li></ul>
     <h4>Local work</h4>

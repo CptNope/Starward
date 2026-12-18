@@ -2,6 +2,7 @@ import { changeRep, gainXP } from './player.js';
 import { advance } from './career.js';
 import { experience } from './crew.js';
 import { turnIn } from './settlements.js';
+import { logContract } from './delivery-log.js';
 import { baseKey } from './base-duty.js';
 
 // Stage rewards and local handoff together. A rejected save must leave the
@@ -34,6 +35,7 @@ export function prepareRewards(U,p,m,local) {
   }
   const credits = Math.round(m.reward.credits * (1 + (p.skills.bounty || 0) * 0.1));
   draft.credits += credits;
+  if (local) logContract(draft,m,credits);
   gainXP(draft,m.reward.xp);
   changeRep(U,draft,m.giver,m.reward.rep);
   draft.missions = p.missions.filter(x=>x!==m && !x.done);

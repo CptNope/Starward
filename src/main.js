@@ -7,6 +7,7 @@ import { genUniverse, getSystem, dist } from './gen/universe.js';
 import { genItem } from './gen/items.js';
 import { newPlayer, gainXP, shipStats, changeRep, cargoUsed, SHIP_SLOTS, PERSONAL_SLOTS, slotAccepts } from './player.js';
 import { announcePromotion } from './away.js';
+import { tickRoutes } from './routes.js';
 import { prepareRewards } from './rewards.js';
 import { recover } from './crew.js';
 import { advance } from './career.js';
@@ -216,6 +217,7 @@ class Game {
     setTimeout(() => {
       this.startSpace(sysId, { type: 'warp' });
       this.player.time += 60;
+      tickRoutes(this);
       this.ui.warpFx(false); this.jumping = false;
       this.save(false);
     }, 1300);
@@ -514,7 +516,9 @@ class Game {
         const current = this.mode;
         if ((inp.pressed('KeyB') || inp.gpPressed(12)) && (current.kind === 'space' || current.kind === 'ground')) this.enterCabin();
         if (current === this.mode) current.update(dt);
+        const second = Math.floor(this.player.time);
         this.player.time += dt;
+        if (Math.floor(this.player.time)!==second && !this.jumping && !ui.modal) tickRoutes(this);
         this.saveTimer -= dt; if (this.saveTimer <= 0) { this.saveTimer = 90; this.save(false); }
       }
       this.renderFrame(this.mode.scene, ui.draft?.camera || this.mode.camera);

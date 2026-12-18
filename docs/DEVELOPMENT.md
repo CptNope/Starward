@@ -36,6 +36,9 @@ src/
   surface.js          deterministic landforms, site rolls, safe landing and resource positions
   ground.js           planet surface environment, props, settlements and wildlife
   bases.js            site checks, construction, play-clock production and storage transactions
+  routes.js           route schedule, sourcing, budget and saved flight transitions
+  routes-panel.js     setup, remote controls and delivery filters
+  delivery-log.js     bounded history of automatic and manual supply jobs
   base-duty.js        posting, drill timing, freight reservations and dispatch
   base-watch.js       base worker animation and courier flight
   rewards.js          stage contract handoffs and apply rewards to live crew
@@ -189,6 +192,10 @@ Optional fields: `count` (projectiles per shot), `aoe`, `homing`. Personal weapo
 For the biome browser tests install Python Playwright and Chromium, then serve the built dist/ directory on port 8766. Run `python tests/biome-test.py` or pass biome IDs such as `ice volcanic`. Set STARWARD_URL or CHROME_PATH to override the server and browser, BIOME_TIERS to a comma-separated list of preset indices, and BIOME_SHOTS to a directory for optional screenshots.
 
 Run `node tests/refit.mjs` for hull comparisons, transfer checks and scanner costs. Run `python tests/refit-test.py` with the built game on port 8766 for the cabin purchase, filter controls, shipyard and airlock. Set REFIT_SHOTS to an existing folder to save screenshots. The test places the captain near the fabricator and clears enemies programmatically.
+
+Run `node tests/routes.mjs` for route timing, stock priorities, credit caps, failed saves, repeat payments and history retention. Serve dist on port 8766 and run `python tests/route-test.py` with Playwright and Chrome. Use `ROUTE_TIERS=0,1,2,missing` and optionally `ROUTE_SHOTS` for captures.
+
+The scheduler checks player time on whole game seconds and after jumps. Manual resupply reserves goods in the locker. A recurring flight consumes stock and debits authorized purchases at departure. Its saved load records each source. Arrival commits the payout, operator training and receipt together. The scene keeps its original base and crew object references. Tests advance the play clock and seed resources.
 
 Run `node tests/resupply.mjs` to check role changes, ship bonuses, timed production, treatment, manifest reservations and payment. Serve dist on port 8766 and run `python tests/resupply-test.py` with Playwright and Chrome. `RESUPPLY_TIERS` defaults to `0,1,2,missing`. Set `RESUPPLY_SHOTS` to capture the board, crew, courier, locker and delivery.
 

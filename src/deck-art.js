@@ -17,7 +17,13 @@ export function proxy(id) {
     o.position.set(x, y, z); g.add(o);
   };
   const body = 0x425365, edge = 0x9aaab7, black = 0x172331;
-  if (id === 'freight') {
+  if (id === 'beacon') {
+    part(body,0,0.17,0,1,0.34,1);
+    part(edge,0,0.32,0,0.81,0.13,0.81);
+    part(0x26c9da,0,0.64,0,0.49,0.56,0.49);
+    part(black,0,0.94,0,0.64,0.12,0.64);
+    for (const k of [-1,1]) part(0xf87d2a,k*0.37,0.65,0,0.1,0.67,0.29);
+  } else if (id === 'freight') {
     part(black,0,0.08,0,1,0.16,1);
     for (const i of [-1,0,1]) {
       part(edge,i*0.32,0.55,0,0.3,0.77,0.85);
