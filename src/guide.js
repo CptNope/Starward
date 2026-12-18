@@ -1,4 +1,5 @@
 // In-game Field Guide + About. Tables are built from the live game data so they never drift.
+import { ECOLOGY } from './ecology.js';
 import { TIERS, DAMAGE_TYPES, BIOMES, HULL_CLASSES, SKILLS, SKILL_TREES, SPECIALS, NPC_ROLES, IDEOLOGIES } from './data.js';
 import { COMMODITIES } from './gen/items.js';
 
@@ -72,7 +73,8 @@ export const GUIDE = [
   { id: 'planets', title: 'Planets & exploration', html: () => `
     <p>Fly close to a planet (the prompt tells you how far you have to go) and press <kbd>L</kbd>. A <b>survey map</b> of the landing zone opens, with outposts, pirate camps and ruins marked. Click anywhere on it to choose where to set down, or pick a site from the list, then your ship dives into the atmosphere and you watch it settle onto the pad. Every planet is generated from its seed: terrain, props, outposts, wildlife and loot.</p>
     <p>Wildlife comes in many body plans: four-legged beasts, two-legged raptors, low armoured crawlers (some with a scorpion's stinger), spiders, drifting floaters and winged flyers. All of them bite at close range, so keep your distance. Beasts and crawlers soak up fire, raptors and flyers are fast, and hurting one animal brings the rest of its pack. A pack of three or more is led by a bigger, tougher <b>alpha</b> that is worth more XP and always drops loot. <b>Ruin Guardians</b> are stone golems with a glowing core, and the toughest things on any planet.</p>
-    ${table(['Biome', 'Hazard'], BIOMES.map(b => [`<span class="sw" style="background:${hex(b.ground[0])}"></span> ${b.name}`, b.hazard ? `${b.hazard} (drains shields)` : 'None']))}
+    <p>Orange circles on the survey mark local hazards. Watch for a distance warning and a countdown on foot. Active fields block shield recovery. Environmental Training reduces damage. Return to the pad for shelter.</p>
+    ${table(['Biome', 'Air', 'Local hazard'], BIOMES.map(b => [`<span class="sw" style="background:${hex(b.ground[0])}"></span> ${b.name}`, b.hazard || 'Clear', `<b>${ECOLOGY[b.id].danger}</b> · ${ECOLOGY[b.id].advice}`]))}
     <ul><li><b>Faction outposts</b> have merchants, medics and engineers. Engineers and scientists can teach you a skill point.</li><li><b>Pirate camps</b> are hostile and guard caches.</li><li><b>Alien ruins</b> hold relic vaults guarded by creatures; relics sell for a fortune.</li><li><b>Deposits</b> of ore, void crystals and relics can be extracted into your cargo hold.</li><li><b>Locked caches</b> (red) need the Hacking skill.</li></ul>
     <p>Walk back to your ship and press <kbd>E</kbd> to launch.</p>` },
   { id: 'loot', title: 'Loot & gear', html: () => `

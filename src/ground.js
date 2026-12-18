@@ -8,6 +8,9 @@ import { Q } from './quality.js';
 import { HULL_CLASSES } from './data.js';
 import { makeSurface, SIZE, SEGMENTS, PAD_LIMIT, PAD_CLEAR } from './surface.js';
 import { addArch, dressCoast } from './landmarks.js';
+import { ECOLOGY, formationSites } from './ecology.js';
+import { addAtmosphere } from './atmosphere.js';
+import { addFormations } from './formations.js';
 export { PAD_LIMIT, PAD_CLEAR };
 
 export function makeGroundEnv(game, sys, planet, site = null) {
@@ -19,6 +22,8 @@ export function makeGroundEnv(game, sys, planet, site = null) {
   const height = surface.levelPad(pad), padY = height(pad.x, pad.z);
   const flats = [{ ...pad, r: 22 }, ...sites, ...(arch ? [arch] : [])];
   const stream = tag => new RNG(planet.seed).fork(tag);
+  const profile = ECOLOGY[biome.id], zones = surface.zones;
+  const formations = formationSites(surface, planet, pad);
 
   // ---- colliders ----
   const boxes = []; // {minX,maxX,minZ,maxZ,top}
@@ -43,8 +48,24 @@ export function makeGroundEnv(game, sys, planet, site = null) {
       for (const c of list) { const dx = pos.x - c.x, dz = pos.z - c.z, d = Math.hypot(dx, dz), m = c.r + rad; if (d < m && d > 1e-4) { pos.x = c.x + dx / d * m; pos.z = c.z + dz / d * m; } }
     }
   };
+  // Reuse the same core for projectiles and the camera on every quality preset.
+  const shotGrid = new Map();
+  for (const p of formations) {
+    const cover = { x: p.x, z: p.z, r2: (p.r * 0.8) ** 2, top: height(p.x, p.z) + p.span * 0.52 };
+    for (let i = Math.floor((p.x - p.r) / 20); i <= Math.floor((p.x + p.r) / 20); i++) {
+      for (let j = Math.floor((p.z - p.r) / 20); j <= Math.floor((p.z + p.r) / 20); j++) {
+        const key = i + ',' + j;
+        if (!shotGrid.has(key)) shotGrid.set(key, []);
+        shotGrid.get(key).push(cover);
+      }
+    }
+  }
   const blocksShot = (pos) => {
     if (pos.y < height(pos.x, pos.z)) return true;
+    const cover = shotGrid.get(Math.floor(pos.x / 20) + ',' + Math.floor(pos.z / 20));
+    if (cover) for (const p of cover) {
+      if (pos.y < p.top && (pos.x - p.x) ** 2 + (pos.z - p.z) ** 2 < p.r2) return true;
+    }
     for (const b of boxes) if (pos.y < b.top && pos.x > b.minX && pos.x < b.maxX && pos.z > b.minZ && pos.z < b.maxZ) return true;
     return Math.abs(pos.x) > SIZE / 2 || Math.abs(pos.z) > SIZE / 2;
   };
@@ -53,7 +74,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     type: 'ground', level, gravity: planet.gravity, hazard: biome.hazard, bound: SIZE / 2 - 30, height, collide, blocksShot,
     title: `${planet.name} — ${biome.name} world · Threat ${planet.hostility}`, actors: [], crates: [], deposits: [], planet, biome,
     onExit: (mode) => game.leaveSurface(mode),
-    sites, pad, padY, size: SIZE, waterY, arch, resolvePad,
+    sites, pad, padY, size: SIZE, waterY, arch, resolvePad, profile, zones, formations,
   };
   const [mid, low, high] = biome.ground.map(c => new THREE.Color(c));
   const tmp = new THREE.Color(), stone = new THREE.Color(0x77747a);
@@ -93,15 +114,17 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     geo.setAttribute('color', new THREE.BufferAttribute(cols, 3)); geo.computeVertexNormals();
     scene.add(new THREE.Mesh(geo, litMat({ vertexColors: true, flatShading: true, roughness: 0.95, metalness: 0 })));
     if (biome.water) {
-      const w = new THREE.Mesh(new THREE.PlaneGeometry(SIZE * 1.2, SIZE * 1.2), litMat({ color: biome.id === 'toxic' ? 0x7a9a20 : 0x17869b, transparent: true, opacity: 0.56, roughness: 0.15, metalness: 0.3 }));
+      const w = new THREE.Mesh(new THREE.PlaneGeometry(SIZE * 1.2, SIZE * 1.2), litMat({ color: biome.id === 'toxic' ? 0x7a9a20 : 0x17869b, transparent: true, depthWrite: false, opacity: 0.56, roughness: 0.15, metalness: 0.3 }));
       w.rotation.x = -Math.PI / 2; w.position.y = waterY; scene.add(w);
     }
-    if (biome.id === 'volcanic') {
-      const r = stream('lava');
-      for (let i = 0; i < 18; i++) { const x = r.range(-400, 400), z = r.range(-400, 400); if (Math.hypot(x - pad.x, z - pad.z) < 40) continue; const l = new THREE.Mesh(new THREE.CircleGeometry(r.range(4, 12), 10), new THREE.MeshBasicMaterial({ color: 0xff5a1f })); l.rotation.x = -Math.PI / 2; l.position.set(x, height(x, z) + 0.15, z); scene.add(l); }
-    }
+    // Reserve identical physical footprints before choosing visible meshes.
+    for (const p of formations) addCircle(p.x, p.z, p.r);
+    const set = addFormations(scene, env, stream('edges'));
+    const weather = addAtmosphere(scene, env, stream('weather'));
+    env.update = (dt, mode) => { set.update(mode.me.pos); weather(mode); };
+    env.dispose = () => set.dispose();
     // props
-    scatterProps(scene, stream('props'), biome, height, addCircle, flats, surface);
+    scatterProps(scene, stream('props'), biome, height, addCircle, [...flats, ...formations], surface);
     if (arch) {
       addArch(scene, arch, addCircle);
       dressCoast(scene, surface, pad, height, stream('tideline'));
@@ -129,7 +152,10 @@ export function makeGroundEnv(game, sys, planet, site = null) {
       let cx, cz;
       for (let attempt = 0; attempt < 60; attempt++) {
         cx = habitat.range(-395, 395); cz = habitat.range(-395, 395);
-        if (surface.mainland(cx, cz) && Math.hypot(cx - pad.x, cz - pad.z) >= 70 &&
+        if (surface.mainland(cx, cz) &&
+            zones.every(z => Math.hypot(cx - z.x, cz - z.z) > z.r + 13) &&
+            formations.every(p => Math.hypot(cx - p.x, cz - p.z) > p.r + 12) &&
+            Math.hypot(cx - pad.x, cz - pad.z) >= 70 &&
             flats.every(f => Math.hypot(cx - f.x, cz - f.z) > f.r + 12)) break;
         cx = null;
       }
@@ -193,6 +219,7 @@ function scatterProps(scene, r, biome, height, addCircle, flats, surface) {
     let placed = 0;
     for (let attempt = 0; placed < count && attempt < count * 20; attempt++) {
       const x = roll.range(-440, 440), z = roll.range(-440, 440);
+      if (surface.zones.some(field => Math.hypot(field.x - x, field.z - z) < field.r + 2)) continue;
       if (nearFlat(x, z) || !surface.dry(x, z) || (surface.camp && Math.hypot(x - surface.camp.x, z - surface.camp.z) < 16)) continue;
       if (surface.deposits.some(p => Math.hypot(x - p.x, z - p.z) < 6) ||
           surface.caches.some(p => Math.hypot(x - p.x, z - p.z) < 6)) continue;

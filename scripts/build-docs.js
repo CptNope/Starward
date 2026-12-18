@@ -1,6 +1,7 @@
 // Generates docs/PLAYER_GUIDE.md from the live game data so the docs never drift.
 // Run with: npm run docs
 import { writeFileSync } from 'fs';
+import { ECOLOGY } from '../src/ecology.js';
 import { TIERS, DAMAGE_TYPES, BIOMES, HULL_CLASSES, SKILLS, SKILL_TREES, SPECIALS, NPC_ROLES, IDEOLOGIES, SHIP_WEAPONS, SHIP_MISSILES, PERSONAL_WEAPONS } from '../src/data.js';
 import { COMMODITIES } from '../src/gen/items.js';
 import { VERSION, LINKS } from '../src/guide.js';
@@ -152,7 +153,9 @@ A station's shape tells you what it is before you read its name: a **Station** i
 
 Fly close to a planet (the prompt tells you how far you have to go) and press **L**. A **survey map** of the landing zone opens, with outposts, pirate camps and ruins marked. Click anywhere on it to choose where to set down, or pick a site from the list. Your ship then dives into the atmosphere and you watch it settle onto the pad; any key skips the touchdown. Terrain, props, outposts, wildlife and loot are all generated from the planet's seed.
 
-${t(['Biome', 'Hazard'], BIOMES.map(b => [b.name, b.hazard ? `${b.hazard} (drains shields, then health)` : 'None']))}
+Orange survey circles mark local hazards. The on-foot HUD shows the distance, safe interval or exit warning. Active hazards interrupt shield recovery. Environmental Training reduces damage. The landing pad is sheltered.
+
+${t(['Biome', 'Ambient hazard', 'Weather', 'Local hazard', 'Field advice'], BIOMES.map(b => { const e = ECOLOGY[b.id]; return [b.name, b.hazard || 'None', e.weather, e.danger, e.advice]; }))}
 - **Faction outposts** have merchants, medics and engineers. Engineers and scientists can teach you a skill point.
 - **Pirate camps** are hostile and guard caches.
 - **Alien ruins** hold relic vaults guarded by creatures. Relics sell for a fortune.

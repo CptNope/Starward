@@ -7,7 +7,9 @@
 - [x] 0.9 · Keep terrain, resources and encounters consistent across quality settings
 - [x] 0.9 · Shape all eight biomes and improve shorelines, survey and safe landing
 - [x] 0.9 · Add a ComfyUI coastal arch, procedural fallback and ore landmark
-- [ ] 0.9 · Finish route choices, field hazards, pad detailing and device profiling
+- [x] 0.9 · Add a signature ComfyUI plant and rock formation to each biome
+- [x] 0.9 · Add weather, local hazards, map warnings and shelter at the pad
+- [ ] 0.9 · Finish coastal route choices and pad detailing, then profile on phones
 - [ ] 0.10 · Build a modular interior kit and distinct visiting ship layouts
 - [ ] 0.11 · Add a furnished cockpit and working instruments
 - [ ] 0.12 · Walk around the Wayfarer, use the bench and persist upgrades
@@ -21,7 +23,15 @@ Version numbers are planning targets. Check a box once its changes and tests are
 
 The new [surface generator](../src/surface.js) keeps gameplay independent of graphics quality. Across the STARWARD sample, all 2,210 deposits, 5,582 actor placements and the generated caches matched across presets. Mean underwater area on 84 Oceanic landing maps rose from 4.25% to 46.21%. The selected arch has a passable opening, a guaranteed ore seam and a Low-quality fallback. Chrome smoke tests covered the survey, off-center landing, return to space and mining on Low and Medium.
 
-**Next** — Test dry paths with full prop collision, refine the two coastal routes, add local hazards and profile the fixed terrain grid on phones. The cockpit, player cabin and crafting changes below are still planned.
+### Biome pass
+
+![In-game views of all eight biomes](images/biome-fieldwork.jpg)
+
+Every biome now has one combined plant and rock model, smaller surrounding details, a procedural fallback, weather and a local hazard. The [Field Guide](PLAYER_GUIDE.md) lists the risks and crossing tactics. [Model notes](MODELS.md#biome-formations) record the generation settings. The survey marks each field and moves the pad outside it. The on-foot display shows a proximity warning, an exit warning or a safe interval. Outcrops provide cover across graphics presets.
+
+**Verification** — 763 zones checked on 64 seeded maps. All eight biomes passed the Chrome smoke tests on Low, Medium and High, including hazard warnings, shield loss, cover and model selection. Low requested no biome GLBs. The gallery uses close-up in-game cameras. Physical phone profiling is still pending.
+
+**Next** — Test dry paths with full prop collision, refine the two coastal routes, detail the pad and profile the fixed terrain grid and effects on phones. The cockpit, player cabin and crafting changes below are still planned.
 
 ## The first playable trip
 
@@ -163,9 +173,12 @@ Use Node 24 from the repository root after `npm ci`.
 
 ```sh
 node tests/surface.mjs
+node tests/ecology.mjs
 node tests/terrain-audit.mjs STARWARD
 ```
 
-The surface test checks mainland connectivity, safe landings, clearance and local leveling across three universes. The audit builds ground environments with rendering stubbed out, neutral standing and no missions. It compares the generated deposits, cache locations, actors and sites across Low, Medium and High. It samples every Oceanic planet and the first ten of each other biome in system order. Ocean coverage uses 32,400 sample points per High-preset landing region and the local water level.
+Run `python tests/biome-test.py` with Playwright and the built game served locally as described in [Development](DEVELOPMENT.md#testing). The ecology test covers all eight hazard profiles, resistance, pad shelter, actor avoidance, 64 seeded maps and formation placement. The browser test checks survey relocation, cover, shield loss, the HUD and model loading. Set `BIOME_TIERS=0,1,2` to include High.
+
+The surface test checks mainland connectivity, safe landings, clearance and local leveling across three universes. The audit compares zones and formations as well as the earlier gameplay data. It builds ground environments with rendering stubbed out, neutral standing and no missions. It compares the generated deposits, cache locations, actors and sites across Low, Medium and High. It samples every Oceanic planet and the first ten of each other biome in system order. Ocean coverage uses 32,400 sample points per High-preset landing region and the local water level.
 
 **Baseline** — The [original probe](https://github.com/CptNope/Starward/blob/9f6835847329db26504dd453dacb0edfd381cc04/tests/terrain-audit.mjs) measured v0.8.1. On Leevzhalbesh-540 IV, system 3, planet 3, seed 418529607, the first deposit was crystal on Low and ore on High. The new generator places ore at (61.65, −86.88) on all three presets and the local water sample rose from 2.98% to 43.46%.

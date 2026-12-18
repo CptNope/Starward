@@ -184,16 +184,18 @@ A station's shape tells you what it is before you read its name: a **Station** i
 
 Fly close to a planet (the prompt tells you how far you have to go) and press **L**. A **survey map** of the landing zone opens, with outposts, pirate camps and ruins marked. Click anywhere on it to choose where to set down, or pick a site from the list. Your ship then dives into the atmosphere and you watch it settle onto the pad; any key skips the touchdown. Terrain, props, outposts, wildlife and loot are all generated from the planet's seed.
 
-| Biome | Hazard |
-|---|---|
-| Desert | None |
-| Frozen | 2 (drains shields, then health) |
-| Jungle | None |
-| Volcanic | 5 (drains shields, then health) |
-| Toxic | 4 (drains shields, then health) |
-| Barren | 1 (drains shields, then health) |
-| Oceanic | None |
-| Crystalline | 2 (drains shields, then health) |
+Orange survey circles mark local hazards. The on-foot HUD shows the distance, safe interval or exit warning. Active hazards interrupt shield recovery. Environmental Training reduces damage. The landing pad is sheltered.
+
+| Biome | Ambient hazard | Weather | Local hazard | Field advice |
+|---|---|---|---|---|
+| Desert | None | Blowing sand | Scouring sand | Cross between gusts. Sand slows movement and strips shields. |
+| Frozen | 2 | Snow flurries | Freezing mist | Skirt blue frost pockets. The cold slows your suit. |
+| Jungle | None | Drifting pollen | Spore bloom | Wait for the golden spore clouds to disperse. |
+| Volcanic | 5 | Rising embers | Lava vent | Watch the vents. Cross the dark crust between eruptions. |
+| Toxic | 4 | Acid haze | Acid vapor | Avoid bright green vapor. It eats through shields continuously. |
+| Barren | 1 | Regolith drift | Radiation leak | Walk around irradiated impact scars. The orange edge marks exposure. |
+| Oceanic | None | Sea spray | Tidal surge | Watch the shallows. Surges slow you until the water recedes. |
+| Crystalline | 2 | Prism motes | Resonance burst | Cross after the violet flash. Resonance bursts hit hard. |
 
 - **Faction outposts** have merchants, medics and engineers. Engineers and scientists can teach you a skill point.
 - **Pirate camps** are hostile and guard caches.

@@ -25,6 +25,33 @@ The tools that made them, with every dependency linked, are in
 
 About 11 MB in total, loaded in the background after the title screen appears.
 
+## Biome formations
+
+Each model combines a rock formation and its plant life into one mesh. [formations.js](../src/formations.js)
+loads `models/biome-<id>.glb` on first use on Medium and High. It instances nearby meshes within
+100 or 145 world units respectively. Low, distant objects and unavailable assets use baked procedural
+silhouettes. The full set adds 942,896 bytes to the downloadable archive.
+
+| ID | Vegetation | Formation | Concept seed | Triangles | Bytes |
+|---|---|---|---:|---:|---:|
+| desert | Barrel cactus | Sandstone hoodoo | 9300 | 1450 | 90708 |
+| ice | Frost rosette | Glacial fins | 9301 | 1584 | 116920 |
+| jungle | Canopy fig | Mossy outcrop | 9302 | 3880 | 170692 |
+| volcanic | Fire lily | Basalt chimney | 9303 | 1882 | 113712 |
+| toxic | Sulfur cap | Porous tuff | 9304 | 1774 | 118472 |
+| barren | Rust lichen | Iron meteorite | 9305 | 1450 | 114512 |
+| ocean | Fan palm | Coral limestone | 9306 | 2124 | 107396 |
+| crystal | Prism bloom | Amethyst geode | 9307 | 1622 | 110484 |
+
+The [project skill](../tools/model-pipeline/SKILL.md) supplied the concept workflow and the TRELLIS.2 graph.
+For repeated props we used 768 × 768 MOSS-Image concepts, seed 1 for shape, the first 512 shape pass
+directly into shape decode and texture conditioning, 256 remesh, 12,000 faces and a 1024 base-color bake.
+We omitted normal and ambient occlusion baking. The static optimizer used +Z forward, a 1,450 triangle
+target, simplification error 0.035, 512 WebP, no material maps and level 0.7. The error limit preserves
+more triangles when silhouettes are complex, particularly the fig tree.
+
+[In-game views](images/biome-fieldwork.jpg) · [Concept prompts](../tools/model-pipeline/biome-prompts.json)
+
 ## Coastal landmark
 
 The Oceanic basalt arch loads separately on first use in [landmarks.js](../src/landmarks.js).

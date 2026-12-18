@@ -5,6 +5,8 @@
 - All eight biomes have distinct terrain, with stable resource, site and encounter placement across graphics settings.
 - Oceanic regions now have beaches, shallow shelves, dry paths to settlements and a mineable ore deposit beside a basalt arch. The detailed ComfyUI model loads on demand on Medium and High.
 - Survey markers move to clear land and show the adjustment. Touchdown and launch now use the local pad elevation.
+- Each biome has a new ComfyUI plant and rock formation, procedural fallback, ground details, a changing sky and wind-driven particles. The new models load by biome on Medium and High.
+- Local hazard zones appear on the survey and warn you on foot. Active fields interrupt shield recovery. Time your route through pulsing hazards, walk around persistent fields or take shelter at the pad.
 - Existing galaxy seeds keep their systems, planets and sites. Surface terrain and loot positions change with the new generator.
 
 ## 0.8.1 — 2026-12-16 — Real faces

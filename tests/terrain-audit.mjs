@@ -56,6 +56,7 @@ for (const s of U.systems) {
       env.build({add(){}})
       const signature = {
         sites: env.sites, pad: env.pad, deposits: env.deposits, crates: env.crates,
+        zones: env.zones, formations: env.formations,
         actors: env.actors.map(a => [a.pos, a.kind, a.seed, a.npc?.name, a.team, a.level])
       }
       if (reference) assert.deepEqual(signature,reference,planet.name+' changed on '+preset.name)

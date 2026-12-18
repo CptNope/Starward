@@ -232,7 +232,7 @@ export class UI {
     this.bar('#b1', d.shield, d.shieldTxt); this.bar('#b2', d.hp, d.hpTxt); this.show('#b3', false);
     this.label('#b1 span', 'Shield'); this.label('#b2 span', 'Health');
     this.show('#lockhint', !this.game.input.locked && this.game.input.lastDevice === 'kbm' && !(this.game.touch && this.game.touch.active));
-    this.set('#spd', `<div class="wpn" style="color:${TIERS[d.tier].color}">${esc(d.weapon)}</div><div class="ammo">${d.ammo}</div><div class="mis">Medkits ${d.medkits}${d.hazard ? ` · <span class="haz">Hazard ${d.hazard}</span>` : ''}</div>`);
+    this.set('#spd', `<div class="wpn" style="color:${TIERS[d.tier].color}">${esc(d.weapon)}</div><div class="ammo">${d.ammo}</div><div class="mis">Medkits ${d.medkits}${d.warning ? `<div class="haz" style="background:#080f1ce6;padding:3px 6px;border-radius:4px">⚠ ${esc(d.warning)}</div>` : d.hazard ? ` · <span class="haz">Hazard ${d.hazard}</span>` : ''}</div>`);
     this.top();
   }
   target(t) {
@@ -559,7 +559,7 @@ export class UI {
       s.color = s.kind === 'ruins' ? '#c792ff' : s.kind === 'pirate' ? '#ff6b6b' : hex(fac.color); s.hostile = hostile;
       return `<button data-a="landgo" data-v="${i}"><span class="dot" style="background:${s.color}"></span>Land near the ${esc(s.label)}${hostile && s.kind !== 'pirate' ? ' <small class="down">hostile</small>' : ''}</button>`;
     }).join('');
-    this.open('landing', `<div class="panel dlg land"><div class="dh"><div><div class="dn">Land on ${esc(pl.data.name)}</div><div class="muted">${esc(env.biome.name)} world · Threat ${pl.data.hostility}${env.hazard ? ' · Hazardous air' : ''}</div></div></div>
+    this.open('landing', `<div class="panel dlg land"><div class="dh"><div><div class="dn">Land on ${esc(pl.data.name)}</div><div class="muted">${esc(env.biome.name)} world · Threat ${pl.data.hostility} · ${esc(env.profile.weather)} · <span class="haz">⚠ ${esc(env.profile.danger)}</span></div></div></div>
       <div class="landgrid"><canvas id="landmap" width="360" height="360"></canvas>
       <div class="acts col"><div class="muted small">Click the survey map to choose where to set down, or pick a site. <span id="padstatus">The marker shows where your ship will land.</span></div>
       <button data-a="landgo" data-v="sel" class="go">Land at the marker</button>${sites}<button data-a="close">Cancel</button></div></div></div>`);
@@ -583,6 +583,13 @@ export class UI {
     } else ctx.putImageData(L.img, 0, 0);
     ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.setLineDash([4, 4]); ctx.strokeRect(px(-PAD_LIMIT), px(-PAD_LIMIT), px(PAD_LIMIT) - px(-PAD_LIMIT), px(PAD_LIMIT) - px(-PAD_LIMIT)); ctx.setLineDash([]);
     ctx.font = '600 11px system-ui, sans-serif'; ctx.textAlign = 'center';
+    for (const zone of L.env.zones) {
+      const x = px(zone.x), y = px(zone.z);
+      ctx.beginPath(); ctx.arc(x, y, zone.r * W / S, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(45,13,6,.74)'; ctx.fill();
+      ctx.strokeStyle = '#ffb05a'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#ffe4b4'; ctx.fillText('!', x, y + 4);
+    }
     for (const s of L.env.sites) {
       ctx.fillStyle = s.color; ctx.strokeStyle = '#04070d'; ctx.lineWidth = 2;
       ctx.beginPath(); if (s.kind === 'ruins') { const x = px(s.x), y = px(s.z); ctx.moveTo(x, y - 8); ctx.lineTo(x + 8, y); ctx.lineTo(x, y + 8); ctx.lineTo(x - 8, y); ctx.closePath(); } else ctx.arc(px(s.x), px(s.z), 6, 0, 6.29);

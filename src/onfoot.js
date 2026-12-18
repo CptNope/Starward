@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { exposureAt, applyExposure, avoidZones } from './ecology.js';
 import { RNG, clamp } from './rng.js';
 import { DAMAGE_TYPES } from './data.js';
 import { personalStats, changeRep } from './player.js';
@@ -243,7 +244,8 @@ export class OnFootMode {
       if (gp) { mx += gp.lx; mz += gp.ly; }
       const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
       const sprint = (inp.down('ShiftLeft') || inp.gpDown(10)) ? 1.6 : 1;
-      const spd = ps.move * sprint;
+      const slowdown = this.field?.exposed ? this.field.profile.slow * ps.hazard : 0;
+      const spd = ps.move * sprint * (1 - slowdown);
       const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
       const vx = (mx * cos + mz * sin) * spd, vz = (-mx * sin + mz * cos) * spd;
       me.pos.x += vx * dt; me.pos.z += vz * dt;
@@ -286,9 +288,9 @@ export class OnFootMode {
       // medkit
       if (inp.pressed('KeyH') || inp.gpPressed(13)) this.useMedkit();
       if (inp.pressed('KeyV') || inp.gpPressed(11)) this.cycleView();
-      // regen + hazard
-      if (this.time - me.lastHit > 3) me.shield = Math.min(ps.pShieldMax, me.shield + ps.pShieldRegen * dt);
-      if (env.hazard) { const hz = env.hazard * 0.5 * ps.hazard * dt; if (me.shield > 0) me.shield = Math.max(0, me.shield - hz); else { me.hp -= hz * 0.5; if (me.hp <= 0) { me.alive = false; g.onPlayerDeath('foot'); } } }
+      this.field = exposureAt(env, me.pos, this.time);
+      applyExposure(me, ps, env, this.time, dt, this.field);
+      if (me.hp <= 0) { me.alive = false; g.onPlayerDeath('foot'); return; }
       // interact
       this.interact = this.findInteract();
       if (this.interact && (inp.pressed('KeyE') || inp.gpPressed(1))) this.doInteract(this.interact);
@@ -380,7 +382,9 @@ export class OnFootMode {
     if (moveTo) {
       const dir = _v.copy(moveTo).sub(a.pos).setY(0); const l = dir.length();
       if (l > 0.1) {
-        dir.multiplyScalar(speed * dt / l); a.pos.add(dir);
+        dir.multiplyScalar(speed * dt / l);
+        avoidZones(env.zones, a.pos, dir);
+        a.pos.add(dir);
         if (!t) a.mesh.rotation.y = Math.atan2(-dir.x, -dir.z);
         env.collide(a.pos, a.radius);
         a.walkT += dt;
@@ -489,7 +493,7 @@ export class OnFootMode {
     ui.footHud({
       hp: me.hp / ps.hpMax, shield: me.shield / ps.pShieldMax, hpTxt: `${Math.ceil(Math.max(0, me.hp))}/${Math.round(ps.hpMax)}`, shieldTxt: `${Math.ceil(me.shield)}/${Math.round(ps.pShieldMax)}`,
       weapon: w ? w.name : 'Unarmed', tier: w ? w.tier : 0, ammo: w ? (this.reloading > 0 ? 'Reloading…' : `${w._mag ?? w.weapon.mag} / ${w.weapon.mag}`) : '',
-      medkits: this.game.player.inventory.filter(i => i.kind === 'medkit').length, hazard: this.env.hazard,
+      medkits: this.game.player.inventory.filter(i => i.kind === 'medkit').length, hazard: this.env.hazard, warning: this.field?.label,
     });
     ui.prompt(this.interact ? `E · ${this.interact.label}` : null);
     const bars = [];
@@ -506,5 +510,5 @@ export class OnFootMode {
   savePlayer() { const P = this.game.player; P.hp = Math.max(0.1, this.me.hp / this.ps.hpMax); P.pshield = this.me.shield / this.ps.pShieldMax; }
   refreshStats() { this.ps = personalStats(this.game.player); }
   resume() { this.refreshStats(); this.game.ui.setMode('foot'); }
-  dispose() { this.proj.clear(); disposeTree(this.scene); }
+  dispose() { this.env.dispose?.(); this.proj.clear(); disposeTree(this.scene); }
 }

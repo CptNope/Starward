@@ -1,5 +1,7 @@
 import { RNG, Noise, clamp, hashInts } from './rng.js';
 
+import { makeZones } from './ecology.js';
+
 // The mesh, survey, projectiles and walkers all use the same triangles on every device.
 export const SIZE = 900, SEGMENTS = 150, PAD_LIMIT = 380, PAD_CLEAR = 62;
 const STEP = SIZE / SEGMENTS, STRIDE = SEGMENTS + 1;
@@ -150,7 +152,9 @@ export function makeSurface(U, sys, planet, biome) {
   const caches = populate(loot, loot.int(3, 7), 12);
   // Reserve a clear rally point so a raid boss cannot appear in water or on the pad.
   const [camp] = populate(new RNG(planet.seed).fork('camp'), 1, 40);
+  const zones = makeZones(planet.seed, id, baseHeight, waterY, [...flats, ...resources]);
   function suitable(p) {
+    if (zones.some(z => distance(p, z) < z.r + 40)) return false;
     if (flats.some(f => distance(p, f) < (f === arch ? 58 : PAD_CLEAR - 0.01)) ||
         resources.some(f => distance(p, f) < 26) || !mainland(p.x, p.z) || !dry(p.x, p.z)) return false;
     const y = baseHeight(p.x, p.z);
@@ -179,5 +183,5 @@ export function makeSurface(U, sys, planet, biome) {
     }
     return sampler(patch);
   }
-  return { sites, arch, amp, noise, waterY, baseHeight, dry, mainland, slope, camp, deposits, caches, resolvePad, levelPad };
+  return { sites, arch, zones, amp, noise, waterY, baseHeight, dry, mainland, slope, camp, deposits, caches, resolvePad, levelPad };
 }
