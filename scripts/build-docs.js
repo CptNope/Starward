@@ -77,7 +77,7 @@ Use **V**, **R3** or **VIEW** to cycle into the cockpit. The left panel shows sh
 - **At a station**, choose **Cabin**. The aft hatch returns to the same station tab. Elsewhere it returns to your landing site or previous flight view.
 - **Inside**, walk up to a fixture and press **E**, controller **B** or **USE**. The forward chair launches, undocks or resumes cockpit flight. The bunk opens your roster. The locker and cargo shelves open inventory. Saving aboard keeps your gear and upgrades. Loading resumes in space.
 
-At your fabricator, two Raw Ore yield one part. Spend it on a survey lens to see gold circles around mineral areas on future surveys. The lens stays with you across ships. One unit of Medical Supplies makes one medkit if your pack has room. Upgrade equipped gear through Rare at station prices. Visit a station to salvage, reforge or upgrade further.
+At your fabricator, two Raw Ore yield one part. Spend it on a survey lens to see gold circles around mineral areas on future surveys. The lens stays with you across ships. Once the lens is installed, spend two Void Crystals and four parts at the cabin fabricator to fit Scan II. Filter the survey by ore, crystals or relics without moving your landing marker. A circle can contain several deposits. Hazard warnings stay visible with every filter. One unit of Medical Supplies makes one medkit if your pack has room. Upgrade equipped gear through Rare at station prices. Visit a station to salvage, reforge or upgrade further.
 
 ## Damage types
 
@@ -228,6 +228,8 @@ ${t(['Hull', 'Hull pts', 'Shield', 'Speed', 'Turn', 'Guns', 'Crew', 'Cargo', 'Pr
 Every hull class has its own look. Scouts and interceptors are slim darts, gunships are flying slabs of armour with weapon pods, corvettes and frigates carry a raised bridge and turrets, freighters haul rows of cargo containers, and a Dreadnought is a three-tiered warship with a command tower. In the cockpit view you sit in your ship's own cockpit or on its bridge.
 
 Buy hulls at station shipyards (your old ship is traded in for 45% of its price) or capture them by boarding. Dreadnoughts are rarely for sale.
+
+Choose Review to compare costs, crew berths, cargo space, gun mounts and inventory before a purchase. Captures show the same capacity check at the airlock. If your crew, cargo or equipment will not fit, the transfer stops. Guns with no mount move to your inventory first. The preview tells you how many captured weapons will fit in the remaining slots.
 
 **Crew** give passive bonuses that grow with their level. Leadership adds crew slots and strengthens bonuses.
 

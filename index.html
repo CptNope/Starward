@@ -153,6 +153,26 @@ a{color:var(--acc)}
 #hud.seated #prompt{bottom:28%;top:auto}
 #hud.seated #hint{background:#040914b8;bottom:0}
 @media(max-height:520px){#hud.seated #hint{display:none}.is-touch #hud.seated #tpanel{top:60px;width:190px}}
+.refit{margin:12px 0;font-size:14px}
+.refit small{display:block;margin:6px 0;line-height:1.45;color:#c5d9ed}
+.refit .tbl{margin:10px 0;font-variant-numeric:tabular-nums}
+.refit .tbl td,.refit .tbl th{padding:5px 8px}
+.refit .down{color:#ff946c;font-weight:600}
+.scanFilters{background:#071222;border:1px solid var(--line);border-radius:6px;padding:8px}
+#scanStatus{font-size:13px;font-weight:600;margin-bottom:6px}
+.scanFilters .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.land .scanFilters button{padding:6px 3px;font-size:12px;text-align:center;min-height:36px;transition:none}
+.land button.go.primary{color:#dcf8ff}
+.scanFilters button[aria-pressed=true]{background:var(--acc);color:#031424;border-color:var(--acc)}
+@media(max-height:500px){
+ .land .scanFilters{padding:4px 6px}
+ .land .acts{gap:4px}
+ .panel.dlg.land{padding:10px 14px}
+ .land .landgrid{margin-top:7px}
+ .land .acts>button{padding:5px 8px;min-height:32px}
+ .land .acts .small{font-size:12px;line-height:1.25}
+ .land .dh .dn{font-size:17px}
+}
 </style>
 </head>
 <body>

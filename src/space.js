@@ -188,6 +188,23 @@ export class SpaceMode {
     this.camPos = this.player.pos.clone().add(new THREE.Vector3(0, 20, 60).applyQuaternion(this.player.quat));
     this.camera.position.copy(this.camPos);
   }
+  replacePlayerHull() {
+    const old = this.player, P = this.game.player;
+    const next = new Ship(this, { name: P.ship.name, cls: P.ship.cls, faction: null, level: P.level,
+      seed: hashStr(P.ship.name + P.ship.cls), loadout: {} }, { player: true, throttle: 0 });
+    next.pos.copy(old.pos); next.quat.copy(old.quat);
+    this.removeShip(old);
+    this.ships = this.ships.filter(s => s.alive);
+    for (const ship of this.ships) {
+      if (ship.target === old) ship.target = next;
+      if (ship.aggro.delete(old)) ship.aggro.add(next);
+    }
+    this.player = next;
+    this.ships.push(next); this.scene.add(next.mesh);
+    if (!this.target?.alive) this.target = null;
+    this.cruise = 0; this.cruiseOn = false; this.aimDir = null;
+    this.updateCamera(0);
+  }
   placePlayer() {
     const a = this.arrival, p = this.player;
     if (a.type === 'undock' && this.stations[a.stationId]) {

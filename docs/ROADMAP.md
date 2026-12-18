@@ -16,7 +16,7 @@
 - [x] 0.11 · Add a furnished cockpit and working instruments
 - [x] 0.12 · Walk around the Wayfarer from orbit, a station or the landed hatch
 - [x] 0.12 · Refine ore, fabricate medkits, upgrade equipped gear and persist a survey lens
-- [ ] 0.12 · Add advanced mineral filters and preview capacity changes before buying or claiming hulls
+- [x] 0.12 · Add advanced mineral filters and preview capacity changes before buying or claiming hulls
 - [ ] 0.13 · Expand ship customization, progression and exploration
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
@@ -63,7 +63,15 @@ The [three new ComfyUI fixtures](MODELS.md#wayfarer-cockpit-and-living-quarters)
 
 **Verification** — The [Chrome test](../tests/helm-test.py) checks the seat anchor through a roll, throttle travel, safe entry, crew, fixture access, the workbench, survey unlock, station return, surface state, launch, a hull purchase and reload. Low, Medium, High and blocked kit downloads passed. The test places the captain at fixtures, mocks the controller and isolates parked flight from random encounters. On Low the renderer reported 37 geometries and 8 textures after both the first and twentieth return. These counts do not measure total memory or physical phone performance.
 
-**Next** — Profile sustained performance on phone hardware, add a mineral filter and preview lost capacity on hull changes. Keep the existing quick launch and chase cameras.
+### Mineral filters and ship transfers
+
+**Scan II** — After fitting the survey lens, spend two Void Crystals and four parts at the cabin fabricator. Switch between All, Ore, Crystals and Relics on the landing map. The counter reports matching deposits. Each circle marks an approximate area, and several deposits can occupy the same sector. Filtering leaves the landing marker, routes and hazard boundaries intact. The upgrade persists across hull changes and reloads.
+
+**Changing ships** — Choose Review in a shipyard to compare the net cost, credits, bunks, cargo, gun mounts and inventory. The boarding airlock shows the same capacity comparison before a claim. A transfer stops if your existing gear, crew or cargo would overflow. Guns from the old ship take priority over captured weapons. The airlock reports how many captured guns will be left behind.
+
+**Verification** — The terrain audit matched 2,210 deposits across 154 planets on all three presets. The [transfer tests](../tests/refit.mjs) cover 56 purchases and 64 captures plus insufficient funds, full inventory, Leadership berths and scanner costs. The [Chrome test](../tests/refit-test.py) covers touch selection, save restoration, purchases and capture with simulated enemy clearance.
+
+**Next** — Test sustained performance on a physical phone when available. For 0.13, start with hull-specific cabins and visible equipment changes.
 
 ## Target trip
 
@@ -208,6 +216,7 @@ node tests/surface.mjs
 node tests/ecology.mjs
 node tests/deck.mjs
 node tests/helm.mjs
+node tests/refit.mjs
 node tests/terrain-audit.mjs STARWARD
 ```
 

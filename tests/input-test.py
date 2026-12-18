@@ -26,7 +26,11 @@ async def setup(p, touch=False, pad=False, viewport=(1280,720)):
     await pg.goto(URL); await pg.evaluate("localStorage.clear(); localStorage.setItem('starward-settings', JSON.stringify({quality:0, autoQuality:false, bloom:false}))"); await pg.reload(); await pg.wait_for_timeout(900)
     return b, pg, errs
 
-async def frames(pg, n=3): await pg.wait_for_timeout(int(n * 40))
+async def frames(pg, n=3):
+    # Keep the minimum delay but also wait until the game has polled the input.
+    # Software GL can take longer than 40 ms to finish the first menu frame.
+    await asyncio.gather(pg.wait_for_timeout(int(n * 40)),
+                         pg.evaluate("()=>new Promise(done=>requestAnimationFrame(()=>done(true)))"))
 async def st(pg, js): return await pg.evaluate(js)
 async def calm(pg):  # clear enemies/spawns so tests are deterministic
     await pg.evaluate("()=>{ const s=game.mode; if(s.kind!=='space') return; s.spawnTimer=1e9; s.proj.clear(); s.player.lastHit=-99; s.ships.filter(x=>!x.isPlayer).forEach(x=>s.removeShip(x)); s.ships=s.ships.filter(x=>x.isPlayer); s.player.hull=s.player.st.hullMax; }")
@@ -97,7 +101,7 @@ async def test_kbm(p):
     check(G,"idle gamepad plugged in keeps mouse aim on", await st(pg,"()=>game.mode.mouseAim"))
     await pg.evaluate("()=>{ window.__padOn = false; }")
     # losing the pointer lock (Esc / alt-tab) pauses instead of handing steering to the cursor
-    real = await pg.evaluate("async ()=>{ if (document.pointerLockElement) { const p = new Promise(r => document.addEventListener('pointerlockchange', r, { once: true })); document.exitPointerLock(); await p; return 'real lock released'; } game.input.locked = true; document.dispatchEvent(new Event('pointerlockchange')); return 'simulated'; }"); await frames(pg,3)
+    real = await pg.evaluate("async ()=>{ if (document.pointerLockElement) { const p = new Promise(r => document.addEventListener('pointerlockchange', r, { once: true })); document.exitPointerLock(); await p; return 'real lock released'; } game.input.locked = true; document.dispatchEvent(new Event('pointerlockchange')); return 'simulated'; }")
     print('lock release:', real)
     check(G,"losing mouse capture pauses the game", await st(pg,"()=>game.ui.modal")=='pause')
     await pg.keyboard.press("Escape"); await frames(pg,2)

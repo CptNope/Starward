@@ -136,7 +136,7 @@ export function dashboard(parent) {
   return { root, update(space) {
     lens.visible = !!space.game.player.surveyLens;
     const d = telemetry(space);
-    if (lens.visible && d.kind !== 'LOCK') d.kind += ' • SCAN';
+    if (lens.visible && d.kind !== 'LOCK') d.kind += space.game.player.mineralFilter ? ' • SCAN II' : ' • SCAN';
     const key = JSON.stringify(d);
     if (previous !== key) { left(d); right(d); previous = key; }
     handle.position.set(-6.96, -4.77 + space.player.throttle * 0.87, 1);

@@ -54,7 +54,9 @@ for (const s of U.systems) {
     for (const [tier,preset] of PRESETS.entries()) {
       Object.assign(Q,preset,{tier})
       const env=makeGroundEnv(game,sys,planet)
+      const scan=env.mineralSites.map(p=>[p.x,p.z,p.commodity,p.amount])
       env.build({add(){}})
+      assert.deepEqual(scan,env.deposits.map(d=>[d.pos.x,d.pos.z,d.commodity,d.amount]),planet.name+' survey')
       const signature = {
         sites: env.sites, pad: env.pad, deposits: env.deposits, crates: env.crates,
         zones: env.zones, formations: env.formations,

@@ -167,6 +167,8 @@ Optional fields: `count` (projectiles per shot), `aoe`, `homing`. Personal weapo
 
 For the biome browser tests install Python Playwright and Chromium, then serve the built dist/ directory on port 8766. Run `python tests/biome-test.py` or pass biome IDs such as `ice volcanic`. Set STARWARD_URL or CHROME_PATH to override the server and browser, BIOME_TIERS to a comma-separated list of preset indices, and BIOME_SHOTS to a directory for optional screenshots.
 
+Run `node tests/refit.mjs` for hull comparisons, transfer checks and scanner costs. Run `python tests/refit-test.py` with the built game on port 8766 for the cabin purchase, filter controls, shipyard and airlock. Set REFIT_SHOTS to an existing folder to save screenshots. The test places the captain near the fabricator and clears enemies programmatically.
+
 Run `node tests/helm.mjs` for telemetry and access rules. Serve the built game on port 8766 and run `python tests/helm-test.py` with Playwright and Chromium. The script drives touch, keyboard and simulated gamepad input, checks twenty Low cabin round trips and tests missing models. Set HELM_TIERS to a comma-separated subset of 0, 1, 2 and missing. It places the test captain near fixtures and uses a reduced device scale for software rendering.
 
 The cabin is a separate mode above paused flight or ground. The forward window uses one render target per visit. Release it in env.dispose. The flight dashboard renders after bloom and before output, or after the direct world draw with depth cleared. Never attach cabin state to the serialized player.

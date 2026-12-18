@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Survey filters and hull transfers
+
+- Upgrade the cabin survey lens to Scan II for two Void Crystals and four parts. Filter deposits without moving your landing marker.
+- Preview shipyard purchases and captures. Transfers protect your crew, cargo and equipment, and show any captured weapons that will be left behind.
+- Release late mouse capture requests when a menu is open so the controls stay clickable.
+
 ## Unreleased — Wayfarer
 
 - Fly from a furnished cockpit with live instruments, radar, moving controls and canopies fitted to light craft, freighters and large bridges.

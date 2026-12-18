@@ -6,6 +6,7 @@ import { mat, glowSprite, starfield, litMat } from './models.js';
 import { buildShip } from './ships.js';
 import { Q } from './quality.js';
 import { HULL_CLASSES } from './data.js';
+import { mineralCatalog } from './survey.js';
 import { makeSurface, SIZE, SEGMENTS, PAD_LIMIT, PAD_CLEAR } from './surface.js';
 import { addArch, dressCoast } from './landmarks.js';
 import { ECOLOGY, formationSites } from './ecology.js';
@@ -77,7 +78,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     title: `${planet.name} — ${biome.name} world · Threat ${planet.hostility}`, actors: [], crates: [], deposits: [], planet, biome,
     onExit: (mode) => game.leaveSurface(mode),
     sites, pad, padY, size: SIZE, waterY, arch, resolvePad, profile, zones, formations, trails: surface.trails,
-    mineralSites: surface.deposits,
+    mineralSites: mineralCatalog(surface.deposits, biome.id, stream('ore-content')),
   };
   const [mid, low, high] = biome.ground.map(c => new THREE.Color(c));
   const tmp = new THREE.Color(), stone = new THREE.Color(0x77747a);
@@ -180,10 +181,10 @@ export function makeGroundEnv(game, sys, planet, site = null) {
       });
     }
     // deposits & caches
-    const minerals = stream('ore-content'), loot = stream('cache-content');
-    for (const [i, p] of surface.deposits.entries()) {
-      const com = i === 0 ? 'ore' : minerals.weighted([['ore', 6], ['crystal', biome.id === 'crystal' || biome.id === 'ice' ? 5 : 2], ['relic', 0.4]]);
-      env.deposits.push({ pos: new THREE.Vector3(p.x, 0, p.z), commodity: com, amount: com === 'relic' ? 1 : minerals.int(2, 5), label: { ore: 'Raw Ore', crystal: 'Void Crystals', relic: 'Xeno Relic' }[com] });
+    const loot = stream('cache-content');
+    for (const { x, z, commodity, amount } of env.mineralSites) {
+      const label = { ore: 'Raw Ore', crystal: 'Void Crystals', relic: 'Xeno Relic' }[commodity];
+      env.deposits.push({ pos: new THREE.Vector3(x, 0, z), commodity, amount, label });
     }
     for (const p of surface.caches) {
       env.crates.push({ pos: new THREE.Vector3(p.x, 0, p.z), locked: loot.chance(0.3) ? Math.min(5, loot.int(1, 2 + Math.floor(sys.danger / 3))) : 0, level });

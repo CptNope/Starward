@@ -2,6 +2,8 @@ import { TIERS, SKILLS, SKILL_TREES, SLOT_LABELS, HULL_CLASSES, DAMAGE_TYPES, SP
 import { shipStats, personalStats, canLearn, repLabel, crewCap, cargoUsed, SHIP_SLOTS, PERSONAL_SLOTS, slotAccepts, xpForLevel, changeRep } from './player.js';
 import { getSystem, dist, npcLine, genNPC } from './gen/universe.js';
 import { genItem, genMedkit, COMMODITIES, itemPower, salvageParts, upgradeCost, reforgeCost, upgradeItem, reforgeItem, canCraft } from './gen/items.js';
+import { filters, upgradeScanner } from './survey.js';
+import { previewHull, PACK_LIMIT, tradeValue } from './refit.js';
 import { genMissions } from './missions.js';
 import { RNG, hashInts } from './rng.js';
 import { PRESETS, detectTier } from './quality.js';
@@ -103,6 +105,7 @@ export class UI {
     const g = this.game;
     if (!g.mode) { if (this.modal === 'title' && !$('#ng-name')) return; return this.title(); }
     if (this.modal === 'death') return;
+    if (this.modal === 'refit') return this.openStation(this.station, this.stationMode, 'shipyard');
     if (this.modal === 'shop') { this.shopOpen = false; return this.close(); }
     if (this.modal === 'guide') return this.handlers.guideback.call(this);
     if (this.modal) return this.close();
@@ -592,7 +595,18 @@ export class UI {
         return true;
       }),
     });
-    this.dialog('Fabricator', 'Ship workshop', ore + ' raw ore · ' + med + ' medical supplies · ' + parts + ' parts', buttons);
+    if (P.surveyLens && !P.mineralFilter) buttons.splice(-1, 0, {
+      label: 'Fit mineral filters · 2 Void Crystals + 4 parts',
+      disabled: !(P.cargo.crystal >= 2 && parts >= 4),
+      fn: once(() => {
+        if (!upgradeScanner(P)) return false;
+        this.toast('Mineral filters online · select a resource on the survey map', '#89f8ff');
+        return true;
+      }),
+    });
+    const lens = P.mineralFilter ? ' · Scan II online' : P.surveyLens ? ' · Survey lens fitted' : '';
+    this.dialog('Fabricator', 'Ship workshop' + lens,
+      ore + ' raw ore · ' + (P.cargo.crystal || 0) + ' void crystals · ' + med + ' medical supplies · ' + parts + ' parts', buttons);
   }
   st_workshop() {
     const P = this.game.player; P.parts = P.parts || 0;
@@ -612,12 +626,38 @@ export class UI {
       <div><h3>Inventory</h3><div class="invlist">${inv.map(x => row(x, '+' + salvageParts(x) + ' parts')).join('') || '<div class="empty pad">No gear to work on.</div>'}</div>${inv.some(x => x.tier <= 1) ? '<button data-a="wsalvall">Salvage all Scrap & Common</button>' : ''}</div>
       <div class="detail"><div class="parts">Parts: <b>${fmt(P.parts)}</b></div>${it ? itemHTML(it) + acts : '<div class="empty pad">Select a piece of gear. Salvage spare loot into parts, then spend parts to upgrade the gear you love or reforge its bonuses.</div>'}</div></div>`;
   }
+  hullSummary(plan, capture) {
+    const { from, to, hold, cargo, crew, bunks, pack, stowed, recovered, left, issues } = plan;
+    const p = this.game.player;
+    const row = (label, before, after, warning) =>
+      `<tr><td>${label}</td><td>${before}</td><td class="${warning ? 'down' : ''}">${after}</td></tr>`;
+    const note = capture ? 'Claim at 35% hull with empty shields and missile rack. Your old hull will be left behind.'
+      : 'Trade in for ' + fmt(tradeValue(from)) + ' cr. Net cost ' + fmt(plan.cost) + ' cr.';
+    return `<div class="refit"><small>${note}</small><table class="tbl"><tr><th>Transfer</th><th>${from.name}</th><th>${to.name}</th></tr>
+      ${row('Crew', crew + ' / ' + crewCap(p), crew + ' / ' + bunks, crew > bunks)}
+      ${row('Cargo', cargo + ' / ' + shipStats(p).cargo, cargo + ' / ' + hold, cargo > hold)}
+      ${row('Gun mounts', from.slots, to.slots)}
+      ${row('Inventory', p.inventory.length + ' / ' + PACK_LIMIT, pack + ' / ' + PACK_LIMIT, pack > PACK_LIMIT)}
+      ${capture ? '' : row('Credits', fmt(p.credits), fmt(p.credits - plan.cost), p.credits < plan.cost)}
+      </table>
+      ${stowed.length ? '<small>Guns moving to inventory · ' + stowed.map(w => esc(w.name)).join(', ') + '</small>' : ''}
+      ${capture ? '<small>Captured guns · ' + recovered.length + ' recovered, ' + left + ' left behind</small>' : ''}
+      ${issues.map(reason => '<div class="down">' + reason + '</div>').join('')}</div>`;
+  }
+  reviewPurchase(id) {
+    const plan = previewHull(this.game.player, id);
+    if (!plan || this.modal !== 'station' || this.stab !== 'shipyard') return;
+    this.open('refit', `<div class="panel dlg"><div class="dn">Review ${plan.to.name} transfer</div>
+      ${this.hullSummary(plan, false)}
+      <div class="acts"><button data-a="stab" data-v="shipyard">Back to shipyard</button>
+      <button data-a="confirmship" data-v="${id}" ${plan.issues.length ? 'disabled' : ''}>Buy for ${fmt(plan.cost)} cr</button></div></div>`);
+  }
   st_shipyard() {
     const g = this.game, P = g.player, st = this.station;
-    const cur = HULL_CLASSES.find(h => h.id === P.ship.cls); const trade = Math.round(cur.price * 0.45);
+    const cur = HULL_CLASSES.find(h => h.id === P.ship.cls); const trade = tradeValue(cur);
     const r = new RNG(st.seed); const avail = HULL_CLASSES.filter(h => h.capital ? r.chance(0.12) : r.chance(0.7));
     if (!avail.length) avail.push(HULL_CLASSES[1]);
-    return `<h3>Shipyard <small>Trade-in value of your ${cur.name}: ${fmt(trade)} cr</small></h3><table class="tbl"><tr><th>Hull</th><th>Hull</th><th>Shield</th><th>Speed</th><th>Turn</th><th>Guns</th><th>Crew</th><th>Cargo</th><th>Price</th><th></th></tr>${avail.map(h => { const cost = Math.max(0, h.price - trade); return `<tr class="${h.id === cur.id ? 'cur' : ''}"><td><b>${h.name}</b></td><td>${h.hull}</td><td>${h.shield}</td><td>${h.speed}</td><td>${h.turn}</td><td>${h.slots}</td><td>${h.crew}</td><td>${h.cargo}</td><td>${fmt(cost)}</td><td>${h.id === cur.id ? 'Current' : `<button data-a="buyship" data-v="${h.id}" ${P.credits >= cost ? '' : 'disabled'}>Buy</button>`}</td></tr>`; }).join('')}</table><div class="muted pad">Your gear moves to the new hull. Guns beyond the new hull's slots go to your inventory. You can also capture ships by disabling and boarding them.</div>`;
+    return `<h3>Shipyard <small>Trade-in value of your ${cur.name}: ${fmt(trade)} cr</small></h3><table class="tbl"><tr><th>Class</th><th>Hull</th><th>Shield</th><th>Speed</th><th>Turn</th><th>Guns</th><th>Crew</th><th>Cargo</th><th>Price</th><th></th></tr>${avail.map(h => { const cost = Math.max(0, h.price - trade); return `<tr class="${h.id === cur.id ? 'cur' : ''}"><td><b>${h.name}</b></td><td>${h.hull}</td><td>${h.shield}</td><td>${h.speed}</td><td>${h.turn}</td><td>${h.slots}</td><td>${h.crew}</td><td>${h.cargo}</td><td>${fmt(cost)}</td><td>${h.id === cur.id ? 'Current' : `<button data-a="buyship" data-v="${h.id}">Review</button>`}</td></tr>`; }).join('')}</table><div class="muted pad">Your gear moves to the new hull. Guns beyond the new hull's slots go to your inventory. You can also capture ships by disabling and boarding them.</div>`;
   }
 
   // ---------------- Landing ----------------
@@ -625,7 +665,12 @@ export class UI {
   landing(space, pl) {
     const g = this.game, U = g.U, P = g.player, sys = getSystem(U, P.systemId);
     const env = makeGroundEnv(g, sys, pl.data); // survey only: heights and sites, nothing is built yet
-    this.land = { space, pl, env, sel: { x: 0, z: 0 } };
+    this.land = { space, pl, env, filter: 'all', sel: { x: 0, z: 0 } };
+    const selector = P.mineralFilter ? `<div class="scanFilters">
+      <div id="scanStatus" aria-live="polite"></div>
+      <div class="seg">${Object.entries(filters).map(([id, f]) =>
+        `<button data-a="scanfilter" data-v="${id}" aria-pressed="${id === 'all'}">${f.label}</button>`).join('')}</div>
+      </div>` : '';
     const sites = env.sites.map((s, i) => {
       const fac = s.faction !== null ? U.factions[s.faction] : null;
       const hostile = s.kind === 'pirate' || (fac && hostileToPlayer(U, P, fac.id));
@@ -635,8 +680,8 @@ export class UI {
     }).join('');
     this.open('landing', `<div class="panel dlg land"><div class="dh"><div><div class="dn">Land on ${esc(pl.data.name)}</div><div class="muted">${esc(env.biome.name)} world · Threat ${pl.data.hostility} · ${esc(env.profile.weather)} · <span class="haz">⚠ ${esc(env.profile.danger)}</span></div></div></div>
       <div class="landgrid"><canvas id="landmap" width="360" height="360"></canvas>
-      <div class="acts col"><div class="muted small">Click the survey map to choose where to set down, or pick a site. ${P.surveyLens ? '<br><span class="rl">Gold circles mark mineral areas.</span>' : ''}${env.trails ? '<br>Arch trails · Cyan ridge or amber tidal shortcut with predators. ' : ''}<span id="padstatus">The marker shows where your ship will land.</span></div>
-      <button data-a="landgo" data-v="sel" class="go">Land at the marker</button>${sites}<button data-a="close">Cancel</button></div></div></div>`);
+      <div class="acts col"><div class="muted small">Click the survey map to choose where to set down, or pick a site. ${P.surveyLens && !P.mineralFilter ? '<br><span class="rl">Gold circles mark mineral areas.</span>' : ''}${env.trails ? '<br>Arch trails · Cyan ridge or amber tidal shortcut with predators. ' : ''}<span id="padstatus">The marker shows where your ship will land.</span></div>
+      ${selector}<button data-a="landgo" data-v="sel" class="go primary">Land at the marker</button>${sites}<button data-a="close">Cancel</button></div></div></div>`);
     const cv = $('#landmap', this.overlay);
     cv.addEventListener('pointerdown', (e) => {
       const r = cv.getBoundingClientRect(), S = env.size;
@@ -659,12 +704,22 @@ export class UI {
     ctx.font = '600 11px system-ui, sans-serif'; ctx.textAlign = 'center';
     if (this.game.player.surveyLens) {
       // Scans resolve 45 m sectors, not individual nodes. Cover the cell diagonal.
-      ctx.lineWidth = 1.5;
-      for (const p of L.env.mineralSites) {
+      const f = filters[L.filter];
+      const matches = L.env.mineralSites.filter(p => L.filter === 'all' || p.commodity === L.filter);
+      const status = $('#scanStatus', this.overlay);
+      if (status) {
+        status.style.color = f.color;
+        status.textContent = 'SCAN II · ' + f.label + ' · ' + (matches.length ? matches.length + (matches.length === 1 ? ' deposit' : ' deposits') : 'No deposits');
+        for (const b of this.overlay.querySelectorAll('[data-a=scanfilter]')) {
+          b.setAttribute('aria-pressed', String(b.dataset.v === L.filter));
+        }
+      }
+      for (const p of matches) {
         const center = v => px((Math.floor(v / 45) + 0.5) * 45);
         ctx.beginPath(); ctx.arc(center(p.x), center(p.z), 32 * W / S, 0, Math.PI * 2);
-        ctx.fillStyle = '#ffc94b44'; ctx.fill();
-        ctx.strokeStyle = '#ffdb61'; ctx.stroke();
+        ctx.fillStyle = f.color + '44'; ctx.fill();
+        ctx.strokeStyle = '#101823'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.strokeStyle = f.color; ctx.lineWidth = 1.5; ctx.stroke();
       }
     }
     if (L.env.trails) {
@@ -830,6 +885,11 @@ UI.prototype.handlers = {
   train() { const g = this.game, c = this.trainCost(); if (g.player.credits >= c) { g.addCredits(-c); g.player.bought = (g.player.bought || 0) + 1; g.player.skillPoints++; this.toast('+1 skill point', '#b766ff'); } this.refresh(); },
   save() { this.game.save(true); },
   bartalk(id) { const n = this.barNpcs.find(x => x.id === id); if (!n) return; const r = new RNG(Date.now()); const l = npcLine(this.game.U, n, r, this.game.U.systems[this.game.player.systemId].name); this.barLine = { id: n.id, text: `“${l.greet} ${l.rumor}”` }; this.refresh(); },
+  scanfilter(id) {
+    if (!this.land || !this.game.player.mineralFilter || !Object.hasOwn(filters, id)) return;
+    this.land.filter = id;
+    this.drawLandMap();
+  },
   landgo(v) {
     const L = this.land; if (!L) return;
     let site = L.sel;
@@ -841,7 +901,12 @@ UI.prototype.handlers = {
   wref() { const g = this.game, P = g.player, it = this.findItem(this.sel); if (!it) return; const c = reforgeCost(it); if (P.parts < c.parts || P.credits < c.credits) return; if (reforgeItem(it, new RNG(Date.now()))) { P.parts -= c.parts; g.addCredits(-c.credits); g.statsChanged(); this.toast(`Reforged: ${it.name}`, TIERS[it.tier].color); } this.refresh(); },
   wsalv() { const P = this.game.player, it = P.inventory.find(i => i.id === this.sel); if (!it) return; P.parts = (P.parts || 0) + salvageParts(it); P.inventory = P.inventory.filter(i => i !== it); this.sel = null; this.refresh(); },
   wsalvall() { const P = this.game.player; let n = 0; P.inventory = P.inventory.filter(i => { if (canCraft(i) && i.tier <= 1) { n += salvageParts(i); return false; } return true; }); P.parts = (P.parts || 0) + n; this.toast(`+${n} parts`, '#9fd8ff'); this.refresh(); },
-  buyship(id) { this.game.buyShip(id); this.refresh(); },
+  buyship(id) { this.reviewPurchase(id); },
+  confirmship(id) {
+    if (this.modal !== 'refit' || this.game.mode !== this.stationMode) return;
+    this.game.buyShip(id);
+    this.openStation(this.station, this.stationMode, 'shipyard');
+  },
   dlg(i) { const b = this.dlgButtons[+i]; if (b && !b.disabled) b.fn(); },
   respawn() { const cb = this.respawnCb; this.modal = null; this.overlay.style.display = 'none'; cb && cb(); },
   controls() { this.controls(); },

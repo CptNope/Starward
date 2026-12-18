@@ -6,6 +6,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { genUniverse, getSystem, dist } from './gen/universe.js';
 import { genItem } from './gen/items.js';
 import { newPlayer, xpForLevel, shipStats, changeRep, cargoUsed, SHIP_SLOTS, PERSONAL_SLOTS, slotAccepts } from './player.js';
+import { previewHull, transferHull } from './refit.js';
 import { HULL_CLASSES, TIERS } from './data.js';
 import { COMMODITIES } from './gen/items.js';
 import { Input } from './input.js';
@@ -60,6 +61,7 @@ class Game {
     this.applyResolution();
     this.modes = [];
     this.input = new Input(this.canvas);
+    this.input.canLock = () => !!this.mode && !this.ui.modal && !this.touch.active;
     this.touch = new Touch(this); this.input.touchSource = this.touch;
     // Esc (or alt-tab) frees the mouse without a key event reaching the page: pause instead of
     // letting the cursor take over steering.
@@ -159,6 +161,7 @@ class Game {
       const d = JSON.parse(localStorage.getItem(SAVE_KEY));
       this.U = genUniverse(d.seed); this.player = d.player;
       this.player.surveyLens ??= false;
+      this.player.mineralFilter ??= false;
       this.ui.modal = null; this.ui.overlay.style.display = 'none';
       this.stockCache = {}; this.boardCache = {}; this.barCache = {};
       const ld = this.player.lastDock || { sysId: this.player.systemId, stationId: 0 };
@@ -308,31 +311,32 @@ class Game {
     const ship = this.boardingShip, env = f.env;
     const hostiles = f.actors.filter(a => a.alive && a.team === 'h').length;
     const btns = [];
+    let preview = '';
     if (!env.peaceful && hostiles === 0) {
-      btns.push({ label: `Claim the ${ship.def.clsName} as your ship`, fn: () => { this.ui.close(); this.finishBoarding(f, 'claim'); } });
+      const plan = previewHull(this.player, ship.def.cls, ship.def.loadout.weapons || []);
+      preview = this.ui.hullSummary(plan, true);
+      btns.push({ label: `Claim the ${ship.def.clsName} as your ship`, disabled: !!plan.issues.length, fn: () => this.finishBoarding(f, 'claim') });
       btns.push({ label: 'Strip it for salvage and scuttle', fn: () => { this.ui.close(); this.finishBoarding(f, 'scuttle'); } });
     }
     btns.push({ label: 'Leave', fn: () => { this.ui.close(); this.finishBoarding(f, 'leave'); } });
     btns.push({ label: 'Stay aboard', fn: () => this.ui.close() });
     const text = env.peaceful ? 'Return to your ship?' : hostiles ? `${hostiles} hostile crew still aboard. Leave anyway?` : 'The ship is yours. What now?';
-    this.ui.interiorExit({ text, buttons: btns });
+    this.ui.interiorExit({ text: text + preview, buttons: btns });
   }
   finishBoarding(f, how) {
-    const ship = this.boardingShip, env = f.env;
-    if (!env.peaceful) this.player.boarded++;
-    const s = this.popFoot(f);
+    if (this.mode !== f || f.kind !== 'interior') return;
+    const ship = this.boardingShip, env = f.env, P = this.player, old = P.ship.cls;
     if (how === 'claim') {
-      const P = this.player, old = P.ship.cls;
-      P.ship = { cls: ship.def.cls, name: ship.def.name, hull: 0.35, shield: 0, energy: 1, missiles: 0 };
-      this.fitGearToHull();
-      if (ship.def.loadout.weapons) for (const w of ship.def.loadout.weapons) if (P.inventory.length < 40) P.inventory.push(w);
+      if (env.peaceful || f.actors.some(a => a.alive && a.team === 'h')) return;
+      if (!transferHull(P, ship.def.cls, ship.def)) return this.leaveInterior(f);
+      this.ui.close();
+    }
+    if (!env.peaceful) P.boarded++;
+    const s = this.popFoot(f);
+    this.boardingShip = null;
+    if (how === 'claim') {
       s.removeShip(ship);
-      // rebuild player ship model
-      const pos = s.player.pos.clone(), q = s.player.quat.clone();
-      s.scene.remove(s.player.mesh);
-      s.ships = s.ships.filter(x => x !== s.player);
-      s.player = new (s.player.constructor)(s, { name: P.ship.name, cls: P.ship.cls, faction: null, level: P.level, seed: hashName(P.ship.name + P.ship.cls), loadout: {} }, { player: true });
-      s.player.pos.copy(pos); s.player.quat.copy(q); s.scene.add(s.player.mesh); s.ships.push(s.player);
+      s.replacePlayerHull();
       this.addXP(60 + ship.level * 20, `Captured the ${ship.def.name}`);
       this.ui.toast(`Your old ${HULL_CLASSES.find(h => h.id === old).name} was left adrift. Repair your new ship at a station.`, '#ffd34d');
       if (ship.faction !== null) changeRep(this.U, P, ship.faction, -5);
@@ -345,26 +349,13 @@ class Game {
     }
     this.save(false);
   }
-  fitGearToHull() {
-    const P = this.player, hc = HULL_CLASSES.find(h => h.id === P.ship.cls);
-    for (let i = hc.slots + 1; i <= 4; i++) { const k = 'weapon' + i; if (P.equip[k]) { P.inventory.push(P.equip[k]); delete P.equip[k]; } }
-    while (P.crew.length > hc.crew + Math.floor((P.skills.leadership || 0) / 2)) { const c = P.crew.pop(); this.ui.toast(`${c.name} left — not enough bunks`, '#ff7a5a'); }
-  }
   buyShip(id) {
-    const P = this.player, cur = HULL_CLASSES.find(h => h.id === P.ship.cls), h = HULL_CLASSES.find(x => x.id === id);
-    const cost = Math.max(0, h.price - Math.round(cur.price * 0.45));
-    if (P.credits < cost) return;
-    this.addCredits(-cost);
-    P.ship.cls = id; P.ship.hull = 1; P.ship.shield = 1;
-    this.fitGearToHull();
-    const s = this.modes[0];
-    if (s && s.kind === 'space') {
-      const pos = s.player.pos.clone(), q = s.player.quat.clone();
-      s.scene.remove(s.player.mesh); s.ships = s.ships.filter(x => x !== s.player);
-      s.player = new (s.player.constructor)(s, { name: P.ship.name, cls: P.ship.cls, faction: null, level: P.level, seed: hashName(P.ship.name + P.ship.cls), loadout: {} }, { player: true });
-      s.player.pos.copy(pos); s.player.quat.copy(q); s.scene.add(s.player.mesh); s.ships.push(s.player);
-    }
-    this.ui.toast(`Purchased a ${h.name}!`, '#ffd34d');
+    const s = this.mode;
+    if (s?.kind !== 'space' || !transferHull(this.player, id)) return false;
+    s.replacePlayerHull();
+    this.save(false);
+    this.ui.toast('Purchased a ' + s.player.hc.name + '!', '#ffd34d');
+    return true;
   }
   onPlayerDeath(where) {
     this.input.releaseLock();
@@ -501,6 +492,5 @@ class Game {
     inp.endFrame();
   }
 }
-function hashName(s) { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 
 window.addEventListener('DOMContentLoaded', () => { window.game = new Game(); });
