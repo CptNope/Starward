@@ -25,6 +25,18 @@ The tools that made them, with every dependency linked, are in
 
 About 11 MB in total, loaded in the background after the title screen appears.
 
+## Planetary settlements
+
+The [local ComfyUI skill](../tools/model-pipeline/SKILL.md) produced four 640 px MOSS-Image concepts per object. See [prompts and picks](../tools/model-pipeline/settlement-prompts.json). TRELLIS.2 used seed 1, a 12,000-face target and 1024 px textures. All three models face +Z before export. The optimizer used level 0.82 and MR 0.
+
+| File | Pick | Seed | Texture | Triangle target | Final triangles | Bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| kit-hab.glb | 2 | 13511 | 1024 | 3200 | 4440 | 309048 |
+| kit-bazaar.glb | 4 | 13523 | 768 | 2800 | 3086 | 166552 |
+| kit-relay.glb | 3 | 13532 | 512 | 1900 | 1900 | 105984 |
+
+The three files add **581,584 bytes** on demand. Repeated objects share geometry and textures. Low skips the requests and uses the same procedural proxies that cover missing downloads. The contract hall, workshop and clinic use code-built walls with real openings. Habitats and bazaar stalls are exterior models.
+
 ## Crew specialists
 
 The [local ComfyUI workflow](../tools/model-pipeline/SKILL.md) produced four 640 px MOSS-Image concepts per asset. See the [prompts and seeds](../tools/model-pipeline/crew-prompts.json). TRELLIS.2 used seed 1 and a 12,000-face target with 1024 px base color. The optimized assets add **451,880 bytes** in total.

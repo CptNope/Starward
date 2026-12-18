@@ -17,7 +17,29 @@ export function proxy(id) {
     o.position.set(x, y, z); g.add(o);
   };
   const body = 0x425365, edge = 0x9aaab7, black = 0x172331;
-  if (id === 'fieldpack') {
+  if (id === 'hab') {
+    for (const [y,w,h,col] of [[0.14,1,0.28,body],[0.44,0.94,0.32,edge],[0.68,0.94,0.16,black],
+      [0.82,0.98,0.12,edge],[0.94,0.75,0.12,body]]) {
+      const geo = new THREE.CylinderGeometry(w/2,w/2,h,12).translate(0,y,0);
+      g.add(new THREE.Mesh(geo, mat(col)));
+    }
+    part(black,0,0.19,0.43,0.24,0.38,0.15);
+    for (const s of [-1,1]) part(0xffaa54,s*0.28,0.68,0.38,0.13,0.08,0.07);
+  } else if (id === 'bazaar') {
+    part(body,0,0.44,-0.33,0.94,0.88,0.34);
+    part(edge,0,0.17,0.29,1,0.34,0.42);
+    for (const s of [-1,1]) part(black,s*0.45,0.62,0.32,0.06,0.56,0.09);
+    for (let i=-3;i<=3;i++) {
+      part(i%2 ? 0xe36526 : 0xffb45e,i/7,0.92,0,0.144,0.16,1);
+      part(i%2 ? edge : 0x55c9b4,i/8,0.43,0.26,0.1,0.18,0.15);
+    }
+  } else if (id === 'relay') {
+    part(body,0,0.32,0,0.38,0.64,0.53);
+    part(0xef883a,0,0.31,0,0.42,0.11,0.6);
+    const dish = new THREE.CylinderGeometry(0.49,0.16,0.32,12).rotateX(0.69);
+    g.add(new THREE.Mesh(dish.translate(0,0.76,0), mat(edge)));
+    part(black,0,0.89,0.24,0.07,0.19,0.33);
+  } else if (id === 'fieldpack') {
     part(body, 0, 0.5, 0, 0.72, 1, 0.9);
     for (const s of [-1, 1]) {
       part(edge, s * 0.39, 0.5, 0, 0.22, 0.87, 0.93);

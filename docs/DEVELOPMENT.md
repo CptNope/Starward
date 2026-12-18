@@ -34,7 +34,10 @@ src/
   spacefeatures.js    asteroid mining, wingmen (ally ships + formation), signals/random events
   onfoot.js           OnFootMode: third-person controller, actors, AI, crates, deposits
   surface.js          deterministic landforms, site rolls, safe landing and resource positions
-  ground.js           planet surface environment, props, outposts and wildlife
+  ground.js           planet surface environment, props, settlements and wildlife
+  settlements.js      seeded layouts, local jobs, requirements and payment receipts
+  settlement-art.js   walk-in service buildings, kit placement and collision
+  dispatch.js         settlement terminal, field interactions and objective guidance
   landmarks.js        coastal arch, lazy GLB and decorative shoreline clusters
   ecology.js          biome definitions, seeded hazard zones, exposure and formation sites
   formations.js       nearby detailed models, procedural silhouettes and small surface details
@@ -180,6 +183,10 @@ Optional fields: `count` (projectiles per shot), `aoe`, `homing`. Personal weapo
 For the biome browser tests install Python Playwright and Chromium, then serve the built dist/ directory on port 8766. Run `python tests/biome-test.py` or pass biome IDs such as `ice volcanic`. Set STARWARD_URL or CHROME_PATH to override the server and browser, BIOME_TIERS to a comma-separated list of preset indices, and BIOME_SHOTS to a directory for optional screenshots.
 
 Run `node tests/refit.mjs` for hull comparisons, transfer checks and scanner costs. Run `python tests/refit-test.py` with the built game on port 8766 for the cabin purchase, filter controls, shipyard and airlock. Set REFIT_SHOTS to an existing folder to save screenshots. The test places the captain near the fabricator and clears enemies programmatically.
+
+Run `node tests/settlements.mjs` for starter systems and local contract transactions. Run `node tests/terrain-audit.mjs STARWARD` to test routes to terminals, breakers, relays and residents across quality presets. Serve dist on port 8766 and run `python tests/settlement-test.py` with Playwright and Chrome. Set `SETTLEMENT_TIERS` to a comma-separated subset of 0, 1, 2 and missing. Set `SETTLEMENT_SHOTS` for captures. The browser test uses a seeded colony, moves the captain to interaction points and supplies an engineer and cargo.
+
+Town IDs use the system ID, planet ID and original site index. Local offers use 600-second shifts. Only accepted jobs and payment receipts belong in the save. Request the next step at the correct site and check distance again at interaction time. Use `turnIn` at the issuing board before `game.completeMission` to debit cargo and protect against a second payment.
 
 Run `node tests/crew.mjs` for crew routes and rules. Serve dist on port 8766, then run `python tests/crew-test.py` in Playwright with Chrome. Set `CREW_TIERS` to a comma-separated selection of 0, 1, 2 and missing. Set `CREW_SHOTS` to a directory for gameplay captures. The test controls crew professions, resources and encounter placement.
 

@@ -45,7 +45,7 @@ export function checkPaths(env, name) {
     const k = queue[h], i = k % N, j = Math.floor(k / N);
     visit(i - 1, j); visit(i + 1, j); visit(i, j - 1); visit(i, j + 1);
   }
-  const targets = [...env.sites, ...env.deposits.map(d => d.pos), ...env.crates.map(c => c.pos)];
+  const targets = [...(env.towns || []).flatMap(t => [t.board,t.relay,t.breaker,...t.people]), ...env.sites, ...env.deposits.map(d => d.pos), ...env.crates.map(c => c.pos)];
   for (const t of targets) {
     const i = Math.round((t.x + 420) / 2), j = Math.round((t.z + 420) / 2);
     let ok = false;

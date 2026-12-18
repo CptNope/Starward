@@ -5,6 +5,7 @@ import { getSystem, genShipDef, hostileToPlayer, factionsAtWar } from './gen/uni
 import { genLoot, genItem } from './gen/items.js';
 import { shipStats, changeRep } from './player.js';
 import { glowSprite, planetTexture, nebulaTexture, starfield, disposeTree, mat, litMat } from './models.js';
+import { makeSites } from './surface.js';
 import { buildShip, playerHull } from './ships.js';
 import { buildStation, stationKind } from './stations.js';
 import { Q } from './quality.js';
@@ -141,7 +142,8 @@ export class SpaceMode {
         ring.rotation.x = Math.PI / 2 + 0.3; m.add(ring);
       }
       this.scene.add(m);
-      return { data: p, mesh: m, pos: m.position, radius: p.radius };
+      const ports = makeSites(this.U, sys, p).filter(s => s.kind === 'faction').map(s => s.faction);
+      return { data: p, mesh: m, pos: m.position, radius: p.radius, ports };
     });
     // stations
     this.stations = sys.stations.map(s => {
@@ -828,7 +830,12 @@ export class SpaceMode {
     let nearRock = null, nrd = 30000; for (const rk of this.rocks) { const d = rk.pos.distanceTo(p.pos); if (d < nrd) { nrd = d; nearRock = rk; } }
     if (nearRock && nrd > 600) marks.push({ name: 'Asteroid field', d: nrd, s: this.project(nearRock.pos), c: '#c8a07a' });
     for (const s of this.ships) if (s.turrets && s.alive && !s.ally) marks.push({ name: '⚠ ' + s.name, d: s.pos.distanceTo(p.pos), s: this.project(s.pos), c: this.isHostileToPlayer(s) ? '#ff6b6b' : '#ffb05a' });
-    for (const pl of this.planets) marks.push({ name: pl.data.name, d: pl.pos.distanceTo(p.pos) - pl.radius, s: this.project(pl.pos), c: '#9fd8ff' });
+    for (const pl of this.planets) {
+      const local = this.game.player.missions.some(m => m.type === 'local' && m.sysId === this.sysId && m.planetId === pl.data.id);
+      const open = pl.ports.some(id => !hostileToPlayer(this.U, this.game.player, id));
+      marks.push({ name: pl.data.name + (local ? ' ◆ Job' : open ? ' · Settlement' : ''), d: pl.pos.distanceTo(p.pos) - pl.radius,
+        s: this.project(pl.pos), c: local ? '#ffd34d' : '#9fd8ff' });
+    }
     for (const st of this.stations) marks.push({ name: st.data.name, d: st.pos.distanceTo(p.pos), s: this.project(st.pos), c: '#' + new THREE.Color(this.U.factions[st.data.faction].color).getHexString(), station: true });
     for (const s of this.ships) if (s.missionId && s.alive) marks.push({ name: '◆ ' + s.name, d: s.pos.distanceTo(p.pos), s: this.project(s.pos), c: '#ffd34d' });
     ui.navMarkers(marks);

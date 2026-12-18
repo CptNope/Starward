@@ -15,7 +15,7 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const origin = { x: 0, z: 0 };
 
 // Keep v0.8.1 site rolls isolated from all new features.
-function makeSites(U, sys, planet) {
+export function makeSites(U, sys, planet) {
   const r = new RNG(hashInts(planet.seed, 991));
   const sites = [];
   for (let i = 0; i < planet.outposts; i++) {
@@ -25,6 +25,19 @@ function makeSites(U, sys, planet) {
     const pirate = U.factions.find(f => f.ideology === 'pirate');
     const kind = r.weighted([['faction', planet.owner !== null ? 5 : 1], ['pirate', 2 + sys.danger * 0.4], ['ruins', 2]]);
     sites.push({ x, z, kind, faction: kind === 'faction' ? (planet.owner ?? r.int(0, U.factions.length - 1)) : kind === 'pirate' ? pirate.id : null, r: 38 });
+  }
+  // Keep the original rolls and guarantee a first port of call, even for
+  // starts whose innermost planet rolled only ruins or hostile camps.
+  if (sys.id === U.startSystem && planet.id === 0) {
+    const sponsor = U.factions.find(f => f.ideology === 'mercantile');
+    if (sponsor && !sites.some(s => s.faction === sponsor.id)) {
+      for (let i = 0; i < 16; i++) {
+        const angle = i * Math.PI / 8, x = 228 * Math.sin(angle), z = 228 * Math.cos(angle);
+        if (sites.some(s => Math.hypot(x - s.x, z - s.z) < 110)) continue;
+        sites.push({ x, z, kind: 'faction', faction: sponsor.id, r: 38 });
+        break;
+      }
+    }
   }
   return sites;
 }

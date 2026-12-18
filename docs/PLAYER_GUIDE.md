@@ -211,7 +211,7 @@ A station's shape tells you what it is before you read its name: a **Station** i
 
 ## Planets and exploration
 
-Fly close to a planet (the prompt tells you how far you have to go) and press **L**. A **survey map** of the landing zone opens, with outposts, pirate camps and ruins marked. Click anywhere on it to choose where to set down, or pick a site from the list. Your ship then dives into the atmosphere and you watch it settle onto the pad; any key skips the touchdown. Terrain, props, outposts, wildlife and loot are all generated from the planet's seed.
+Fly close to a planet (the prompt tells you how far you have to go) and press **L**. A **survey map** of the landing zone opens, with settlements, pirate camps and ruins marked. Click anywhere on it to choose where to set down, or pick a site from the list. Your ship then dives into the atmosphere and you watch it settle onto the pad; any key skips the touchdown. Terrain, props, outposts, wildlife and loot are all generated from the planet's seed.
 
 On Oceanic worlds the two trails start at the centre of the survey. Follow single cyan beacons over the dry ridge or double amber beacons across the shorter tidal flats. The shortcut has a timed surge and hunting wildlife. Both routes end at the ore vein beside the basalt arch. If your hold fills up, the remaining ore stays in the vein until you leave the surface.
 
@@ -228,7 +228,7 @@ Orange survey circles mark local hazards. The on-foot HUD shows the distance, sa
 | Oceanic | None | Sea spray | Tidal surge | Watch the shallows. Surges slow you until the water recedes. |
 | Crystalline | 2 | Prism motes | Resonance burst | Cross after the violet flash. Resonance bursts hit hard. |
 
-- **Faction outposts** have merchants, medics and engineers. Engineers and scientists can teach you a skill point.
+- **Faction settlements** have merchants, medics and engineers. Engineers and scientists can teach you a skill point.
 - **Pirate camps** are hostile and guard caches.
 - **Alien ruins** hold relic vaults guarded by creatures. Relics sell for a fortune.
 - **Deposits** of ore, void crystals and relics can be extracted into your cargo hold.
@@ -393,6 +393,10 @@ Cargo space depends on your hull. Mining on planets fills your hold for free, an
 | Courier run | Dock at the named station. |
 | Survey | Land on the named planet. |
 | Raid | Land on the named planet and defeat the warlord. |
+
+Look for Settlement beside a planet name. Open the landing survey and pick a friendly square. Follow the cyan route to the Contracts hall, approach the terminal and press E, controller B or USE. Every starting system has a mercantile settlement on its first planet.
+
+Use Track in Missions to follow a gold objective. Reset the workshop breaker before aligning the relay, scan both marked mineral sites without needing to mine, or bring supplies from your hold. Buy medical supplies and rations at a station. Collect payment at the original hall. Bring a healthy engineer, scout or medic within 12 m of the terminal for a one-part bonus on repairs, surveys or deliveries respectively. Offers refresh every ten minutes of game time. Accepted jobs carry over.
 
 You can hold five contracts at once. Targets show as gold diamonds on the galaxy map and as ◆ markers in-system. Mission boards refresh over time. Bounty Hunter raises contract payouts.
 

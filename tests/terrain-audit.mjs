@@ -19,7 +19,7 @@ class Dummy {
   setFromEuler(){} compose(){} setMatrixAt(){} rotateX(){} setAttribute(){}
   computeVertexNormals(){} getHex(){return 0} multiplyScalar(){return this}
 }
-export const buildShip=()=>new Dummy(), mat=buildShip, litMat=buildShip,
+export const buildShip=()=>new Dummy(), playerHull=buildShip, mat=buildShip, litMat=buildShip,
   starfield=buildShip, glowSprite=buildShip
 export {Dummy as Color, Dummy as Vector3, Dummy as Matrix4, Dummy as Quaternion,
   Dummy as Euler, Dummy as Fog, Dummy as DirectionalLight, Dummy as HemisphereLight,

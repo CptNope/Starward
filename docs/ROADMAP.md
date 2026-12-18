@@ -24,7 +24,10 @@
 - [x] 0.14 · Give crew shipboard routines, conversations, morale and trust
 - [x] 0.14 · Add companion ranks, field roles and transferable equipment
 - [x] 0.14 · Deploy two crew on planets and hostile decks with orders, rescue and recovery
-- [ ] 0.15 · Prototype a walkable planetary settlement with local contracts
+- [x] 0.15 · Replace faction outposts with named settlements, resident services and a starter port
+- [x] 0.15 · Add local deliveries, relay repairs and field surveys with crew bonuses
+- [x] 0.15 · Track surface objectives, save progress and prevent duplicate payments
+- [ ] 0.16 · Prototype a player-built surface shelter and storage module
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
 
@@ -144,7 +147,27 @@ A saved finish belongs to the hull class. [View all eight painted hulls](images/
 
 **Verification** — [Simulation tests](../tests/crew.mjs) check 1,726 post-to-post routes, gear transfers, role limits, progression and recovery. The [Chrome test](../tests/crew-test.py) hires three crew with test funds, assigns two to the team and one to escort, advances the watch, checks support and revives, and isolates a boarding enemy to verify kill credit. It exercises Low, Medium, High and blocked model requests. Screenshots use fixed cameras. These tests use software rendering.
 
-**Next** — Playtest squad pacing and navigation in crowded locations, profile sustained performance on a physical phone, then connect the first settlement’s local contract to the crew system.
+### Planetary settlements and local work
+
+![The main avenue in Mica Field](images/settlement-square.jpg)
+
+**0.15** — The first planet in the starting system has a mercantile settlement. For a quick tour with seed `STARWARD`, open the survey of Gamma Vruijuith I and select **Mica Field**. Follow the avenue to the Contracts hall. The workshop and clinic also have walk-in interiors. The [ComfyUI market, habitats and relay](MODELS.md#planetary-settlements) are exterior models. Talk to residents to trade, recruit, learn skills or get treatment. The central district shelters visitors from ambient exposure.
+
+The survey uses squares for settlements, circles for pirate camps and diamonds for ruins. A red settlement is hostile and its terminal refuses work. Existing site rolls are preserved. The generator adds a starter settlement when the innermost planet needs one, which can change nearby terrain and resource placement on that world.
+
+![The contracts terminal](images/settlement-board.jpg)
+
+**Contracts** share the five-job limit with station missions. Choose **Track** in Missions for surface directions. Accepted jobs survive departure, reload and ten-minute shift changes. Return to the original terminal to hand in supplies and collect credits, XP and faction reputation. A paid job cannot pay again that shift. Completion advances Contractor and awards healthy crew 5 XP each.
+
+| Job | How to complete it | Bring within 12 m at handoff for one extra part |
+|---|---|---|
+| Restock | Bring three rations to an exchange, one medical supply to a research colony or three raw ore to a mining town | Medic |
+| Bring the relay online | Reset the workshop breaker, then align the dish behind the hall | Engineer |
+| Survey the mineral band | Scan two marked sites in order, even if the minerals have already been mined | Scout |
+
+**Verification** — [Rules tests](../tests/settlements.mjs) covered 96 starter systems and 44 settlement boards. The [terrain audit](../tests/terrain-audit.mjs) checked routes and quality consistency across 154 planets. [Browser tests](../tests/settlement-test.py) passed on Low, Medium, High and with kit downloads blocked. They use touch controls, supply a test engineer and cargo, move the captain to interaction points, reload during active work and verify payment at the correct settlement. The renderer used software graphics.
+
+**Next** — Profile busy settlements on a physical phone and playtest job payouts. Prototype a placeable shelter and persistent storage with protected landing and settlement zones.
 
 ## Target trip
 

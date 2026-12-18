@@ -13,6 +13,8 @@ import { ECOLOGY, formationSites } from './ecology.js';
 import { addAtmosphere } from './atmosphere.js';
 import { addFormations } from './formations.js';
 import { nearTrail } from './trails.js';
+import { townsFor } from './settlements.js';
+import { buildTown } from './settlement-art.js';
 import { dressLanding } from './landing.js';
 export { PAD_LIMIT, PAD_CLEAR };
 
@@ -34,7 +36,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
   const addCircle = (x, z, rad) => { const c = { x, z, r: rad }; circles.push(c); const k = `${Math.floor(x / 20)},${Math.floor(z / 20)}`; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(c); };
   const collide = (pos, rad) => {
     for (const b of boxes) {
-      if (pos.y > b.top) continue;
+      if (pos.y > b.top || b.bottom !== undefined) continue;
       const cx = clamp(pos.x, b.minX, b.maxX), cz = clamp(pos.z, b.minZ, b.maxZ);
       const dx = pos.x - cx, dz = pos.z - cz, d2 = dx * dx + dz * dz;
       if (d2 < rad * rad) {
@@ -69,7 +71,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     if (cover) for (const p of cover) {
       if (pos.y < p.top && (pos.x - p.x) ** 2 + (pos.z - p.z) ** 2 < p.r2) return true;
     }
-    for (const b of boxes) if (pos.y < b.top && pos.x > b.minX && pos.x < b.maxX && pos.z > b.minZ && pos.z < b.maxZ) return true;
+    for (const b of boxes) if (pos.y < b.top && (b.bottom === undefined || pos.y >= b.bottom) && pos.x > b.minX && pos.x < b.maxX && pos.z > b.minZ && pos.z < b.maxZ) return true;
     return Math.abs(pos.x) > SIZE / 2 || Math.abs(pos.z) > SIZE / 2;
   };
 
@@ -80,6 +82,8 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     sites, pad, padY, size: SIZE, waterY, arch, resolvePad, profile, zones, formations, trails: surface.trails,
     mineralSites: mineralCatalog(surface.deposits, biome.id, stream('ore-content')),
   };
+  env.sys = sys;
+  env.towns = townsFor(sys, planet, sites, env.mineralSites);
   const [mid, low, high] = biome.ground.map(c => new THREE.Color(c));
   const tmp = new THREE.Color(), stone = new THREE.Color(0x77747a);
   const wet = new THREE.Color(biome.id === 'toxic' ? 0x94b82a : 0x118cad);
@@ -126,7 +130,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     for (const p of formations) addCircle(p.x, p.z, p.r);
     const set = addFormations(scene, env, stream('edges'));
     const weather = addAtmosphere(scene, env, stream('weather'));
-    env.update = (dt, mode) => { updateTerrain(mode.me.pos); set.update(mode.me.pos); weather(mode); };
+    env.update = (dt, mode) => { updateTerrain(mode.me.pos); set.update(mode.me.pos); weather(mode); for (const update of terminals) update(); };
     env.dispose = () => set.dispose();
     // props
     scatterProps(scene, stream('props'), biome, height, addCircle, [...flats, ...formations], surface);
@@ -149,7 +153,9 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     for (const e of ship.userData.engines) e.material.opacity = 0.12; // parked: engines idling
     boxes.push({ minX: pad.x - 5, maxX: pad.x + 5, minZ: pad.z - 5, maxZ: pad.z + 5, top: padY + 4 });
     // outposts
-    for (const [i, s] of sites.entries()) buildSite(scene, s, env, stream(`site-${i}`), U, P, sys, height, boxes, game);
+    const terminals = env.towns.map(town => buildTown(scene, town, env, game, boxes));
+    for (const [i, s] of sites.entries()) if (s.kind !== 'faction')
+      buildSite(scene, s, env, stream(`site-${i}`), U, P, sys, boxes);
     // wildlife
     const r = stream('wildlife');
     const packs = Math.round(2 + planet.hostility * 0.8);
@@ -198,7 +204,10 @@ export function makeGroundEnv(game, sys, planet, site = null) {
       const boss = genNPC(U, r, { faction: pir.id, role: 'soldier', level: m.level + 2 }); boss.name = m.targetName; boss.hp *= 3;
       env.actors.push({ kind: 'npc', npc: boss, level: boss.level, team: 'h', aggro: 45, boss: true, missionId: m.id, pos: new THREE.Vector3(cx, 0, cz) });
     }
-    return { pos: new THREE.Vector3(pad.x + 10, padY, pad.z + 10), yaw: arch ? Math.atan2(pad.x - arch.x, pad.z - arch.z) : 0.8, exit: { pos: new THREE.Vector3(pad.x, padY, pad.z), r: 9, label: 'Board your ship (launch)' } };
+    const spawn = new THREE.Vector3(pad.x + 10, padY, pad.z + 10);
+    const landmark = env.towns.find(t => t.siteIndex === site?.siteIndex)?.board || arch;
+    const yaw = landmark ? Math.atan2(spawn.x - landmark.x, spawn.z - landmark.z) : 0.8;
+    return { pos: spawn, yaw, exit: { pos: new THREE.Vector3(pad.x, padY, pad.z), r: 9, label: 'Board your ship (launch)' } };
   };
   return env;
 }
@@ -284,7 +293,7 @@ function scatterProps(scene, r, biome, height, addCircle, flats, surface) {
   }
 }
 
-function buildSite(scene, s, env, r, U, P, sys, height, boxes, game) {
+function buildSite(scene, s, env, r, U, P, sys, boxes) {
   const fac = s.faction !== null ? U.factions[s.faction] : null;
   const hostile = s.kind === 'pirate' || (fac && hostileToPlayer(U, P, fac.id));
   const col = fac ? fac.color : 0x8a7a5a;

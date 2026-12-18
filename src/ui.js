@@ -2,6 +2,8 @@ import { TIERS, SKILLS, SKILL_TREES, SLOT_LABELS, HULL_CLASSES, DAMAGE_TYPES, SP
 import { shipStats, personalStats, canLearn, repLabel, crewCap, cargoUsed, SHIP_SLOTS, PERSONAL_SLOTS, slotAccepts, xpForLevel, changeRep } from './player.js';
 import { getSystem, dist, npcLine, genNPC } from './gen/universe.js';
 import { genItem, genMedkit, COMMODITIES, itemPower, salvageParts, upgradeCost, reforgeCost, upgradeItem, reforgeItem, canCraft } from './gen/items.js';
+import { board } from './dispatch.js';
+import { activeHere } from './settlements.js';
 import { crewPage, manage, conversation } from './crew-panel.js';
 import { studio, careerPage } from './studio.js';
 import { filters, upgradeScanner } from './survey.js';
@@ -243,7 +245,7 @@ export class UI {
     this.bar('#b1', d.shield, d.shieldTxt); this.bar('#b2', d.hp, d.hpTxt); this.show('#b3', false);
     this.label('#b1 span', 'Shield'); this.label('#b2 span', 'Health');
     this.show('#lockhint', !this.game.input.locked && this.game.input.lastDevice === 'kbm' && !(this.game.touch && this.game.touch.active));
-    this.set('#spd', `${d.room ? '<div class="rl">' + esc(d.room) + ' · Cyan arrows to airlock</div>' : ''}<div class="wpn" style="color:${TIERS[d.tier].color}">${esc(d.weapon)}</div><div class="ammo">${d.ammo}</div>${d.team ? '<div class="up">Team · ' + esc(d.team) + '</div>' : ''}<div class="mis">Medkits ${d.medkits}${d.warning ? `<div class="haz" style="background:#080f1ce6;padding:3px 6px;border-radius:4px">⚠ ${esc(d.warning)}</div>` : d.hazard ? ` · <span class="haz">Hazard ${d.hazard}</span>` : ''}</div>`);
+    this.set('#spd', `${d.destination ? '<div class="gold small">' + esc(d.destination) + '</div>' : ''}${d.room ? '<div class="rl">' + esc(d.room) + ' · Cyan arrows to airlock</div>' : ''}<div class="wpn" style="color:${TIERS[d.tier].color}">${esc(d.weapon)}</div><div class="ammo">${d.ammo}</div>${d.team ? '<div class="up">Team · ' + esc(d.team) + '</div>' : ''}<div class="mis">Medkits ${d.medkits}${d.warning ? `<div class="haz" style="background:#080f1ce6;padding:3px 6px;border-radius:4px">⚠ ${esc(d.warning)}</div>` : d.hazard ? ` · <span class="haz">Hazard ${d.hazard}</span>` : ''}</div>`);
     this.top();
   }
   target(t) {
@@ -299,7 +301,7 @@ export class UI {
     $('#toasts').classList.add('over');
     this.game.input.releaseLock(); this.tip.style.display = 'none';
   }
-  close() { this.design = null; this.modal = null; this.land = null; this.dlgButtons = []; this.overlay.style.display = 'none'; this.overlay.innerHTML = ''; this.tip.style.display = 'none'; $('#toasts').classList.remove('over'); this.game.audio.ui(); this.game.afterMenu(); }
+  close() { this.terminal = null; this.design = null; this.modal = null; this.land = null; this.dlgButtons = []; this.overlay.style.display = 'none'; this.overlay.innerHTML = ''; this.tip.style.display = 'none'; $('#toasts').classList.remove('over'); this.game.audio.ui(); this.game.afterMenu(); }
   onHover(e) {
     const el = e.target.closest('[data-tip]');
     if (!el) { this.tip.style.display = 'none'; return; }
@@ -392,12 +394,17 @@ export class UI {
   tab_missions() {
     const P = this.game.player;
     const act = P.missions.filter(m => !m.done);
-    return `<div class="cols2"><div><h3>Active contracts <small>${act.length}/5</small></h3>${act.length ? act.map(m => this.missionCard(m, true)).join('') : '<div class="empty pad">No contracts. Check the mission board when docked at a station.</div>'}</div>
-      <div><h3>Tips</h3><div class="muted pad">Contract targets show on the galaxy map in gold and as ◆ markers in-system. Bounties and derelicts spawn when you arrive in the target system. Raids and surveys need you to land (L) on the named planet.</div></div></div>`;
+    return `<div class="cols2"><div><h3>Active contracts <small>${act.length}/5</small></h3>${act.length ? act.map(m => this.missionCard(m, true)).join('') : '<div class="empty pad">Find contracts at station boards or inside planetary settlement halls.</div>'}</div>
+      <div><h3>Tips</h3><div class="muted pad">For local work, use Track to follow a gold marker on the surface. Return to the issuing hall for payment. Contract targets show on the galaxy map in gold and as ◆ markers in-system. Bounties and derelicts spawn when you arrive in the target system. Raids and surveys need you to land (L) on the named planet.</div></div></div>`;
   }
   missionCard(m, active) {
     const P = this.game.player; const here = this.game.U.systems[P.systemId]; const d = dist(here, this.game.U.systems[m.sysId]);
-    return `<div class="mcard"><div class="mt">${esc(m.title)}</div><div class="md">${esc(m.desc)}</div><div class="mm">${esc(m.sysName)} · ${d < 0.1 ? 'this system' : d.toFixed(1) + ' ly'} · Lv ${m.level} · <span class="gold">${fmt(m.reward.credits)} cr</span> · ${m.reward.xp} xp${m.reward.item ? ' · + gear' : ''}</div>${active ? `<button data-a="abandon" data-v="${m.id}">Abandon</button> <button data-a="mapto" data-v="${m.sysId}">Show on map</button>` : `<button data-a="accept" data-v="${m.id}">Accept</button>`}</div>`;
+    const track = m.type === 'local' ? `<button data-a="trackLocal" data-v="${m.id}">${P.trackedLocal === m.id ? 'Tracking' : 'Track'}</button> ` : '';
+    const need = m.cargo && (P.cargo[m.cargo.commodity] || 0) < m.cargo.amount;
+    const next = need ? m.cargo.label + ' · ' + (P.cargo[m.cargo.commodity] || 0) + '/' + m.cargo.amount :
+      m.steps?.[m.step]?.label || 'Return to the hall';
+    const progress = m.type === 'local' ? `<div class="up">${esc(m.townName)} · ${esc(next)}</div>` : '';
+    return `<div class="mcard"><div class="mt">${esc(m.title)}</div><div class="md">${esc(m.desc)}</div>${progress}<div class="mm">${esc(m.sysName)} · ${d < 0.1 ? 'this system' : d.toFixed(1) + ' ly'} · Lv ${m.level} · <span class="gold">${fmt(m.reward.credits)} cr</span> · ${m.reward.xp} xp${m.reward.item ? ' · + gear' : ''}</div>${active ? `${track}<button data-a="abandon" data-v="${m.id}">Abandon</button> <button data-a="mapto" data-v="${m.sysId}">Show on map</button>` : `<button data-a="accept" data-v="${m.id}">Accept</button>`}</div>`;
   }
   tab_factions() {
     const U = this.game.U, P = this.game.player;
@@ -681,9 +688,11 @@ export class UI {
     const sites = env.sites.map((s, i) => {
       const fac = s.faction !== null ? U.factions[s.faction] : null;
       const hostile = s.kind === 'pirate' || (fac && hostileToPlayer(U, P, fac.id));
-      s.label = s.kind === 'ruins' ? 'Alien ruins' : s.kind === 'pirate' ? 'Pirate camp' : `${fac.name} outpost`;
-      s.color = s.kind === 'ruins' ? '#c792ff' : s.kind === 'pirate' ? '#ff6b6b' : hex(fac.color); s.hostile = hostile;
-      return `<button data-a="landgo" data-v="${i}"><span class="dot" style="background:${s.color}"></span>Land near the ${esc(s.label)}${hostile && s.kind !== 'pirate' ? ' <small class="down">hostile</small>' : ''}</button>`;
+      const town = env.towns.find(t => t.siteIndex === i);
+      const local = town && activeHere(P,town).length;
+      s.label = town ? (local ? '◆ ' : '') + town.name : s.kind === 'ruins' ? 'Alien ruins' : 'Pirate camp';
+      s.color = s.kind === 'ruins' ? '#c792ff' : hostile ? '#ff6b6b' : local ? '#ffd34d' : hex(town.district.color); s.hostile = hostile;
+      return `<button data-a="landgo" data-v="${i}"><span class="dot" style="background:${s.color}"></span>Land near ${esc(s.label)}${town && !hostile ? `<small class="up"> · ${town.district.name} · ${local ? 'Active job' : 'Contracts'}</small>` : ''}${hostile && s.kind !== 'pirate' ? ' <small class="down">hostile</small>' : ''}</button>`;
     }).join('');
     this.open('landing', `<div class="panel dlg land"><div class="dh"><div><div class="dn">Land on ${esc(pl.data.name)} <small class="small">${P.career?.biomes.includes(pl.data.biome) ? '✓ Biome logged' : '<span class="up">New biome · Pathfinder</span>'}</small></div><div class="muted">${esc(env.biome.name)} world · Threat ${pl.data.hostility} · ${esc(env.profile.weather)} · <span class="haz">⚠ ${esc(env.profile.danger)}</span></div></div></div>
       <div class="landgrid"><canvas id="landmap" width="360" height="360"></canvas>
@@ -746,10 +755,17 @@ export class UI {
     }
     for (const s of L.env.sites) {
       ctx.fillStyle = s.color; ctx.strokeStyle = '#04070d'; ctx.lineWidth = 2;
-      ctx.beginPath(); if (s.kind === 'ruins') { const x = px(s.x), y = px(s.z); ctx.moveTo(x, y - 8); ctx.lineTo(x + 8, y); ctx.lineTo(x, y + 8); ctx.lineTo(x - 8, y); ctx.closePath(); } else ctx.arc(px(s.x), px(s.z), 6, 0, 6.29);
+      ctx.beginPath(); if (s.kind === 'faction') ctx.rect(px(s.x)-5, px(s.z)-5, 10, 10);
+      else if (s.kind === 'ruins') { const x = px(s.x), y = px(s.z); ctx.moveTo(x, y - 8); ctx.lineTo(x + 8, y); ctx.lineTo(x, y + 8); ctx.lineTo(x - 8, y); ctx.closePath(); } else ctx.arc(px(s.x), px(s.z), 6, 0, 6.29);
       ctx.fill(); ctx.stroke();
       const ty = px(s.z) < 22 ? px(s.z) + 18 : px(s.z) - 10, tx = Math.max(46, Math.min(W - 46, px(s.x)));
       ctx.lineWidth = 3; ctx.strokeText(s.label, tx, ty); ctx.fillStyle = '#fff'; ctx.fillText(s.label, tx, ty);
+    }
+    for (const town of L.env.towns) for (const job of activeHere(this.game.player,town)) {
+      const target = job.steps[job.step];
+      if (!target) continue;
+      ctx.strokeStyle = '#ffda4c'; ctx.lineWidth = 2;
+      ctx.strokeRect(px(target.x)-4, px(target.z)-4, 8, 8);
     }
     if (L.env.arch) {
       const a = L.env.arch;
@@ -854,6 +870,13 @@ export class UI {
 
 // ---------------- Click handlers ----------------
 UI.prototype.handlers = {
+  local(v) { const [action, id] = v.split('/'); board(this, this.terminal, action, id); },
+  trackLocal(id) {
+    const g = this.game;
+    if (!g.player.missions.some(m => m.type === 'local' && m.id === id)) return;
+    g.player.trackedLocal = id;
+    g.save(false); this.refresh();
+  },
   crew(key) { manage(this, key); },
   studio() { studio(this); },
   style(action) { studio(this, action); },
@@ -871,7 +894,12 @@ UI.prototype.handlers = {
   usechip() { const g = this.game, P = g.player; const it = P.inventory.find(i => i.id === this.sel); if (!it) return; const sk = SKILLS.find(s => s.id === it.skill); if ((P.skills[sk.id] || 0) >= sk.max) return this.toast(`${sk.name} already mastered — sell the chip`, '#ff7a5a'); P.skills[sk.id] = (P.skills[sk.id] || 0) + 1; P.inventory = P.inventory.filter(i => i !== it); this.toast(`Learned ${sk.name} rank ${P.skills[sk.id]}`, '#b766ff'); g.statsChanged(); this.sel = null; this.refreshShopAware(); },
   usemed() { const g = this.game, P = g.player; const it = P.inventory.find(i => i.id === this.sel); if (!it) return; P.hp = 1; P.inventory = P.inventory.filter(i => i !== it); if (g.mode && g.mode.me) g.mode.me.hp = g.mode.ps.hpMax; this.toast('Health restored', '#7ee08a'); this.sel = null; this.refreshShopAware(); },
   learn(id) { const g = this.game, P = g.player; const sk = SKILLS.find(s => s.id === id); if (P.skillPoints > 0 && canLearn(P, sk)) { P.skillPoints--; P.skills[id] = (P.skills[id] || 0) + 1; g.audio.loot(4); g.statsChanged(); } this.openMenu('skills'); },
-  abandon(id) { const P = this.game.player; P.missions = P.missions.filter(m => m.id !== id); this.refresh(); },
+  abandon(id) {
+    const p = this.game.player;
+    p.missions = p.missions.filter(m => m.id !== id);
+    if (p.trackedLocal === id) delete p.trackedLocal;
+    this.game.save(false); this.refresh();
+  },
   accept(id) { const P = this.game.player; if (P.missions.filter(m => !m.done).length >= 5) return this.toast('Contract limit reached (5)', '#ff7a5a'); const m = this.board.find(x => x.id === id); if (m) { P.missions.push(m); this.toast(`Accepted: ${m.title}`, '#ffd34d'); } this.refresh(); },
   guide(v) { this.guideSec = v; if (this.modal === 'menu') this.openMenu('guide'); else this.openGuide(v); const b = $('.gbody', this.overlay); if (b) b.scrollTop = 0; },
   openguide(v) { this.openGuide(v); },
@@ -901,7 +929,7 @@ UI.prototype.handlers = {
   landgo(v) {
     const L = this.land; if (!L) return;
     let site = L.sel;
-    if (v !== 'sel') { const s = L.env.sites[+v]; if (!s) return; const d = Math.hypot(s.x, s.z) || 1; site = { x: s.x - s.x / d * PAD_CLEAR, z: s.z - s.z / d * PAD_CLEAR }; }
+    if (v !== 'sel') { const s = L.env.sites[+v]; if (!s) return; const d = Math.hypot(s.x, s.z) || 1; site = { x: s.x - s.x / d * PAD_CLEAR, z: s.z - s.z / d * PAD_CLEAR, siteIndex: +v }; }
     const { space, pl } = L; this.close(); space.startDescent(pl, site);
   },
   hire(id) { const g = this.game, P = g.player; const n = this.barNpcs.find(x => x.id === id); if (!n || P.crew.some(c => c.id === id) || P.credits < n.hireCost || P.crew.length >= crewCap(P)) return; g.addCredits(-n.hireCost); P.crew.push(n); g.statsChanged(); this.toast(`${n.name} joined your crew`, '#7ee08a'); this.refresh(); },

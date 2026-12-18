@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Planetary settlements
+
+- Visit trading settlements, research colonies and mining towns. Walk into the contract hall, clinic and workshop or browse gear at the bazaar.
+- Follow markers to reset a relay, survey mineral seams or deliver supplies. Turn in work for credits, XP, faction reputation and a matching companion bonus.
+- Added three ComfyUI settlement models, procedural fallbacks and a guaranteed starter port.
+
 ## Unreleased — Living crew and away teams
 
 - Talk to crew on watch, check in after missions and track morale, trust and field promotions.

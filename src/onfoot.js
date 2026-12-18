@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { exposureAt, applyExposure, avoidZones } from './ecology.js';
+import { localInteraction, localTarget, useLocal } from './dispatch.js';
 import { deploy, command, updateCompanion, rewardTeam, down, rescue, scoutMarkers } from './away.js';
 import { duty, orders } from './crew.js';
 import { syncPersonal, syncHull } from './loadout.js';
@@ -141,9 +142,13 @@ export class OnFootMode {
       const c = spec.npc;
       mesh = buildCharacter(this.U.species[c.species], c.seed, 0x428eaa, { role: c.role, companion: true, playerGear: true });
     }
-    else { const sp = this.U.species[spec.npc.species]; const fc = spec.npc.faction !== null ? this.U.factions[spec.npc.faction].color : 0x666666; mesh = buildCharacter(sp, spec.npc.seed, new THREE.Color(fc).multiplyScalar(0.6).getHex(), { role: spec.captain ? 'captain' : spec.npc.role, boss: !!spec.boss }); }
+    else { const sp = this.U.species[spec.npc.species]; const fc = spec.npc.faction !== null ? this.U.factions[spec.npc.faction].color : 0x666666; mesh = buildCharacter(sp, spec.npc.seed, new THREE.Color(fc).multiplyScalar(0.6).getHex(), { role: spec.captain ? 'captain' : spec.npc.role, boss: !!spec.boss, unarmed: !!spec.townId && spec.stationary }); }
     mesh.position.copy(spec.pos); mesh.position.y = this.env.height(spec.pos.x, spec.pos.z);
     mesh.rotation.y = this.rng.range(0, 6.28);
+    if (spec.townId) {
+      const town = this.env.towns.find(t => t.id === spec.townId);
+      mesh.rotation.y = Math.atan2(mesh.position.x - town.center.x, mesh.position.z - town.center.z);
+    }
     this.scene.add(mesh);
     const extra = {};
     if (spec.kind === 'creature') {
@@ -350,6 +355,12 @@ export class OnFootMode {
   }
   updateActor(a, dt) {
     const env = this.env, me = this.me;
+    // Settlement staff hold their posts and never fire a hidden weapon.
+    if (a.townId && a.stationary) {
+      if (me.pos.distanceTo(a.pos) < 6) a.mesh.rotation.y = Math.atan2(a.pos.x - me.pos.x, a.pos.z - me.pos.z);
+      animateCharacter(a.mesh, dt);
+      return;
+    }
     // pick target
     a.reaction -= dt;
     if (a.reaction <= 0) {
@@ -446,6 +457,10 @@ export class OnFootMode {
     if (fallen && this.game.player.inventory.some(it => it.kind === 'medkit'))
       return { type: 'revive', a: fallen, label: 'Revive ' + fallen.npc.name + ' · 1 medkit' };
     if (this.exit && p.distanceTo(this.exit.pos) < this.exit.r) return { type: 'exit', label: this.exit.label };
+    if (this.env.towns) {
+      const local = localInteraction(this);
+      if (local) return local;
+    }
     let best = null, bd = 3.2;
     for (const a of this.actors) if (a.team === 'p' && a.npc && !a.companion) { const d = a.pos.distanceTo(p); if (d < bd) { bd = d; best = { type: 'talk', a, label: `Talk to ${a.npc.name} (${a.quartermaster ? 'Quartermaster' : a.npc.roleName})` }; } }
     for (const c of this.crates) { const d = c.pos.distanceTo(p); if (d < bd) { bd = d; best = { type: 'crate', c, label: c.locked ? `Hack locked cache (Hacking ${c.locked})` : c.drop ? 'Loot' : c.relic ? 'Open relic vault' : 'Open cache' }; } }
@@ -457,6 +472,7 @@ export class OnFootMode {
     if (this.env.home) this.env.use(this, it);
     else if (it.type === 'exit') this.env.onExit(this);
     else if (it.type === 'revive') rescue(this, it.a);
+    else if (it.type === 'dispatch' || it.type === 'fieldwork') useLocal(this, it);
     else if (it.type === 'talk') g.ui.talk(it.a.npc, this, it.a);
     else if (it.type === 'crate') {
       const c = it.c;
@@ -525,7 +541,9 @@ export class OnFootMode {
   updateHud() {
     const ui = this.game.ui, me = this.me, ps = this.ps;
     const w = ps.weapons[this.wIdx];
+    const local = this.env.towns ? localTarget(this) : null;
     ui.footHud({
+      destination: local?.hud,
       hp: me.hp / ps.hpMax, shield: me.shield / ps.pShieldMax, hpTxt: `${Math.ceil(Math.max(0, me.hp))}/${Math.round(ps.hpMax)}`, shieldTxt: `${Math.ceil(me.shield)}/${Math.round(ps.pShieldMax)}`,
       weapon: this.env.home ? this.env.room(me.pos.z) : w ? w.name : 'Unarmed', tier: w ? w.tier : 0, ammo: w ? (this.reloading > 0 ? 'Reloading…' : `${w._mag ?? w.weapon.mag} / ${w.weapon.mag}`) : '',
       team: this.party.length ? orders[this.order] + ' · ' + this.party.map(a => a.alive ? Math.ceil(100 * a.hp / a.hpMax) + '%' : 'DOWN').join(' / ') : '',
@@ -542,8 +560,10 @@ export class OnFootMode {
       bars.push({ x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight, f: a.hp / a.hpMax, hostile: a.team === 'h', name: d < 18 ? (a.npc ? a.npc.name : a.name) + (a.companion ? ' · ' + duty(a.npc) : ` · ${a.level}`) : '' });
     }
     ui.worldBars(bars);
-    if (this.exit) { const v = this.exit.pos.clone(); v.y += 3; v.project(this.camera); ui.navMarkers([...scoutMarkers(this), ...(v.z < 1 ? [{ name: this.exit.label.replace(/^.*?· /, ''), d: Math.round(this.exit.pos.distanceTo(me.pos)), s: { x: (v.x * .5 + .5) * innerWidth, y: (-v.y * .5 + .5) * innerHeight }, c: '#9fd8ff' }] : [])]); }
-    ui.radar(this.actors.filter(a => a.pos.distanceTo(me.pos) < 80).map(a => { const rel = a.pos.clone().sub(me.pos).applyAxisAngle(new THREE.Vector3(0, 1, 0), -this.yaw); return { x: rel.x / 80, z: rel.z / 80, y: 0, c: a.team === 'h' ? '#ff4d4d' : '#7ee08a' }; }));
+    if (this.exit) { const v = this.exit.pos.clone(); v.y += 3; v.project(this.camera); ui.navMarkers([...(local?.markers || []), ...scoutMarkers(this), ...(v.z < 1 ? [{ name: this.exit.label.replace(/^.*?· /, ''), d: Math.round(this.exit.pos.distanceTo(me.pos)), s: { x: (v.x * .5 + .5) * innerWidth, y: (-v.y * .5 + .5) * innerHeight }, c: '#9fd8ff' }] : [])]); }
+    const blips = this.actors.filter(a => a.pos.distanceTo(me.pos) < 80).map(a => { const rel = a.pos.clone().sub(me.pos).applyAxisAngle(new THREE.Vector3(0, 1, 0), -this.yaw); return { x: rel.x / 80, z: rel.z / 80, y: 0, c: a.team === 'h' ? '#ff4d4d' : '#7ee08a' }; });
+    if (local) blips.push(local.radar);
+    ui.radar(blips);
   }
   savePlayer() { const P = this.game.player; P.hp = Math.min(1, Math.max(0, this.me.hp / this.ps.hpMax)); P.pshield = this.me.shield / this.ps.pShieldMax; }
   showWeapon(item) {

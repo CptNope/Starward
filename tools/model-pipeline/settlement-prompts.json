@@ -1,0 +1,24 @@
+{
+  "size": 640,
+  "count": 4,
+  "concepts": [
+    {
+      "id": "hab",
+      "seed": 13510,
+      "prompt": "Stylized 3D game asset of one frontier moon colony habitat building, squat cylindrical two-story stacked modular prefab with a low ridged dome roof, wraparound dark bands of glowing amber portholes, thick vertical buttresses, centered closed square airlock hatch, small roof vents, weathered orange safety stripe. Whole thing in frame with margin, front view from slightly above, white ceramic and dark gunmetal, teal details, bold shapes. Isolated floating, soft even studio lighting, plain light grey background, no base, no stand, no floor, no shadow, no people, no text or signs.",
+      "selectedSeed": 13511
+    },
+    {
+      "id": "bazaar",
+      "seed": 13520,
+      "prompt": "Stylized 3D game asset of one wide sci-fi desert bazaar kiosk stall, vibrant burnt orange striped fabric awning draped over a chunky rectangular futuristic trading booth, recessed shelves of colorful exotic goods, metal countertop and canisters, compact rectangular footprint, no surrounding objects. Whole thing in frame with margin, front view from slightly above, white ceramic and dark gunmetal, teal details, bold shapes. Isolated floating, soft even studio lighting, plain light grey background, no base, no stand, no floor, no shadow, no people, no text or signs.",
+      "selectedSeed": 13523
+    },
+    {
+      "id": "relay",
+      "seed": 13530,
+      "prompt": "Stylized 3D game asset of one short and rugged futuristic field communications tower, large solid single tilting teal parabolic satellite dish on top of stout tapered segmented orange and white equipment column, chunky maintenance panel and black slatted vents, industrial weathering, no wires. Whole thing in frame with margin, front view from slightly above, white ceramic and dark gunmetal, teal details, bold shapes. Isolated floating, soft even studio lighting, plain light grey background, no base, no stand, no floor, no shadow, no people, no text or signs.",
+      "selectedSeed": 13532
+    }
+  ]
+}

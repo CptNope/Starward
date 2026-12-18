@@ -239,6 +239,23 @@ a{color:var(--acc)}
  .teamstats,.teamrow{margin:5px 0}.gearline{padding:4px 0}
  .teamgrid section button{padding:4px 10px}
 }
+/* Planetary dispatch terminal */
+.panel.dispatch{width:min(700px,95vw);max-height:93vh;display:flex;flex-direction:column;overflow:hidden;background:#081423}
+.dispatch header,.localSummary,.localJob{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.dispatch header{padding:16px 20px;background:linear-gradient(110deg,#123346,#0a1929);border-bottom:1px solid var(--line)}
+.dispatch header small{color:#88edfa;letter-spacing:.09em;text-transform:uppercase}
+.dispatch h2{margin:3px 0;font-size:26px}
+.localSummary{padding:14px 20px;color:#a0dcff}.localSummary span,.dispatch footer{font-size:13px;color:#abc3da}
+.localList{overflow:auto;padding:0 20px}.localJob{border-top:1px solid var(--line);padding:13px 0}
+.localJob .small{margin:3px 0 6px;color:#bdcada}.localJob button{min-width:128px;font-size:14px}
+.localPay{color:#ffda68;font-size:14px}.dispatch footer{padding:12px 20px;border-top:1px solid var(--line)}
+@media(max-width:540px){
+ .localJob{align-items:stretch;flex-direction:column;gap:5px}.localSummary{flex-wrap:wrap;gap:4px}
+}
+@media(max-height:500px){
+ .panel.dispatch{max-height:97vh}.dispatch header,.dispatch footer,.localSummary{padding:5px 14px}
+ .dispatch h2{font-size:18px}.localJob{padding:8px 0}.localList{padding:0 14px}
+}
 </style>
 </head>
 <body>
