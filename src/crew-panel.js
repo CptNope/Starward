@@ -1,3 +1,4 @@
+import { crewView } from './crew-view.js';
 import { posts } from './base-duty.js';
 import { PACK_LIMIT } from './refit.js';
 import { NPC_ROLES, TIERS } from './data.js';
@@ -76,7 +77,10 @@ export function conversation(ui, c, esc) {
   const feeling = c.injured ? 'I need a station clinic before I can go back out.' :
     morale(c) < 60 ? 'It’s been a hard run. A quiet watch would help.' :
     trust(c) >= 40 ? 'I know you’ll have my back out there, Captain.' : 'Still learning how you run this ship.';
-  const respond = text => ui.dlgText('“' + esc(text) + '”');
+  const respond = text => {
+    ui.dlgText('“' + esc(text) + '”');
+    ui.crewView.say(text);
+  };
   ui.dialog(c.name, role(c).name + ' · ' + watch.status(c), '“' + esc(voice.greet) + '”', [
     { label: 'What brought you aboard?', fn: () => respond(stories[c.role]) },
     { label: 'How are you holding up?', fn: () => respond(feeling) },
@@ -89,7 +93,10 @@ export function conversation(ui, c, esc) {
       } },
     { label: 'Crew assignments', fn: () => { ui.crewIndex = g.player.crew.indexOf(c); ui.openMenu('crew'); } },
     { label: 'Carry on', fn: () => ui.close() },
-  ], ui.portrait(c));
+  ]);
+  ui.overlay.querySelector('.dlg').classList.add('crew-dialog');
+  ui.crewView = crewView(g,c);
+  ui.crewView.say(voice.greet);
 }
 
 export function manage(ui, key) {

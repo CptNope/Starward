@@ -43,7 +43,7 @@ export function watchPosts(plan) {
   }));
   for (const side of [-1, 1]) {
     posts.push({ id: 'bridge', x: side * 2.75, z: -6.76, yaw: 0 });
-    posts.push({ id: 'meal', x: side * 3.25, z: -4.7, yaw: side * Math.PI / 2 });
+    posts.push({ id: 'meal', x: side * 2.75, z: -4.7, yaw: side * Math.PI / 2 });
   }
   return posts;
 }

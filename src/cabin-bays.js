@@ -9,10 +9,10 @@ const names = { bunk: 'Crew quarters', bench: 'Fabricator', cargo: 'Cargo hold',
   scan: 'Astrogation', guns: 'Weapons', power: 'Engineering' };
 
 // Each bay uses the same sockets for art, floor clearance and interaction.
-export function dressBays(scene, plan, player, { block, light, label }) {
+export function dressBays(scene, plan, player, { block, light, label, seats }) {
   const { accent } = plan;
   const color = '#' + accent.toString(16).padStart(6, '0');
-  const bins = [], charts = [], racks = [];
+  const bins = [], charts = [], racks = [], berths = [];
   function chart(x, z, height, radius) {
     const globe = new THREE.Group();
     globe.position.set(x, height, z); scene.add(globe); charts.push(globe);
@@ -45,8 +45,23 @@ export function dressBays(scene, plan, player, { block, light, label }) {
     } else if (id === 'bunk') {
       const stacked = plan.rooms.length >= 4;
       const h = stacked ? 1.38 : 1.88;
-      place('bunk', 0, 2.96, h, 1.62);
-      if (stacked) place('bunk', h + 0.07, 2.96, h, 1.62);
+      const pod = place('bunk', 0, 2.96, h, 1.62);
+      // Retract the closed pod while a crew member uses the open mattress.
+      const bed = new THREE.Group();
+      bed.position.set(s*3.86,0,z); scene.add(bed);
+      const y = stacked ? .46 : .62;
+      function slab(color,cy,w,depth,height) {
+        const part = new THREE.Mesh(new THREE.BoxGeometry(w,height,depth),mat(color));
+        part.position.y = cy; bed.add(part);
+      }
+      slab(dark,(y-.14)/2,1.58,2.96,y-.14);
+      slab(steel,y-.138,1.62,2.96,.053);
+      slab(0x387989,y-.056,1.56,2.88,.112);
+      bed.visible = false;
+      const pillow = new THREE.Mesh(new THREE.BoxGeometry(1.1,.115,.5),mat(0xbad2dc));
+      pillow.position.set(0,y+.02,1.12); bed.add(pillow);
+      const upper = stacked && place('bunk', h + 0.07, 2.96, h, 1.62);
+      berths.push({pod,bed,upper,s,z});
     } else if (id === 'scan') {
       place('console', 0, 2.78, 1.4, 1.52);
       chart(s * 3.79, z, 2.12, 0.52);
@@ -112,6 +127,16 @@ export function dressBays(scene, plan, player, { block, light, label }) {
   syncGear();
   return {
     syncGear,
+    occupy(post, mix, scale=1) {
+      const side = Math.sign(post.x);
+      if (post.id==='meal') seats.get(side).scale.y = 1+mix*(scale-1);
+      if (post.id!=='bunk') return;
+      const berth = berths.find(b=>b.s===side && b.z===post.z);
+      if (!berth) return;
+      berth.pod.visible = mix<=0;
+      berth.bed.visible = mix>0;
+      if (berth.upper) berth.upper.position.y = .32*mix;
+    },
     update(used, capacity, dt) {
       const full = Math.ceil(bins.length * used / capacity);
       bins.forEach((bin, i) => { bin.visible = i < full; });

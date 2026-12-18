@@ -9,6 +9,7 @@ from mathutils import Matrix, Vector, Quaternion
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from combat import ACTIONS, FALLS, combat
+from living import LIFE, SEATED, living
 
 # Rest landmarks in a 2.3-unit Y-up frame. Left is the wearer's left (-X).
 #           hip x/z, shoulder x/y, elbow x/y, wrist x/y/z, armpit, arm release angle
@@ -30,7 +31,7 @@ GAITS = {'Walk': (22, 1.672, .50, .145), 'Jog': (18, 3.6, .22, .265),
          'Sprint': (14, 5.6, .145, .355), 'Back': (22, -1.45, .50, .16),
          'StrafeL': (20, 1.16, .31, .12), 'StrafeR': (20, 1.16, .31, .12),
          'TurnL': (20, .53, .50, .09), 'TurnR': (20, .53, .50, .09)}
-FRAMES = {k:v[0] for k,v in GAITS.items()} | {'Idle': 84, 'Jump': 20, 'Land': 9} | ACTIONS
+FRAMES = {k:v[0] for k,v in GAITS.items()} | {'Idle': 84, 'Jump': 20, 'Land': 9} | ACTIONS | LIFE
 
 
 def skeleton(profile):
@@ -245,6 +246,8 @@ def build(folder, name):
         controls.action = act
         for i in range(frames+1):
             y, pose = motion(clip,i/frames,profile)
+            if clip in LIFE:
+                y, pose = living(clip,i/frames,profile,pose)
             if clip in ACTIONS:
                 y, pose = combat(clip,i/frames,profile,pose)
             for n,r in pose.items():
@@ -255,7 +258,7 @@ def build(folder, name):
                 if n=='hips':
                     b.location = basis @ Vector((0,y-HIP,0))
                     b.keyframe_insert('location',frame=i+1,group=n)
-        if clip in FALLS:
+        if clip in FALLS or clip=='Sleep':
             # A coat and a rigid backpack touch the deck at different heights.
             # Fit against evaluated skinned vertices rather than bone tips.
             hips = rig.pose.bones['hips']
@@ -284,9 +287,10 @@ def build(folder, name):
                     else:
                         hi = mid
                 # Sample the uncorrected curve before inserting any new keys.
-                for frame in range(frames+1, int(frames*.55), -1):
+                cutoff = 0 if clip=='Sleep' else int(frames*.55)
+                for frame in range(frames+1, cutoff, -1):
                     scene.frame_set(frame)
-                    blend = smooth(((frame-1)/frames-.56)/.31)
+                    blend = 1 if clip=='Sleep' else smooth(((frame-1)/frames-.56)/.31)
                     bone.rotation_quaternion = Quaternion(axis,sign*lo*blend) @ bone.rotation_quaternion
                     bone.keyframe_insert('rotation_quaternion',frame=frame,group=bone.name)
                 scene.frame_set(frames+1)
@@ -332,7 +336,8 @@ def sample(folder,name):
         rig.animation_data.action = bpy.data.actions[clip]
         keys = {n:[] for n in joints}
         keys['position'] = []
-        for i in range(frames+1):
+        step = 3 if clip in LIFE else 1
+        for i in range(0,frames+1,step):
             bpy.context.scene.frame_set(i+1)
             world = {}
             for n,(parent,point) in joints.items():
@@ -348,7 +353,9 @@ def sample(folder,name):
             if clip!='Hit':
                 mask += ['shL','shR','elL','elR','handL','handR']
             keys = {n:keys[n] for n in mask}
-        clips[clip] = keys
+        if clip in LIFE and clip not in (*SEATED,'Sleep'):
+            keys = {n:keys[n] for n in ('spine','head','shL','shR','elL','elR','handL','handR')}
+        clips[clip] = dict(step=step, keys=keys)
     payload = dict(bones=joints, clips=clips, weights=weights, release=PROFILES[name][-1])
     (folder/(name+'.rig.json')).write_text(json.dumps(payload))
 

@@ -9,7 +9,8 @@ import { genUniverse } from '../src/gen/universe.js';
 import { PERSONAL_WEAPONS } from '../src/data.js';
 import { combatClips, react, bashTarget, magazine } from '../src/combat.js';
 import { startFall, fallPose, resetFall } from '../src/falls.js';
-import { travel, clips } from '../src/motion.js';
+import { crewPose, mealAt } from '../src/crew-poses.js';
+import { travel, clips, lifeClips } from '../src/motion.js';
 
 const manifest = JSON.parse(await readFile('models/manifest.json'));
 const base = 'https://models.invalid/';
@@ -42,6 +43,8 @@ const near = (a,b,t=.0001) => assert.ok(Math.abs(a-b)<t, a+' vs '+b);
 const early = actor('captain'), socket = early.userData.muzzle;
 const pack = new THREE.Group();
 early.userData.spine.add(pack);
+crewPose(early,.05,{},'Inspect',.81);
+const tablet = early.userData.crewProps.Inspect;
 assert.ok(!early.userData.motion);
 await loadHeroes(base);
 assert.equal(heroCount(), 8);
@@ -50,6 +53,7 @@ assert.ok(early.userData.motion);
 assert.equal(early.userData.muzzle, socket);
 assert.equal(early.userData.gun.parent, early.userData.handR);
 assert.equal(pack.parent, early.userData.spine);
+assert.equal(tablet.parent, early.userData.handL);
 assert.equal(early.children.length, 1);
 for (const role of Object.keys(manifest.characters)) {
   const ch = actor(role), u = ch.userData, m = u.motion;
@@ -129,6 +133,29 @@ for (const role of Object.keys(manifest.characters)) {
     assert.ok(gun.visible);
     advance(ch,10);
   }
+  assert.equal(Object.keys(m.life).length,9);
+  for (const name of lifeClips) {
+    const clip = m.life[name];
+    assert.ok(clip.validate() && clip.duration>2);
+    for (const t of clip.tracks) {
+      const size = t.getValueSize();
+      for (let i=0;i<size;i++) near(t.values[i], t.values[t.values.length-size+i],.0002);
+    }
+    crewPose(ch,.05,{},name,clip.duration*.43);
+    if (name==='Sleep') {
+      ch.updateMatrixWorld(true);
+      const v = new THREE.Vector3();
+      let low = Infinity;
+      for (let i=0;i<position.count;i++) low = Math.min(low,mesh.getVertexPosition(i,v).y);
+      near(low,0,.004);
+    }
+    if (['Drink','Inspect','Repair','Eat','Console'].includes(name))
+      assert.ok(u.crewProps[name].visible);
+    crewPose(ch,.05,{},null,0);
+    assert.ok(!Object.values(u.crewProps).some(o=>o.visible));
+    near(u.hips.position.y,.998,.005);
+    near(u.hips.quaternion.x,0);
+  }
   disposeTree(ch);
 }
 
@@ -181,4 +208,8 @@ assert.equal(bashTarget(mode),null);
 mode.yaw=0;
 mode.env.blocksShot=p=>p.z<-.5;
 assert.equal(bashTarget(mode),null);
-console.log('PASS 8 Blender rigs, 192 actions, locomotion, combat, sockets, falls, cover and Low');
+assert.deepEqual([.7,1.9,4.25,5.9,8.8].map(t=>mealAt(t)[0]),['Sit','Eat','Sit','Drink','Sit']);
+for (const name of lifeClips) crewPose(low,.03,{},name,.7);
+crewPose(low,.03,{},null,0);
+near(low.userData.hips.rotation.x,0);
+console.log('PASS 8 Blender rigs, 264 actions, contact, props, transitions, locomotion, combat and Low');

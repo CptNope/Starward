@@ -218,6 +218,8 @@ See the [Starward Blender skill](../tools/starward-blender/SKILL.md) for rigging
 
 Run `python tests/combat-test.py` against the same build for Medium and Low. The test stages a hostile at melee range, interrupts a reload, checks a single reward, fast-forwards body cleanup and verifies first-person defeat and respawn. Build the local action viewer with `node tools/starward-blender/scripts/preview.mjs dist/combat-preview.html` after creating dist.
 
+Run `python tests/living-test.py` with Playwright and Chrome against dist on port 8766. Set `LIVING_TIERS=0,1,2,missing` for all presets and blocked GLBs. Set `LIVING_SHOTS` for in-game activity captures, desktop dialogue and a phone-sized viewport. Build the self-contained animation review with `node tools/starward-blender/scripts/preview.mjs --crew dist/crew-preview.html`.
+
 Run `node tests/crew.mjs` for crew routes and rules. Serve dist on port 8766, then run `python tests/crew-test.py` in Playwright with Chrome. Set `CREW_TIERS` to a comma-separated selection of 0, 1, 2 and missing. Set `CREW_SHOTS` to a directory for gameplay captures. The test controls crew professions, resources and encounter placement.
 
 The crew record owns its issued items and health fraction. Keep actor references, orders, previews and route state in the current mode. A downed companion remains in the party for rescue after leaving the combat actor list. Passive ship perks still use the original profession and level. Field assignments and grades govern expedition abilities.

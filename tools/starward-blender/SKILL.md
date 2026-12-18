@@ -1,6 +1,6 @@
 ---
 name: starward-blender
-description: Rig Starward humanoid GLBs, edit Blender skin weights, locomotion, combat and death actions, bake game-ready character files and verify them in Three.js. Use for crew, player or NPC animation work on the Starward repository.
+description: Rig Starward humanoid GLBs, edit Blender skin weights, locomotion, combat, death and living crew actions, bake game-ready character files and verify them in Three.js. Use for crew, player or NPC animation work on the Starward repository.
 ---
 
 # Starward Blender
@@ -37,9 +37,19 @@ finally { Remove-Item Env:SAMPLE_BLEND }
 
 [combat.py](scripts/combat.py) solves the elbows and wrists using each role’s A-pose lengths. It defines three Aim and three Fire actions, ReloadMag, ReloadCell, Bash, Hit, DeathFront, DeathBack and Down. The 30 fps timelines start at frame 1. Bash makes contact at frame 9. Keep that contact aligned with bashImpact in src/combat.js.
 
-The exporter writes upper-body rotations only for grip, recoil, reload and bash. Hit supplies relative spine and head rotation. Falls use full-body rotations and pelvis translation, including a floor correction sampled from the skinned mesh. Inspect heel contact and rigid pack clearance in both directions. After editing a fall manually, check the final height again before sampling. Keep Down distinct from terminal deaths for companion rescue. A full bake now contains 24 actions per role.
+The exporter writes upper-body rotations only for grip, recoil, reload and bash. Hit supplies relative spine and head rotation. Falls use full-body rotations and pelvis translation, including a floor correction sampled from the skinned mesh. Inspect heel contact and rigid pack clearance in both directions. After editing a fall manually, check the final height again before sampling. Keep Down distinct from terminal deaths for companion rescue. A full bake includes 33 actions per role.
 
 From the repository root, run `node tools/starward-blender/scripts/preview.mjs dist/combat-preview.html` with dist present. Open that self-contained file and scrub the combat clips. The preview reads the shipped GLBs from models and uses a plain weapon. Check the actual equipped weapon, reload timer and first-person camera in the game as well.
+
+## Living crew
+
+[living.py](scripts/living.py) defines the nine looping crew actions. Sit, Eat, Drink and Sleep drive the full body. Console, Repair, Inspect, Talk and Listen override the upper body. The slow loops are keyed at 30 fps in Blender and exported at every third frame. Keep the interval count divisible by three. Check both endpoints after editing.
+
+- Sit, Eat and Drink should agree at the lap. Keep the hand sockets aligned with the props in src/crew-poses.js. The tablet goes on the left wrist and the cup, food and tool on the right.
+- For Sleep, inspect the evaluated skinned mesh from the side, including coat, heels and pack. The builder fits it to a flat mattress. Test short and stacked berths with the runtime height and clearance adjustments in src/watch.js and src/cabin-bays.js.
+- For dialogue, inspect both Talk and Listen from the front. Verify a reply restarts the gesture without advancing the ship or base worker’s path.
+
+Run `node tools/starward-blender/scripts/preview.mjs --crew dist/crew-preview.html` for the unarmed viewer with props. Run `python tests/living-test.py` on the served game to check the real furniture, prop transitions, dialogue and pause behavior.
 
 ## Review in game
 

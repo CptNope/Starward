@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Living crew
+
+- Add 72 Blender actions to the eight crew models, with seated meals, bunk rest, console work, repairs, inventory checks and conversation gestures.
+- Bring the same tools and tablets to staffed shelters. Talk to a crew member in an animated close-up while the world stays paused.
+- Add adjustable seats, open occupied berths and a crew mode for the offline animation viewer.
+
 ## Unreleased — Combat and defeat
 
 - Add 104 Blender actions across the eight humanoid rigs. Weapons use compact, rifle and heavy grips, distinct recoil and timed magazine or power cell reloads.

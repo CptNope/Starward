@@ -1,6 +1,10 @@
 // Build a single local review page with the same meshes, skins and masks as the game.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { buildSync } from 'esbuild';
+const crew = process.argv.includes('--crew');
+const title = crew ? 'Living crew' : 'Combat studio';
+const hint = crew ? 'Pause and scrub to inspect hands, carried items and contact with the seat or mattress.' :
+  'Pause and scrub to check the wrists, the moment of contact, or the final resting pose. The studio uses a plain weapon for a clear view of the hands.';
 const characters = JSON.parse(readFileSync('models/manifest.json')).characters;
 const files = Object.values(characters).flat().map(file => [file,
   readFileSync('models/'+file).toString('base64')]);
@@ -8,9 +12,9 @@ const bundle = buildSync({
   entryPoints:['tools/starward-blender/scripts/viewer.js'], bundle:true, write:false,
   format:'iife', minify:true, target:'es2020'
 }).outputFiles[0].text;
-writeFileSync(process.argv[2] || 'dist/combat-preview.html', `<!doctype html>
+writeFileSync(process.argv.slice(2).find(s=>s!=='--crew') || (crew ? 'dist/crew-preview.html' : 'dist/combat-preview.html'), `<!doctype html>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Starward · Combat studio</title>
+<title>Starward · ${title}</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;background:#0b1017;color:#f0f6ff;max-width:1160px;padding:clamp(13px,3vw,34px);font:15px system-ui}
 header,footer,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:20px}
@@ -22,11 +26,11 @@ footer{margin:16px 0}input{flex:1;min-width:100px;accent-color:#70e6d7}button:ho
 #toggle{min-width:80px;background:#70e6d7;color:#11232f}p{color:#a6bece;line-height:1.6;font-size:14px}
 @media(max-width:600px){nav,footer{gap:6px}button,select{padding:8px}aside{top:12px;left:12px}strong{font-size:15px}#view{display:none}}
 </style>
-<header><div><small>STARWARD &nbsp; / &nbsp; ANIMATION 03</small><h1>Combat studio</h1></div>
+<header><div><small>STARWARD &nbsp; / &nbsp; ANIMATION ${crew ? '04' : '03'}</small><h1>${title}</h1></div>
 <nav><select id="role" aria-label="Character"></select><select id="action" aria-label="Action"></select></nav></header>
 <main><canvas></canvas><aside><small id="counter">LOADING</small><strong id="label"></strong></aside></main>
 <footer><button id="toggle">Pause</button><input id="timeline" aria-label="Scrub action" type="range" min="0" max="1" step=".001" value="0">
-<select id="rate" aria-label="Playback rate"><option value=".25">¼×</option><option value=".5" selected>½×</option><option value="1">1×</option></select>
-<button id="view">Side view</button></footer><p>Drag to rotate. Pause and scrub to check the wrists, the moment of contact, or the final resting pose. The studio uses a plain weapon for a clear view of the hands.</p>
-<script>window.models=${JSON.stringify({characters,assets:Object.fromEntries(files)})}</script>
+<select id="rate" aria-label="Playback rate"><option value=".25">¼×</option><option value=".5" ${crew ? "" : "selected"}>½×</option><option value="1" ${crew ? "selected" : ""}>1×</option></select>
+<button id="view">Side view</button></footer><p>Drag to rotate. ${hint}</p>
+<script>window.models=${JSON.stringify({characters,crew,assets:Object.fromEntries(files)})}</script>
 <script type="module">${bundle.replaceAll('</script','<\\/script')}</script>`);

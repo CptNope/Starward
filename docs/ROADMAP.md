@@ -43,7 +43,8 @@
 - [x] Animation 2 · Blend idle, walking, jogging, sprinting, backing up, strafing, turning, jumping and landing
 - [x] Animation 3 · Blend weapon grips, recoil, magazine and cell reloads, melee and hit reactions with movement
 - [x] Animation 3 · Animate forward and backward deaths, player defeat, companion knockdown and wildlife collapse
-- [ ] Animation 4 · Animate crew tasks, meals, conversation, rest and repairs
+- [x] Animation 4 · Seat crew for meals, animate bunk rest and give ship and base workers task-specific motions
+- [x] Animation 4 · Animate speaking and listening in a paused crew conversation
 - [ ] Animation 5 · Give wildlife distinct gaits, feeding, flight and attack sequences
 - [ ] Animation 6 · Add per-foot terrain placement, hand contacts and climbing
 - [ ] Animation 7 · Animate landing gear, ramps, controls and ship machinery
@@ -279,13 +280,29 @@ Existing saves import paid deliveries still in the 50-entry history, plus repair
 
 ![The captain at melee contact in the animation viewer](images/combat-bash.jpg)
 
-Each of the eight characters now carries 24 actions. The [Blender skill](../tools/starward-blender/SKILL.md) adds 13 combat actions to the eleven movement clips. Compact, rifle and heavy grips use each character’s arm lengths. Two reload motions follow the current weapon timer. An interrupted reload cannot refill the next weapon. The on-foot [controls](PLAYER_GUIDE.md#keyboard-and-mouse-on-foot) include a close-range weapon bash.
+Phase 3 brought each of the eight characters to 24 actions. The [Blender skill](../tools/starward-blender/SKILL.md) adds 13 combat actions to the eleven movement clips. Compact, rifle and heavy grips use each character’s arm lengths. Two reload motions follow the current weapon timer. An interrupted reload cannot refill the next weapon. The on-foot [controls](PLAYER_GUIDE.md#keyboard-and-mouse-on-foot) include a close-range weapon bash.
 
 Player defeat pulls the camera back for a 1.2-second fall and keeps the existing respawn penalty. NPCs stop fighting and award credit immediately. Their bodies stay for four seconds. A separate downed pose preserves crew rescue, and wildlife collapses using its existing procedural joints. Low and missing-model play retain procedural recoil, reloads, bashes, impacts and falls.
 
 **Checks.** [Rig tests](../tests/motion.mjs) load all 192 actions, check the nine personal weapons, and measure floor contact after falls. [Chrome combat tests](../tests/combat-test.py) cover weapon swaps, melee, damage, death, cleanup and respawn on Medium and Low. [Crew tests](../tests/crew-test.py) check the downed pose and medkit rescue across all three presets and failed downloads.
 
-**Next.** Phase 4 covers life aboard ship. Keep slope-aware body placement on the Phase 6 list. Falls use a flat floor at the actor’s position, so a body can cross uneven terrain or nearby props. The first-person gun uses synchronized camera-space motion. Separate animated fingers, detachable magazines and ragdoll physics remain outside this pass.
+**Remaining work.** Keep slope-aware body placement on the Phase 6 list. Falls use a flat floor at the actor’s position, so a body can cross uneven terrain or nearby props. The first-person gun uses synchronized camera-space motion. Separate animated fingers, detachable magazines and ragdoll physics remain outside this pass.
+
+### Living crew · Phase 4
+
+![A crew conversation with Tala Venn](images/crew-conversation.jpg)
+
+**On watch.** Crew sit, eat, drink, sleep, operate consoles, inspect stock and work on equipment. Nine new Blender actions per character bring the eight humanoids to 264 actions. Handheld food, mugs, tools and tablets follow the wrists. Base staff use the same station actions. The routines are visual and leave cargo, repair costs, shift timers and progression unchanged.
+
+**In the cabin.** Two adjustable mess seats flank the flight deck. An occupied bunk opens onto a mattress and the upper berth lifts for clearance. Navigation uses the adjacent aisle during approach and departure. Tall prone characters are shortened slightly along the bunk to stay inside the frame. Rigid armor and packs remain part of the models.
+
+![Meal break on the flight deck](images/crew-meal.jpg)
+
+**Conversation.** Talk opens a close-up of the same crew design. A reply triggers hand and head gestures, followed by listening and nodding. The watch and world clocks stay paused. These are text-driven gestures without voice or lip sync.
+
+**Verification.** The [rig checks](../tests/motion.mjs) validate all 33 actions per character, loop closure, sleep contact, prop visibility and return to standing. [Cabin tests](../tests/crew.mjs) cover 1,726 routes and [layout checks](../tests/cabin-plan.mjs) cover 102 player stations on eight hulls. The [living crew](../tests/living-test.py) and [crew integration](../tests/crew-test.py) browser runs passed on Low, Medium, High and missing model downloads. Medium also passed settlement resupply with a posted engineer. See the [Blender workflow](../tools/starward-blender/SKILL.md) for the offline viewer.
+
+**Next.** Phase 5 covers wildlife movement, feeding, flight and attacks. Check prop contact for unusually tall species and performance in a full dreadnought on physical mobile hardware.
 
 ## Target trip
 

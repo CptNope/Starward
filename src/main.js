@@ -527,7 +527,8 @@ class Game {
         if (Math.floor(this.player.time)!==second && !this.jumping && !ui.modal) tickRoutes(this);
         this.saveTimer -= dt; if (this.saveTimer <= 0) { this.saveTimer = 90; this.save(false); }
       }
-      this.renderFrame(this.mode.scene, ui.draft?.camera || this.mode.camera);
+      if (ui.crewView) ui.crewView.draw(dt);
+      else this.renderFrame(this.mode.scene, ui.draft?.camera || this.mode.camera);
     } else if (this.title && !this.mode) {
       const t = performance.now() * 0.00003; this.title.pl.rotation.y += dt * 0.03;
       this.title.camera.position.set(Math.sin(t) * 300, 100, 1200); this.title.camera.lookAt(this.title.pl.position);

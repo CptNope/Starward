@@ -145,6 +145,7 @@ export function makeCabin(game, parent, origin) {
     panel = dashboard(scene);
     panel.root.scale.setScalar(0.29);
     panel.root.position.set(0, 2.39, -8.17);
+    const seats = new Map();
     // Raised seat rails, foot plates and lateral switch banks.
     block(dark, 0, 0.04, -7.15, 1.57, 0.08, 1.67);
     for (const s of [-1, 1]) {
@@ -153,6 +154,17 @@ export function makeCabin(game, parent, origin) {
       block(dark, s * 2.77, 0.67, -7.74, 1.29, 0.91, 0.09);
       for (let i = 0; i < 5; i++) block(iron, s * 2.77, 0.37 + i * 0.13, -7.68, 1, 0.05, 0.06);
       light(amber, s * 2.77, 1, -7.68, 0.9, 0.03, 0.05);
+      // Bridge input decks and the pair of padded mess seats behind them.
+      block(dark, s*2.75,1.23,-7.61,1.18,.13,.54);
+      for (let j=-2;j<=2;j++) light(j ? cyan : amber, s*2.75+j*.177,1.302,-7.56,.13,.018,.105);
+      const seat = new THREE.Group();
+      seat.name = 'Mess seat';
+      seat.position.set(s*3.72,0,-4.7);
+      beam(seat,iron,0,.18,0,.51,.36,.84);
+      beam(seat,dark,0,.355,0,.8,.10,1.14);
+      beam(seat,0x46748a,0,.45,0,.76,.11,1.09);
+      beam(seat,amber,-s*.408,.343,0,.018,.032,.7,0,true);
+      bake(seat); seats.set(s, seat); scene.add(seat);
       block(iron, s * 4.57, 2.18, -6.64, 0.18, 2.2, 3.62);
       block(dark, s * 4.45, 2.2, -6.64, 0.1, 1.96, 3.3);
       for (let i = 0; i < 6; i++) {
@@ -163,7 +175,7 @@ export function makeCabin(game, parent, origin) {
     fixture(scene, 'seat', placement(0, 0.084, -7.15, 1.32, 2.18, 1.32, Math.PI));
     label(P.ship.name + '  /  ' + P.ship.cls, 0, 4.21, -9.39, 3.48);
     fixture(scene, 'console', ...[-1, 1].map(s => placement(s * 2.77, 1.2, -8.74, 1.56, 0.86, 1.3, -s * 0.26)));
-    bays = dressBays(scene, plan, P, { block, light, label });
+    bays = dressBays(scene, plan, P, { block, light, label, seats });
     block(iron, 0, 2.26, 9.94 + extension, 10, 4.52, 0.48);
     for (const s of [-1, 1]) {
       block(dark, s * 0.86, 1.72, 9.68 + extension, 1.69, 3.44, 0.14);
@@ -175,7 +187,7 @@ export function makeCabin(game, parent, origin) {
     fixture(scene, 'bulkhead', ...[-1, 1].map(s => placement(s * 2.27, 0, 9.4 + extension, 0.83, 4.5, 0.62, Math.PI)));
     bake(shell);
     illumination.seal(); illumination.set(finish(P));
-    env.watch = shipWatch(scene, plan, game, space, parent);
+    env.watch = shipWatch(scene, plan, game, space, parent, bays);
     env.syncCrew = env.watch.sync;
     env.update(0);
     return { pos: V(0, 0, ground || origin.station ? 7.85 + extension : -4.6), yaw: ground || origin.station ? 0 : Math.PI };

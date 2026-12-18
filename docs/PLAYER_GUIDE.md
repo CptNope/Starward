@@ -179,6 +179,10 @@ Their huge hull makes them hard to disable, but if you manage it you can board a
 
 Hire at station bars or talk to friendly travelers. In your cabin, approach a moving crew member or open Crew and choose Talk. Check in again after they earn field XP. Trust and morale improve their damage.
 
+Watch the flight deck for seated meal breaks and check crew quarters for resting crew. Specialists use tools, tablets and controls aboard ship and at staffed shelters. These routines do not spend supplies or repair your equipment.
+
+Choose **Talk** to see the speaker gesture and listen. Reading a reply pauses the game, including the crew member’s current task. Choose **Carry on** to return. You can also talk with a posted worker from inside their shelter.
+
 Assign up to two healthy crew to Away team before landing or boarding. They join you on planets and hostile decks, and stay home on peaceful visits. A wing pilot must leave the wing to deploy. Issue weapons and suits from your pack. Return gear before dismissal.
 
 Assault increases damage. Medics treat wounds and engineers recharge your shield within eight meters. Scouts mark nearby deposits and caches. Switch between Follow, Hold position and Follow quietly with Q, D-pad left or the Crew tab. Quiet stops team fire. Approach a fallen companion and use one medkit to revive them at 45% health. Dock for full treatment.

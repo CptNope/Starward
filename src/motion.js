@@ -16,6 +16,7 @@ export function face(ch, yaw, dt) {
   ch.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-13 * dt));
 }
 
+export const lifeClips = ['Sit','Eat','Drink','Sleep','Console','Repair','Inspect','Talk','Listen'];
 export const clips = ['Idle', 'Walk', 'Jog', 'Sprint', 'Back', 'StrafeL', 'StrafeR', 'TurnL', 'TurnR', 'Jump', 'Land'];
 
 export function animator(root, animations) {
@@ -29,7 +30,8 @@ export function animator(root, animations) {
     actions[clip.name] = action.play();
   }
   const combat = Object.fromEntries(animations.filter(c => combatClips.includes(c.name)).map(c => [c.name,c]));
-  return { mixer, actions, combat, samples:{}, phase: 0, landing: 0, air: false, restore: [] };
+  const life = Object.fromEntries(animations.filter(c => lifeClips.includes(c.name)).map(c => [c.name,c]));
+  return { mixer, actions, combat, life, samples:{}, phase: 0, landing: 0, air: false, restore: [] };
 }
 
 export function playMotion(u, dt, { speed = 0, forward = 1, right = 0, grounded = true, velocity = 0 }, yaw) {
@@ -75,6 +77,7 @@ export function playMotion(u, dt, { speed = 0, forward = 1, right = 0, grounded 
   // Restore unmodified samples before Three compares its cached values. Crew
   // tasks and aiming can override the arms even on consecutive identical frames.
   for (const [joint, q] of m.restore) joint.quaternion.copy(q);
+  if (m.pelvis) u.hips.position.copy(m.pelvis);
   for (const name of clips) {
     const a = actions[name], duration = a.getClip().duration;
     const goal = target[name] || 0;
@@ -86,6 +89,9 @@ export function playMotion(u, dt, { speed = 0, forward = 1, right = 0, grounded 
   }
   m.mixer.update(0);
   if (!m.restore.length) {
-    for (const b of [u.spine,u.head,u.shL,u.shR,u.elL,u.elR,u.handL,u.handR]) m.restore.push([b,b.quaternion.clone()]);
+    m.pelvis = u.hips.position.clone();
+    for (const b of [u.hips,u.hipL,u.hipR,u.kneeL,u.kneeR,u.bootL,u.bootR,
+      u.spine,u.head,u.shL,u.shR,u.elL,u.elR,u.handL,u.handR]) m.restore.push([b,b.quaternion.clone()]);
   } else for (const [b,q] of m.restore) q.copy(b.quaternion);
+  m.pelvis.copy(u.hips.position);
 }

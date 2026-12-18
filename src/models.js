@@ -324,13 +324,14 @@ export function buildCharacter(sp, seed, outfit = 0x445566, opts = {}) {
   if (pending && ud.gun) { ud.gun.removeFromParent(); bake(ud.gun); }
   for (const [grp, skip] of segs) bake(grp, skip);
   if (pending) {
-    const suit = new Set(spine.children), hand = ud.handR;
+    const suit = new Set(spine.children), hand = ud.handR, left = ud.handL;
     if (ud.gun) hand.add(ud.gun);
     ud.tryRig = () => {
       if (!heroAvailable('characters', heroKey)) return;
       delete ud.tryRig;
       if (!heroCharacter(heroKey, seed, g, ud, tint, trim)) return;
       for (const o of [...hand.children]) ud.handR.add(o);
+      for (const o of [...left.children]) ud.handL.add(o);
       for (const o of [...spine.children]) if (!suit.has(o)) {
         o.scale.divideScalar(h);
         ud.spine.add(o);

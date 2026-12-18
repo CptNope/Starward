@@ -2,17 +2,19 @@ import * as T from 'three';
 import { loadHeroes } from '../../../src/heroes.js';
 import { buildCharacter, animateCharacter } from '../../../src/models.js';
 import { genUniverse } from '../../../src/gen/universe.js';
+import { lifeClips } from '../../../src/motion.js';
+import { crewPose, seated } from '../../../src/crew-poses.js';
 import { combatClips, samplePose } from '../../../src/combat.js';
 import { startFall, fallPose, resetFall } from '../../../src/falls.js';
 
 const $ = id => document.getElementById(id);
-const {characters,assets} = window.models;
-const labels = ['Compact grip','Rifle grip','Heavy grip','Compact recoil','Rifle recoil','Heavy recoil',
+const {characters,assets,crew} = window.models;
+const labels = crew ? ['Sitting','Eating','Drinking','Sleeping','Console duty','Repairs','Inventory','Talking','Listening'] : ['Compact grip','Rifle grip','Heavy grip','Compact recoil','Rifle recoil','Heavy recoil',
   'Magazine reload','Power cell reload','Weapon bash','Hit reaction','Backward fall','Forward fall','Crew down'];
 const roles = ['captain','engineer','soldier','pilot','scientist','smuggler','medic','ranger'];
 for (const k of roles) $('role').add(new Option(k[0].toUpperCase()+k.slice(1),k));
-combatClips.forEach((k,i)=>$('action').add(new Option(labels[i],k)));
-$('action').value='ReloadMag';
+;(crew ? lifeClips : combatClips).forEach((k,i)=>$('action').add(new Option(labels[i],k)));
+$('action').value=crew ? 'Drink' : 'ReloadMag';
 
 async function boot() {
   const fetch = window.fetch.bind(window);
@@ -41,6 +43,15 @@ async function boot() {
   const grid=new T.GridHelper(16,32,0x53738c,0x30475b);
   scene.add(grid);
   const actors = new Map();
+  const rest = new T.Group();
+  if (crew) {
+    for (const [height,w,h,d,color] of [[.17,.67,.34,.6,0x273443],[.36,1.15,.11,.82,0x416080],[.46,1.08,.1,.78,0x46748a]]) {
+      const part=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color}));
+      part.position.y=height;
+      rest.add(part);
+    }
+    scene.add(rest);
+  }
   let actor, clip, duration, time, fall, angle=-1, drag=null, playing=false;
   function toggle(on) { playing=on; $('toggle').textContent=on?'Pause':'Play'; }
   function pick() {
@@ -49,7 +60,7 @@ async function boot() {
     if (actor) scene.remove(actor);
     if (!actors.has(role)) {
       const c=buildCharacter(U.species[role==='ranger'?1:0],7,0x47768f,{
-        role:role==='ranger'?'scientist':role,companion:true});
+        role:role==='ranger'?'scientist':role,companion:true,unarmed:crew});
       c.scale.setScalar(2.3/c.userData.height);
       actors.set(role,c);
     }
@@ -57,9 +68,15 @@ async function boot() {
     scene.add(actor);
     clip=$('action').value;
     const u=actor.userData;
-    u.gun.visible=true;
+    if (crew) {
+      rest.visible=seated(clip) || clip==='Sleep';
+      rest.scale.z=clip==='Sleep' ? 3.65 : 1;
+      rest.position.z=clip==='Sleep' ? 0 : .085;
+      actor.position.y=clip==='Sleep' ? .51 : 0;
+      if (clip==='Sleep') angle=-1.33;
+    } else u.gun.visible=true;
     for (let i=0;i<35;i++) animateCharacter(actor,1/30,{aim:1});
-    duration=u.motion.combat[clip].duration;
+    duration=(crew ? u.motion.life : u.motion.combat)[clip].duration;
     time=0;
     fall=['DeathFront','DeathBack','Down'].includes(clip) ? startFall(actor,clip) : null;
     $('label').textContent=$('role').selectedOptions[0].text+' · '+$('action').selectedOptions[0].text;
@@ -74,7 +91,8 @@ async function boot() {
     cam.position.set(6*Math.sin(angle),2.34,-6*Math.cos(angle));
     cam.lookAt(0,1.09,0);
     const t=Math.min(1,time/duration), u=actor.userData;
-    if (fall) { fall.age=0; fallPose(fall,t*duration); }
+    if (crew) crewPose(actor,0,{},clip,t*duration);
+    else if (fall) { fall.age=0; fallPose(fall,t*duration); }
     else if (clip==='Hit') {
       samplePose(u,'AimRifle',0);
       samplePose(u,clip,t,1,true);
@@ -96,7 +114,7 @@ async function boot() {
   let last=performance.now();
   function tick(now) {
     if (playing) {
-      time=(time+Math.min(.1,(now-last)/1000)*Number($('rate').value))%(duration+(fall ? .65 : .18));
+      time=(time+Math.min(.1,(now-last)/1000)*Number($('rate').value))%(duration+(crew ? 0 : fall ? .65 : .18));
       draw();
     }
     last=now;

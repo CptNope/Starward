@@ -62,7 +62,8 @@ export function cabinPlan(cls) {
     solid(s * 2.27, aft - 0.07, 0.83, 0.62, 4.5);
     const id = s < 0 ? 'guns' : 'power';
     stations.push({ id, x: s * 3.91, z: aft - 1.83, label: prompts[id] });
-    crew.push([s * 3.42, -5.98], [s * 3.42, -4.55]);
+    solid(s*3.72, -4.7, .8, 1.14, .54);
+    crew.push([s * 3.42, -5.98], [s * 2.75, -4.55]);
   }
   for (const bay of rooms) {
     if (bay.island) solid(0, bay.z, 1.65, 2.05, { chart: 1.3, freight: 3.2, ordnance: 3.13, core: 4.12 }[bay.island]);

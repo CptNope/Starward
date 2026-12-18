@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { face, travel } from './motion.js';
-import { animateCharacter, buildCharacter } from './models.js';
+import { crewPose } from './crew-poses.js';
+import { buildCharacter } from './models.js';
 import { retire } from './loadout.js';
 import { fixture } from './helm.js';
 import { placement } from './kit.js';
@@ -55,7 +56,7 @@ export function baseWatch(scene,game,env) {
     root = new THREE.Group();
     scene.add(root);
     mesh = buildCharacter(game.U.species[worker.species],worker.seed,0xc86c25,
-      {role:worker.role,unarmed:true,companion:true});
+      {role:worker.role,unarmed:true,companion:true,jointed:true});
     mesh.name = 'base-crew-'+worker.id;
     const cabin = new THREE.Group();
     cabin.position.set(b.x,b.floor,b.z);
@@ -85,8 +86,11 @@ export function baseWatch(scene,game,env) {
       pos.x += dx*k; pos.z += dz*k;
       face(mesh,Math.atan2(-dx,-dz),dt);
     } else if (dt) face(mesh,yaw,dt); else mesh.rotation.y = yaw;
-    animateCharacter(mesh,dt,travel(mesh,dt,pos.x-oldX,pos.z-oldZ));
-    if (!speed) mesh.userData.shR.rotation.x = 0.86+Math.sin(t*2)*0.21;
+    const member = members.get(worker);
+    member.stopped = speed ? 0 : (member.stopped || 0)+dt;
+    member.action = speed ? null : !stop ? 'Console' : job==='engineer' ? 'Repair' : 'Inspect';
+    crewPose(mesh,dt,travel(mesh,dt,pos.x-oldX,pos.z-oldZ),member.action,t,
+      THREE.MathUtils.smoothstep(Math.min(member.stopped,wait),0,.55));
     updateFlight();
   }
   // Derive the whole flight from the saved clock, including mid-flight reloads.

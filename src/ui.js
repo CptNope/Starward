@@ -303,13 +303,18 @@ export class UI {
   entryFx(on) { $('#warp').className = on ? 'on entry' : ''; }
 
   // ---------------- Overlay framework ----------------
+  clearSpeaker() {
+    this.crewView?.dispose();
+    this.crewView = null;
+  }
   open(kind, html) {
+    this.clearSpeaker();
     if (kind !== 'placement') clearDraft(this);
     this.modal = kind; this.overlay.innerHTML = html; this.overlay.style.display = 'flex';
     $('#toasts').classList.add('over');
     this.game.input.releaseLock(); this.tip.style.display = 'none';
   }
-  close() { clearDraft(this); this.terminal = null; this.design = null; this.modal = null; this.land = null; this.dlgButtons = []; this.overlay.style.display = 'none'; this.overlay.innerHTML = ''; this.tip.style.display = 'none'; $('#toasts').classList.remove('over'); this.game.audio.ui(); this.game.afterMenu(); }
+  close() { this.clearSpeaker(); clearDraft(this); this.terminal = null; this.design = null; this.modal = null; this.land = null; this.dlgButtons = []; this.overlay.style.display = 'none'; this.overlay.innerHTML = ''; this.tip.style.display = 'none'; $('#toasts').classList.remove('over'); this.game.audio.ui(); this.game.afterMenu(); }
   onHover(e) {
     const el = e.target.closest('[data-tip]');
     if (!el) { this.tip.style.display = 'none'; return; }
