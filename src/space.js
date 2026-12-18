@@ -248,6 +248,7 @@ export class SpaceMode {
       s.pos.copy(center).add(new THREE.Vector3(r.range(-spread, spread), r.range(-80, 80), r.range(-spread, spread)));
       s.quat.setFromEuler(new THREE.Euler(0, r.range(0, 6.28), 0));
       s.role = role; s.waypoint = this.randomPointNear(r);
+      if (role === 'derelict') s.derelict = true;
       if (role === 'raid' || bounty) s.hunter = true;
       if (disabled) { s.disabled = true; s.hull = s.st.hullMax * 0.1; s.shield = 0; s.state = 'disabled'; s.throttle = 0; }
       this.scene.add(s.mesh); this.ships.push(s); out.push(s);

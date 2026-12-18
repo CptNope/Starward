@@ -9,8 +9,10 @@
 - [x] 0.9 · Add a ComfyUI coastal arch, procedural fallback and ore landmark
 - [x] 0.9 · Add a signature ComfyUI plant and rock formation to each biome
 - [x] 0.9 · Add weather, local hazards, map warnings and shelter at the pad
-- [ ] 0.9 · Finish coastal route choices and pad detailing, then profile on phones
-- [ ] 0.10 · Build a modular interior kit and distinct visiting ship layouts
+- [x] 0.9 · Add coastal route choices, dry path checks, ore seams and landing pad details
+- [x] 0.9 · Check landscape touch controls and reduce offscreen terrain on Low and Medium
+- [ ] 0.9 · Validate sustained performance on physical phone hardware
+- [x] 0.10 · Build a modular interior kit and distinct visiting ship layouts
 - [ ] 0.11 · Add a furnished cockpit and working instruments
 - [ ] 0.12 · Walk around the Wayfarer, use the bench and persist upgrades
 - [ ] 0.13 · Expand ship customization, progression and exploration
@@ -31,7 +33,21 @@ Every biome now has one combined plant and rock model, smaller surrounding detai
 
 **Verification** — 763 zones checked on 64 seeded maps. All eight biomes passed the Chrome smoke tests on Low, Medium and High, including hazard warnings, shield loss, cover and model selection. Low requested no biome GLBs. The gallery uses close-up in-game cameras. Physical phone profiling is still pending.
 
-**Next** — Test dry paths with full prop collision, refine the two coastal routes, detail the pad and profile the fixed terrain grid and effects on phones. The cockpit, player cabin and crafting changes below are still planned.
+### Coastal expedition and visiting ships
+
+![Central pad, tidal crossing and basalt arch](images/coast-trails.jpg)
+
+The central landing on Oceanic worlds starts two marked paths to one copper vein. Single cyan lights trace the dry ridge. Double amber lights cross a surge zone with tide hunters. The survey marks both paths. A full hold leaves uncollected ore in place until launch.
+
+The collision audit probes actual pads, buildings, props and arch supports. It checks dry access to sites, caches and minerals on 154 sample planets and samples both trails every half metre on 84 Oceanic maps. At the same 844 × 390 landscape touch layout, limiting offscreen terrain reduced submitted triangles from 106,342 to 81,670 on the reference landing. The 45-frame software Chrome samples averaged 14 and 16 fps respectively. Those timings reflect the host and concurrent workloads. They do not establish handset performance.
+
+![Visiting ship interiors](images/ship-interiors.jpg)
+
+Light craft, freighters, military ships and dreadnoughts have distinct room sequences, floor markings and furnishings. Derelicts use damaged panels and emergency lighting. Follow cyan chevrons home. Freighter quartermasters open the shop. The [seven-model kit](MODELS.md#expedition-and-boarding-kit) includes an ore seam plus six interior fixtures. The fabricator is scenery until the player workshop milestone.
+
+**Verification** — 600 seeded layouts and occupant scenarios across all eight hull classes. Chrome tests cover both camera modes, trade, mission caches, leaving, claiming and scuttling, including procedural fallback with blocked model requests. Capture and salvage tests clear enemies programmatically.
+
+**Next** — Profile a physical phone when available, then build the furnished cockpit. The player cabin, crafting and portable upgrades remain separate milestones.
 
 ## The first playable trip
 
@@ -174,6 +190,7 @@ Use Node 24 from the repository root after `npm ci`.
 ```sh
 node tests/surface.mjs
 node tests/ecology.mjs
+node tests/deck.mjs
 node tests/terrain-audit.mjs STARWARD
 ```
 
@@ -181,4 +198,4 @@ Run `python tests/biome-test.py` with Playwright and the built game served local
 
 The surface test checks mainland connectivity, safe landings, clearance and local leveling across three universes. The audit compares zones and formations as well as the earlier gameplay data. It builds ground environments with rendering stubbed out, neutral standing and no missions. It compares the generated deposits, cache locations, actors and sites across Low, Medium and High. It samples every Oceanic planet and the first ten of each other biome in system order. Ocean coverage uses 32,400 sample points per High-preset landing region and the local water level.
 
-**Baseline** — The [original probe](https://github.com/CptNope/Starward/blob/9f6835847329db26504dd453dacb0edfd381cc04/tests/terrain-audit.mjs) measured v0.8.1. On Leevzhalbesh-540 IV, system 3, planet 3, seed 418529607, the first deposit was crystal on Low and ore on High. The new generator places ore at (61.65, −86.88) on all three presets and the local water sample rose from 2.98% to 43.46%.
+**Baseline** — The [original probe](https://github.com/CptNope/Starward/blob/9f6835847329db26504dd453dacb0edfd381cc04/tests/terrain-audit.mjs) measured v0.8.1. On Leevzhalbesh-540 IV, system 3, planet 3, seed 418529607, the first deposit was crystal on Low and ore on High. The coastal route generator places ore at (99.82, −74.09) on all three presets and the local water sample rose from 2.98% to 43.46%.

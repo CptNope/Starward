@@ -422,6 +422,7 @@ export function starfield(count = Q.stars, radius = 90000) {
 
 export function disposeTree(obj) {
   obj.traverse((o) => {
+    if (o.isInstancedMesh) o.dispose();
     if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();
     if (o.material) {
       const ms = Array.isArray(o.material) ? o.material : [o.material];

@@ -1,6 +1,7 @@
 import { RNG, Noise, clamp, hashInts } from './rng.js';
 
 import { makeZones } from './ecology.js';
+import { coastTrails, trailDistance, nearTrail } from './trails.js';
 
 // The mesh, survey, projectiles and walkers all use the same triangles on every device.
 export const SIZE = 900, SEGMENTS = 150, PAD_LIMIT = 380, PAD_CLEAR = 62;
@@ -48,17 +49,8 @@ export function makeSurface(U, sys, planet, biome) {
   const angle = r.range(0, Math.PI * 2), cos = Math.cos(angle), sin = Math.sin(angle);
   const phase = r.range(0, 6.28);
   const craters = Array.from({ length: 15 }, () => ({ x: r.range(-420, 420), z: r.range(-420, 420), radius: r.range(36, 112) }));
-  // Pick a headland near the default landing, away from existing settlements.
-  let arch = null;
-  if (id === 'ocean') {
-    for (const d of [105, 130, 155, 185, 230, 285]) {
-      for (const a of [angle + 1.3, angle - 1.3, angle + 0.7, angle - 0.7, angle]) {
-        const p = { x: Math.cos(a) * d, z: Math.sin(a) * d, yaw: -a - Math.PI / 2, r: 28 };
-        if (sites.every(s => distance(p, s) > 85)) { arch = p; break; }
-      }
-      if (arch) break;
-    }
-  }
+  const trails = id === 'ocean' ? coastTrails(angle, sites) : null;
+  const arch = trails?.arch || null;
   const flats = arch ? [...sites, arch] : sites;
   const H = new Float32Array(STRIDE * STRIDE);
   function relief(x, z) {
@@ -106,6 +98,14 @@ export function makeSurface(U, sys, planet, biome) {
       h = Math.max(h, waterY + 1.1 - smooth(11, 32, near) * 2.25);
     }
     for (const f of flats) h *= smooth(f.r + 4, f.r + 32, Math.hypot(x - f.x, z - f.z));
+    if (trails) {
+      const bank = trailDistance(x, z, trails.ridge);
+      const flat = Math.hypot(trails.tide.x - x, trails.tide.z - z);
+      // Carve a shallow tidal crossing. The raised shelf connects back to the seam.
+      h += (waterY - 0.5 - h) * (1 - smooth(8, 17, flat));
+      h += (2.3 - h) * (1 - smooth(5, 15, bank)) *
+        smooth(18, 46, Math.hypot(x, z)) * smooth(12, 29, distance(trails.seam, {x, z}));
+    }
     H[j * STRIDE + i] = h;
   }
   const baseHeight = sampler(H);
@@ -137,7 +137,8 @@ export function makeSurface(U, sys, planet, biome) {
     const list = [];
     for (let i = 0; i < 500 && list.length < count; i++) {
       const p = { x: rng.range(-403, 403), z: rng.range(-403, 403) };
-      if (distance(p, origin) < 50 || !mainland(p.x, p.z) || !dry(p.x, p.z) || slope(p.x, p.z) > 0.65 ||
+      if (nearTrail(trails, p.x, p.z, 9) || (trails && distance(p, trails.tide) < 29) ||
+          distance(p, origin) < 50 || !mainland(p.x, p.z) || !dry(p.x, p.z) || slope(p.x, p.z) > 0.65 ||
           flats.some(f => distance(f, p) < f.r + 10) || resources.some(f => distance(f, p) < gap)) continue;
       list.push(p); resources.push(p);
     }
@@ -146,14 +147,15 @@ export function makeSurface(U, sys, planet, biome) {
   const ore = new RNG(planet.seed).fork('mining'), loot = new RNG(planet.seed).fork('caches');
   const deposits = populate(ore, ore.int(10, 18), 22);
   if (arch) {
-    const seam = { x: arch.x - Math.cos(arch.yaw) * 18, z: arch.z + Math.sin(arch.yaw) * 18 };
+    const seam = trails.seam;
     deposits.unshift(seam); resources.push(seam);
   }
   const caches = populate(loot, loot.int(3, 7), 12);
   // Reserve a clear rally point so a raid boss cannot appear in water or on the pad.
   const [camp] = populate(new RNG(planet.seed).fork('camp'), 1, 40);
-  const zones = makeZones(planet.seed, id, baseHeight, waterY, [...flats, ...resources]);
+  const zones = makeZones(planet.seed, id, baseHeight, waterY, [...flats, ...resources], trails);
   function suitable(p) {
+    if (trails && nearTrail(trails, p.x, p.z, 25) && distance(p, origin) > 1) return false;
     if (zones.some(z => distance(p, z) < z.r + 40)) return false;
     if (flats.some(f => distance(p, f) < (f === arch ? 58 : PAD_CLEAR - 0.01)) ||
         resources.some(f => distance(p, f) < 26) || !mainland(p.x, p.z) || !dry(p.x, p.z)) return false;
@@ -183,5 +185,5 @@ export function makeSurface(U, sys, planet, biome) {
     }
     return sampler(patch);
   }
-  return { sites, arch, zones, amp, noise, waterY, baseHeight, dry, mainland, slope, camp, deposits, caches, resolvePad, levelPad };
+  return { sites, arch, trails, zones, amp, noise, waterY, baseHeight, dry, mainland, slope, camp, deposits, caches, resolvePad, levelPad };
 }

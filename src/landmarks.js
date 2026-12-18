@@ -56,7 +56,7 @@ export function addArch(scene, arch, addCircle) {
   }
   root.add(rock);
   if (!Q.lambert && typeof window !== 'undefined') loadCoast().then(asset => {
-    if (!asset || Q.lambert || !root.parent) return;
+    if (!asset || Q.lambert || !root.parent || root.userData.retired) return;
     rock.visible = false;
     root.add(asset.clone());
   });

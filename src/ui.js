@@ -232,7 +232,7 @@ export class UI {
     this.bar('#b1', d.shield, d.shieldTxt); this.bar('#b2', d.hp, d.hpTxt); this.show('#b3', false);
     this.label('#b1 span', 'Shield'); this.label('#b2 span', 'Health');
     this.show('#lockhint', !this.game.input.locked && this.game.input.lastDevice === 'kbm' && !(this.game.touch && this.game.touch.active));
-    this.set('#spd', `<div class="wpn" style="color:${TIERS[d.tier].color}">${esc(d.weapon)}</div><div class="ammo">${d.ammo}</div><div class="mis">Medkits ${d.medkits}${d.warning ? `<div class="haz" style="background:#080f1ce6;padding:3px 6px;border-radius:4px">⚠ ${esc(d.warning)}</div>` : d.hazard ? ` · <span class="haz">Hazard ${d.hazard}</span>` : ''}</div>`);
+    this.set('#spd', `${d.room ? '<div class="rl">' + esc(d.room) + ' · Cyan arrows to airlock</div>' : ''}<div class="wpn" style="color:${TIERS[d.tier].color}">${esc(d.weapon)}</div><div class="ammo">${d.ammo}</div><div class="mis">Medkits ${d.medkits}${d.warning ? `<div class="haz" style="background:#080f1ce6;padding:3px 6px;border-radius:4px">⚠ ${esc(d.warning)}</div>` : d.hazard ? ` · <span class="haz">Hazard ${d.hazard}</span>` : ''}</div>`);
     this.top();
   }
   target(t) {
@@ -561,7 +561,7 @@ export class UI {
     }).join('');
     this.open('landing', `<div class="panel dlg land"><div class="dh"><div><div class="dn">Land on ${esc(pl.data.name)}</div><div class="muted">${esc(env.biome.name)} world · Threat ${pl.data.hostility} · ${esc(env.profile.weather)} · <span class="haz">⚠ ${esc(env.profile.danger)}</span></div></div></div>
       <div class="landgrid"><canvas id="landmap" width="360" height="360"></canvas>
-      <div class="acts col"><div class="muted small">Click the survey map to choose where to set down, or pick a site. <span id="padstatus">The marker shows where your ship will land.</span></div>
+      <div class="acts col"><div class="muted small">Click the survey map to choose where to set down, or pick a site. ${env.trails ? '<br>Arch trails · Cyan ridge or amber tidal shortcut with predators. ' : ''}<span id="padstatus">The marker shows where your ship will land.</span></div>
       <button data-a="landgo" data-v="sel" class="go">Land at the marker</button>${sites}<button data-a="close">Cancel</button></div></div></div>`);
     const cv = $('#landmap', this.overlay);
     cv.addEventListener('pointerdown', (e) => {
@@ -583,6 +583,14 @@ export class UI {
     } else ctx.putImageData(L.img, 0, 0);
     ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.setLineDash([4, 4]); ctx.strokeRect(px(-PAD_LIMIT), px(-PAD_LIMIT), px(PAD_LIMIT) - px(-PAD_LIMIT), px(PAD_LIMIT) - px(-PAD_LIMIT)); ctx.setLineDash([]);
     ctx.font = '600 11px system-ui, sans-serif'; ctx.textAlign = 'center';
+    if (L.env.trails) {
+      for (const [line, color, dash] of [[L.env.trails.ridge, '#70ffff', []], [L.env.trails.short, '#ffb443', [4, 2]]]) {
+        ctx.beginPath();
+        line.forEach((p, i) => i ? ctx.lineTo(px(p.x), px(p.z)) : ctx.moveTo(px(p.x), px(p.z)));
+        ctx.strokeStyle = '#18303a'; ctx.lineWidth = 4; ctx.stroke();
+        ctx.setLineDash(dash); ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+      }
+    }
     for (const zone of L.env.zones) {
       const x = px(zone.x), y = px(zone.z);
       ctx.beginPath(); ctx.arc(x, y, zone.r * W / S, 0, Math.PI * 2);
@@ -600,8 +608,8 @@ export class UI {
     if (L.env.arch) {
       const a = L.env.arch;
       ctx.lineWidth = 3; ctx.strokeStyle = '#052a31'; ctx.fillStyle = '#74fff0';
-      ctx.strokeText('∩ Basalt arch', px(a.x), px(a.z));
-      ctx.fillText('∩ Basalt arch', px(a.x), px(a.z));
+      ctx.strokeText('∩ Basalt arch', px(a.x), px(a.z) - 8);
+      ctx.fillText('∩ Basalt arch', px(a.x), px(a.z) - 8);
     }
     const p = L.env.resolvePad(L.sel), x = px(p.x), y = px(p.z);
     const moved = Math.round(Math.hypot(p.x - L.sel.x, p.z - L.sel.z));
@@ -625,7 +633,7 @@ export class UI {
     const role = NPC_ROLES.find(x => x.id === npc.role);
     const fac = npc.faction !== null ? U.factions[npc.faction].name : 'Independent';
     const btns = [{ label: 'Any news?', fn: () => { this.dlgText(`“${line.rumor}”`); } }];
-    if (npc.role === 'merchant') btns.push({ label: 'Show me your wares', fn: () => this.openShop(`${npc.name}'s wares`, this.stock(`npc:${npc.id}`, npc.level, npc.seed, 8)) });
+    if (npc.role === 'merchant') btns.push({ label: actor.quartermaster ? 'Trade with the quartermaster' : 'Show me your wares', fn: () => this.openShop(`${npc.name}'s wares`, this.stock(`npc:${npc.id}`, npc.level, npc.seed, 8)) });
     if (npc.role === 'medic') btns.push({ label: 'Patch me up (50 cr)', disabled: P.credits < 50, fn: () => { g.addCredits(-50); footMode.me.hp = footMode.ps.hpMax; this.dlgText('“Hold still... there. Good as new.”'); } });
     if (npc.role === 'engineer' || npc.role === 'scientist') btns.push({ label: 'Teach me something (1 skill point · 2,000 cr)', disabled: P.credits < 2000 || actor._taught, fn: () => { g.addCredits(-2000); P.skillPoints++; actor._taught = true; this.dlgText('“Watch closely. You\'ll pick it up.” (+1 skill point)'); } });
     if (!actor.captain) btns.push({ label: `Join my crew (${fmt(npc.hireCost)} cr)`, disabled: P.credits < npc.hireCost || P.crew.length >= crewCap(P), fn: () => { g.addCredits(-npc.hireCost); P.crew.push(npc); actor.alive = false; footMode.scene.remove(actor.mesh); this.close(); this.toast(`${npc.name} joined your crew`, '#7ee08a'); } });

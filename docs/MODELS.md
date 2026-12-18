@@ -25,6 +25,27 @@ The tools that made them, with every dependency linked, are in
 
 About 11 MB in total, loaded in the background after the title screen appears.
 
+## Expedition and boarding kit
+
+Each file lives in `models/kit-<id>.glb`. The [shared loader](../src/kit.js) decodes each type on demand,
+fits the mesh to its floor socket and instances duplicates. A missing model leaves its procedural proxy
+in place. The entire batch is 619,656 bytes. All seven files were made locally with the repository's
+[ComfyUI skill](../tools/model-pipeline/SKILL.md). See the [concept prompts](../tools/model-pipeline/kit-prompts.json).
+
+| ID | Concept seed | Triangles | Bytes |
+|---|---:|---:|---:|
+| seam | 9600 | 900 | 87936 |
+| bulkhead | 9601 | 1200 | 51832 |
+| console | 9602 | 2700 | 95344 |
+| cargo | 9603 | 2004 | 114424 |
+| fabricator | 9604 | 2000 | 74700 |
+| reactor | 9605 | 2400 | 120268 |
+| locker | 9606 | 1350 | 75152 |
+
+We used the same first-pass TRELLIS.2 settings as the biome models, then used +Z input facing,
+512 WebP color maps, level 0.7 and a local simplification tolerance of 0.045. The cargo rack retained
+2,004 triangles at that tolerance. Inspect the [in-game views](images/ship-interiors.jpg).
+
 ## Biome formations
 
 Each model combines a rock formation and its plant life into one mesh. [formations.js](../src/formations.js)

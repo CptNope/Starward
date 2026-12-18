@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { exposureAt, applyExposure, avoidZones } from './ecology.js';
+import { fitKit, placement } from './kit.js';
 import { RNG, clamp } from './rng.js';
 import { DAMAGE_TYPES } from './data.js';
 import { personalStats, changeRep } from './player.js';
@@ -166,10 +167,14 @@ export class OnFootMode {
   }
   addDeposit(d) {
     const col = d.commodity === 'crystal' ? 0x8f6fff : d.commodity === 'relic' ? 0xffd34d : 0xb08060;
-    const m = new THREE.Mesh(new THREE.OctahedronGeometry(1.1, 0), mat(col, { emissive: col, ei: 0.5, metal: 0.8, rough: 0.2 }));
-    m.scale.set(1, 1.6, 1); m.position.copy(d.pos); m.position.y = this.env.height(d.pos.x, d.pos.z) + 1;
-    m.add(glowSprite(col, 4, 0.5));
-    this.scene.add(m); this.deposits.push({ ...d, mesh: m, pos: m.position });
+    const m = new THREE.Group();
+    const marker = new THREE.Mesh(new THREE.OctahedronGeometry(1.1, 0), mat(col, { emissive: col, ei: 0.5, metal: 0.8, rough: 0.2 }));
+    marker.scale.set(1, 1.6, 1);
+    m.add(marker, glowSprite(col, 4, 0.5));
+    m.position.copy(d.pos); m.position.y = this.env.height(d.pos.x, d.pos.z) + 1;
+    this.scene.add(m);
+    if (d.commodity === 'ore') fitKit(m, 'seam', [placement(0, -1.22, 0, 3.6, 2.5, 3.2)], marker);
+    this.deposits.push({ ...d, mesh: m, pos: m.position });
   }
 
   playerHit(dmg, dtype) {
@@ -422,7 +427,7 @@ export class OnFootMode {
     const p = this.me.pos;
     if (this.exit && p.distanceTo(this.exit.pos) < this.exit.r) return { type: 'exit', label: this.exit.label };
     let best = null, bd = 3.2;
-    for (const a of this.actors) if (a.team === 'p' && a.npc) { const d = a.pos.distanceTo(p); if (d < bd) { bd = d; best = { type: 'talk', a, label: `Talk to ${a.npc.name} (${a.npc.roleName})` }; } }
+    for (const a of this.actors) if (a.team === 'p' && a.npc) { const d = a.pos.distanceTo(p); if (d < bd) { bd = d; best = { type: 'talk', a, label: `Talk to ${a.npc.name} (${a.quartermaster ? 'Quartermaster' : a.npc.roleName})` }; } }
     for (const c of this.crates) { const d = c.pos.distanceTo(p); if (d < bd) { bd = d; best = { type: 'crate', c, label: c.locked ? `Hack locked cache (Hacking ${c.locked})` : c.drop ? 'Loot' : c.relic ? 'Open relic vault' : 'Open cache' }; } }
     for (const dp of this.deposits) { const d = dp.pos.distanceTo(p); if (d < bd + 0.8) { bd = d; best = { type: 'mine', d: dp, label: `Extract ${dp.label}` }; } }
     return best;
@@ -445,9 +450,15 @@ export class OnFootMode {
       this.scene.remove(c.mesh); disposeTree(c.mesh); this.crates.splice(this.crates.indexOf(c), 1);
     } else if (it.type === 'mine') {
       const d = it.d;
-      const n = Math.max(1, Math.round(d.amount * this.ps.mining));
+      const n = d.remaining ?? Math.max(1, Math.round(d.amount * this.ps.mining));
       const got = g.addCargo(d.commodity, n);
-      if (got > 0) { g.ui.toast(`+${got} ${d.label}`, '#ffd34d'); g.addXP(4 + got, null); this.scene.remove(d.mesh); disposeTree(d.mesh); this.deposits.splice(this.deposits.indexOf(d), 1); }
+      if (got > 0) {
+        g.ui.toast(`+${got} ${d.label}`, '#ffd34d');
+        d.remaining = n - got;
+        g.addXP(got + (d.remaining ? 0 : 4), null);
+        if (d.remaining) return;
+        this.scene.remove(d.mesh); disposeTree(d.mesh); this.deposits.splice(this.deposits.indexOf(d), 1);
+      }
     }
   }
   cycleView() {
@@ -493,7 +504,7 @@ export class OnFootMode {
     ui.footHud({
       hp: me.hp / ps.hpMax, shield: me.shield / ps.pShieldMax, hpTxt: `${Math.ceil(Math.max(0, me.hp))}/${Math.round(ps.hpMax)}`, shieldTxt: `${Math.ceil(me.shield)}/${Math.round(ps.pShieldMax)}`,
       weapon: w ? w.name : 'Unarmed', tier: w ? w.tier : 0, ammo: w ? (this.reloading > 0 ? 'Reloading…' : `${w._mag ?? w.weapon.mag} / ${w.weapon.mag}`) : '',
-      medkits: this.game.player.inventory.filter(i => i.kind === 'medkit').length, hazard: this.env.hazard, warning: this.field?.label,
+      medkits: this.game.player.inventory.filter(i => i.kind === 'medkit').length, hazard: this.env.hazard, warning: this.field?.label, room: this.env.deck?.roomAt(me.pos.x, me.pos.z).name,
     });
     ui.prompt(this.interact ? `E · ${this.interact.label}` : null);
     const bars = [];
@@ -510,5 +521,9 @@ export class OnFootMode {
   savePlayer() { const P = this.game.player; P.hp = Math.max(0.1, this.me.hp / this.ps.hpMax); P.pshield = this.me.shield / this.ps.pShieldMax; }
   refreshStats() { this.ps = personalStats(this.game.player); }
   resume() { this.refreshStats(); this.game.ui.setMode('foot'); }
-  dispose() { this.env.dispose?.(); this.proj.clear(); disposeTree(this.scene); }
+  dispose() {
+    this.env.dispose?.();
+    this.scene.traverse(o => { if (o.isGroup) o.userData.retired = true; });
+    this.proj.clear(); disposeTree(this.scene);
+  }
 }

@@ -110,11 +110,10 @@ function scatterEdges(scene, env, rng) {
   stones.count = count;
   leaf.count = count * 3;
   scene.add(stones, leaf);
-  return () => { stones.dispose(); leaf.dispose(); };
 }
 
 export function addFormations(scene, env, rng) {
-  const disposeEdges = scatterEdges(scene, env, rng);
+  scatterEdges(scene, env, rng);
   const { formations, biome, profile } = env;
   const fallback = silhouette(biome.id, profile);
   const low = new THREE.InstancedMesh(fallback.geometry, fallback.material, formations.length);
@@ -157,8 +156,5 @@ export function addFormations(scene, env, rng) {
   });
   return { update, dispose() {
     disposed = true;
-    disposeEdges();
-    low.dispose();
-    detail?.dispose();
   } };
 }

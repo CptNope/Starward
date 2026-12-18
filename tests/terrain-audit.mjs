@@ -3,6 +3,7 @@
 // The hook only replaces rendering dependencies imported by ground.js.
 // Run npm ci first. No GPU required. Revisit the water level if ground.js changes.
 import assert from 'node:assert/strict'
+import {checkPaths} from './paths.mjs'
 import {registerHooks} from 'node:module'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
@@ -62,6 +63,7 @@ for (const s of U.systems) {
       if (reference) assert.deepEqual(signature,reference,planet.name+' changed on '+preset.name)
       else {
         reference=signature
+        checkPaths(env, planet.name + ' ' + planet.biome)
         depositsChecked+=env.deposits.length
         actorsChecked+=env.actors.length
         for(const {pos} of env.deposits) {

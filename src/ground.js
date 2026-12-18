@@ -11,6 +11,8 @@ import { addArch, dressCoast } from './landmarks.js';
 import { ECOLOGY, formationSites } from './ecology.js';
 import { addAtmosphere } from './atmosphere.js';
 import { addFormations } from './formations.js';
+import { nearTrail } from './trails.js';
+import { dressLanding } from './landing.js';
 export { PAD_LIMIT, PAD_CLEAR };
 
 export function makeGroundEnv(game, sys, planet, site = null) {
@@ -74,7 +76,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     type: 'ground', level, gravity: planet.gravity, hazard: biome.hazard, bound: SIZE / 2 - 30, height, collide, blocksShot,
     title: `${planet.name} — ${biome.name} world · Threat ${planet.hostility}`, actors: [], crates: [], deposits: [], planet, biome,
     onExit: (mode) => game.leaveSurface(mode),
-    sites, pad, padY, size: SIZE, waterY, arch, resolvePad, profile, zones, formations,
+    sites, pad, padY, size: SIZE, waterY, arch, resolvePad, profile, zones, formations, trails: surface.trails,
   };
   const [mid, low, high] = biome.ground.map(c => new THREE.Color(c));
   const tmp = new THREE.Color(), stone = new THREE.Color(0x77747a);
@@ -112,6 +114,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
       tint(x, z, h).toArray(cols, k * 3);
     }
     geo.setAttribute('color', new THREE.BufferAttribute(cols, 3)); geo.computeVertexNormals();
+    const updateTerrain = terrainWindow(geo, pad);
     scene.add(new THREE.Mesh(geo, litMat({ vertexColors: true, flatShading: true, roughness: 0.95, metalness: 0 })));
     if (biome.water) {
       const w = new THREE.Mesh(new THREE.PlaneGeometry(SIZE * 1.2, SIZE * 1.2), litMat({ color: biome.id === 'toxic' ? 0x7a9a20 : 0x17869b, transparent: true, depthWrite: false, opacity: 0.56, roughness: 0.15, metalness: 0.3 }));
@@ -121,7 +124,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     for (const p of formations) addCircle(p.x, p.z, p.r);
     const set = addFormations(scene, env, stream('edges'));
     const weather = addAtmosphere(scene, env, stream('weather'));
-    env.update = (dt, mode) => { set.update(mode.me.pos); weather(mode); };
+    env.update = (dt, mode) => { updateTerrain(mode.me.pos); set.update(mode.me.pos); weather(mode); };
     env.dispose = () => set.dispose();
     // props
     scatterProps(scene, stream('props'), biome, height, addCircle, [...flats, ...formations], surface);
@@ -137,6 +140,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
       beacons.setMatrixAt(i, new THREE.Matrix4().makeRotationY(a).setPosition(pad.x + Math.sin(a) * 13, padY + 0.61, pad.z + Math.cos(a) * 13));
     }
     scene.add(beacons);
+    dressLanding(scene, env);
     const hc = HULL_CLASSES.find(h => h.id === P.ship.cls);
     const ship = buildShip(hashStr(P.ship.name + P.ship.cls), hc.size * 1.4, 0x4dd6ff, hc.id); ship.position.set(pad.x, padY + 3.2, pad.z); ship.rotation.y = 0.6; scene.add(ship);
     env.shipMesh = ship; env.shipRest = padY + 3.2;
@@ -165,6 +169,15 @@ export function makeGroundEnv(game, sys, planet, site = null) {
       // the first animal of a pack of three or more is its alpha: bigger, tougher and worth more
       for (let k = 0; k < n; k++) env.actors.push({ kind: 'creature', seed, pack: seed, alpha: k === 0 && n >= 3, level: lvl, team: 'h', aggro: aggressive ? 30 : 9, name: 'Wildlife', pos: new THREE.Vector3(cx + r.range(-8, 8), 0, cz + r.range(-8, 8)) });
     }
+    if (surface.trails) {
+      const tide = surface.trails.tide;
+      const watch = { x: tide.x * 1.29, z: tide.z * 1.29 };
+      const pack = stream('tide-guard').int(1, 1e9);
+      for (const side of [-1, 1]) env.actors.push({
+        kind: 'creature', seed: pack, pack, level, team: 'h', aggro: 16, name: 'Tide hunter',
+        pos: new THREE.Vector3(watch.x + side * 2, 0, watch.z - side * 2),
+      });
+    }
     // deposits & caches
     const minerals = stream('ore-content'), loot = stream('cache-content');
     for (const [i, p] of surface.deposits.entries()) {
@@ -186,6 +199,39 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     return { pos: new THREE.Vector3(pad.x + 10, padY, pad.z + 10), yaw: arch ? Math.atan2(pad.x - arch.x, pad.z - arch.z) : 0.8, exit: { pos: new THREE.Vector3(pad.x, padY, pad.z), r: 9, label: 'Board your ship (launch)' } };
   };
   return env;
+}
+
+// On small devices omit triangles beyond the far plane. Keep the original
+// triangle order and every height sample, including after a graphics change.
+function terrainWindow(geo, pad) {
+  if (!geo.index) return () => {};
+  const full = geo.index.array.slice(), stride = SIZE / SEGMENTS;
+  let lastX, lastZ, lastTier;
+  function update(p) {
+    const i = Math.round(p.x / 24), j = Math.round(p.z / 24);
+    if (i === lastX && j === lastZ && lastTier === Q.tier) return;
+    lastX = i; lastZ = j; lastTier = Q.tier;
+    let count = 0;
+    if (Q.tier === 2) {
+      geo.index.array.set(full);
+      count = full.length;
+    } else {
+      // Allow 40 m for the touchdown camera plus the offset to the nearest update.
+      const reach = Q.drawDist + 80 + 60;
+      const start = Math.max(0, Math.floor((i * 24 + SIZE / 2 - reach) / stride));
+      const end = Math.min(SEGMENTS, Math.ceil((i * 24 + SIZE / 2 + reach) / stride));
+      for (let row = 0; row < SEGMENTS; row++) {
+        if (Math.abs((row + 0.5) * stride - SIZE / 2 - j * 24) > reach + stride) continue;
+        const from = 6 * (row * SEGMENTS + start), size = 6 * (end - start);
+        geo.index.array.set(full.subarray(from, from + size), count);
+        count += size;
+      }
+    }
+    geo.index.needsUpdate = true;
+    geo.setDrawRange(0, count);
+  }
+  update(pad);
+  return update;
 }
 
 function scatterProps(scene, r, biome, height, addCircle, flats, surface) {
@@ -220,7 +266,7 @@ function scatterProps(scene, r, biome, height, addCircle, flats, surface) {
     for (let attempt = 0; placed < count && attempt < count * 20; attempt++) {
       const x = roll.range(-440, 440), z = roll.range(-440, 440);
       if (surface.zones.some(field => Math.hypot(field.x - x, field.z - z) < field.r + 2)) continue;
-      if (nearFlat(x, z) || !surface.dry(x, z) || (surface.camp && Math.hypot(x - surface.camp.x, z - surface.camp.z) < 16)) continue;
+      if (nearTrail(surface.trails, x, z, 7) || nearFlat(x, z) || !surface.dry(x, z) || (surface.camp && Math.hypot(x - surface.camp.x, z - surface.camp.z) < 16)) continue;
       if (surface.deposits.some(p => Math.hypot(x - p.x, z - p.z) < 6) ||
           surface.caches.some(p => Math.hypot(x - p.x, z - p.z) < 6)) continue;
       if (kind !== 'rock' && surface.noise.n2(x / 67, z / 67) < -0.13) continue;

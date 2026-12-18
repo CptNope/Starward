@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Ship interiors and coastal expeditions
+
+- Follow marked routes to the Oceanic arch, cross a tidal surge or climb the dry ridge. The landing apron has new approach markings. Partially mined veins retain their ore for the current landing.
+- Visit four ship layouts across eight hull classes. Follow numbered hatches and cyan airlock arrows, use cover, trade with a freighter quartermaster and explore damaged derelicts.
+- Seven local ComfyUI models cover the ore vein, reinforced hatches, bridge consoles, cargo, lockers, reactors and fabricators. Low and offline fallback geometry keeps the same paths open.
+- Contract derelicts now share the wreck behavior of signal derelicts.
+
 ## Unreleased — Planetary terrain
 
 - All eight biomes have distinct terrain, with stable resource, site and encounter placement across graphics settings.

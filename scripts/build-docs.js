@@ -90,6 +90,8 @@ Any weapon can also roll a different damage type, and higher tiers are more like
 
 ## Boarding and capturing ships
 
+Read the numbered signs above each hatch. Cyan floor arrows lead back to the airlock. Smaller craft have a service bay, freighters have a quartermaster in the hold, and patrol ships have a second passage for flanking. Follow the reactor gallery through a dreadnought to the command deck. Use racks as cover during combat. Derelicts run on emergency lighting.
+
 When you knock out a ship, it sometimes ends up **disabled** (shown in gold) instead of destroyed. Ion damage and the **Disabling Strikes** skill make this much more likely.
 
 1. Fly close, slow down, and press **E** to board.
@@ -152,6 +154,8 @@ A station's shape tells you what it is before you read its name: a **Station** i
 ## Planets and exploration
 
 Fly close to a planet (the prompt tells you how far you have to go) and press **L**. A **survey map** of the landing zone opens, with outposts, pirate camps and ruins marked. Click anywhere on it to choose where to set down, or pick a site from the list. Your ship then dives into the atmosphere and you watch it settle onto the pad; any key skips the touchdown. Terrain, props, outposts, wildlife and loot are all generated from the planet's seed.
+
+On Oceanic worlds the two trails start at the centre of the survey. Follow single cyan beacons over the dry ridge or double amber beacons across the shorter tidal flats. The shortcut has a timed surge and hunting wildlife. Both routes end at the ore vein beside the basalt arch. If your hold fills up, the remaining ore stays in the vein until you leave the surface.
 
 Orange survey circles mark local hazards. The on-foot HUD shows the distance, safe interval or exit warning. Active hazards interrupt shield recovery. Environmental Training reduces damage. The landing pad is sheltered.
 

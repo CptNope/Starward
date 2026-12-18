@@ -39,7 +39,12 @@ src/
   ecology.js          biome definitions, seeded hazard zones, exposure and formation sites
   formations.js       nearby detailed models, procedural silhouettes and small surface details
   atmosphere.js       sky, wind particles, hazard boundaries and plumes
-  interior.js         ship interior environment (rooms + corridors grid, crew, loot)
+  trails.js           Oceanic route selection, tide and arch coordinates
+  landing.js          batched apron markings and trail beacons
+  kit.js              shared loader for seam and interior GLBs
+  deck.js             room layouts, doors, occupancy and cover
+  deck-art.js         wall and floor batches, fixtures, signs and emergency lighting
+  interior.js         boarding environment, crew and loot
   projectiles.js      shared projectile + particle FX system (instanced, one draw for FX)
   models.js           materials, geometry baking, characters (rig + role kits), time-sliced textures
   heroes.js           hero models: manifest loader, faction-tint shader, hero hulls/stations, heroRig skinning
@@ -150,7 +155,7 @@ Optional fields: `count` (projectiles per shot), `aoe`, `homing`. Personal weapo
 
 **A biome.** Add to `BIOMES` (ground palette, sky, fog, hazard, water), add a relief profile in `surface.js`, then add its prop mix to the `kinds` table in `ground.js` `scatterProps`. Add the matching ECOLOGY profile, fallback shape and static models/biome-ID.glb. Keep collision-bearing objects independent of graphics quality.
 
-**A hull class.** Add to `HULL_CLASSES`, and an interior grid size to `DIMS` in `interior.js`.
+**A hull class.** Add to `HULL_CLASSES` and select a deck family in `src/deck.js`. Unlisted hulls use the patrol layout. Keep the return aisle and spawn cells clear.
 
 **A faction ideology.** Add to `IDEOLOGIES`, and naming words to `BY_IDEOLOGY` in `gen/names.js`. `genUniverse` assigns ideologies from the `ideos` list.
 
@@ -159,6 +164,8 @@ Optional fields: `count` (projectiles per shot), `aoe`, `homing`. Personal weapo
 ## Testing
 
 For the biome browser tests install Python Playwright and Chromium, then serve the built dist/ directory on port 8766. Run `python tests/biome-test.py` or pass biome IDs such as `ice volcanic`. Set STARWARD_URL or CHROME_PATH to override the server and browser, BIOME_TIERS to a comma-separated list of preset indices, and BIOME_SHOTS to a directory for optional screenshots.
+
+Run `node tests/deck.mjs` to flood-test deck layouts. With the same local server, run `python tests/deck-test.py` to exercise the Low, detailed and failed-download paths. Use DECK_SHOTS to save room images. Run `python tests/coast-touch.py` to check the landscape touch layout, partial mining and relative draw cost in software Chrome. This test does not measure phone hardware.
 
 See [terrain checks](ROADMAP.md#run-the-terrain-checks) for the deterministic world tests. Changes are checked by driving the real game in headless Chrome with Playwright: starting a game, flying, docking, landing, boarding, claiming, jumping, dying and continuing, while watching for page errors. Draw calls are read from `renderer.info`. When you change generators, it also helps to fuzz them in Node across several seeds.
 

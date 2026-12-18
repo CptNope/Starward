@@ -1,4 +1,5 @@
 import { RNG, clamp } from './rng.js';
+import { nearTrail } from './trails.js';
 
 // Weather velocity is in world units/s. A zero period means continuous exposure.
 // The ground renderer, landing survey, field guide and player all read these profiles.
@@ -53,16 +54,16 @@ export const ECOLOGY = {
   },
 };
 
-export function makeZones(seed, id, height, waterY, protectedAreas) {
+export function makeZones(seed, id, height, waterY, protectedAreas, trails = null) {
   const r = new RNG(seed).fork('hazard-zones'), profile = ECOLOGY[id];
-  const zones = [];
+  const zones = trails ? [trails.tide] : [];
   // Favour the shore on ocean worlds and depressions on toxic worlds.
   for (let i = 0; i < 600 && zones.length < 12; i++) {
     const x = r.range(-385, 385), z = r.range(-385, 385), radius = r.range(11, 21);
     const h = height(x, z);
     if (id === 'ocean' && (h < waterY - 0.85 || h > waterY + 2.5)) continue;
     if (id === 'toxic' && h > 2) continue;
-    if (Math.hypot(x, z) < 50 + radius ||
+    if (nearTrail(trails, x, z, radius + 9) || Math.hypot(x, z) < 50 + radius ||
         protectedAreas.some(p => Math.hypot(x - p.x, z - p.z) < radius + (p.r || 0) + 16) ||
         zones.some(p => Math.hypot(x - p.x, z - p.z) < radius + p.r + 28)) continue;
     zones.push({ x, z, r: radius, phase: r.next() * profile.period });
@@ -137,7 +138,7 @@ export function formationSites(surface, planet, pad) {
     const x = near ? pad.x + Math.cos(angle) * distance : r.range(-415, 415);
     const z = near ? pad.z + Math.sin(angle) * distance : r.range(-415, 415);
     if (Math.abs(x) > 415 || Math.abs(z) > 415 || Math.hypot(x - pad.x, z - pad.z) < 34) continue;
-    if (!surface.dry(x, z) || surface.slope(x, z) > 0.42) continue;
+    if (nearTrail(surface.trails, x, z, 10) || !surface.dry(x, z) || surface.slope(x, z) > 0.42) continue;
     if (reserved.some(p => Math.hypot(p.x - x, p.z - z) < (p.r || 0) + 11) ||
         list.some(p => Math.hypot(p.x - x, p.z - z) < 19)) continue;
     const span = size * r.range(0.65, 1.2);
