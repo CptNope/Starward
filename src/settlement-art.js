@@ -4,7 +4,8 @@ import { bake } from './models.js';
 import { signs } from './deck-art.js';
 import { placement } from './kit.js';
 import { genNPC, hostileToPlayer } from './gen/universe.js';
-import { localDay } from './settlements.js';
+import { pending, tier, tiers } from './standing.js';
+import { kioskPlot, localDay } from './settlements.js';
 import { RNG } from './rng.js';
 
 const ink = 0x172638, steel = 0x465e71, shell = 0xd4d8cf, amber = 0xf09237, ice = 0x74dfed;
@@ -178,6 +179,28 @@ export function buildTown(scene, town, env, game, boxes) {
     }
     if (kind === 'bazaar' && z === 0) label('Market',x+facing*3.14,3.86,z,yaw,4);
   }
+  // A walk-up terminal to the left of the contract hall, clear of its aisle.
+  const { x:kx,z:kz }=kioskPlot;
+  part('kiosk',kx,0.16,kz,1.65,3.05,1.42);
+  box(ink,kx,0.07,kz,2.22,0.18,1.96);
+  solid(kx,kz,1.75,1.56,3.25);
+  box(ink,kx,3.9,-9.42,3.23,1.08,0.31);
+  label('SUPPLIER',kx,3.92,-9.24,0,3.02,0.72);
+  // A live display over the angled screen keeps the chosen five-point
+  // emblem readable at a distance and on the procedural model.
+  beam(batch,0x07121e,kx,2.60,kz+0.435,0.93,0.82,0.06).rotation.x=-0.33;
+  const outline=new THREE.Shape();
+  for (let i=0;i<10;i++) {
+    const r=i%2 ? 0.135 : 0.32, a=i*Math.PI/5;
+    if (i===0) outline.moveTo(0,r);
+    else outline.lineTo(r*Math.sin(a),r*Math.cos(a));
+  }
+  outline.closePath();
+  const star=new THREE.Mesh(new THREE.ShapeGeometry(outline),new THREE.MeshBasicMaterial());
+  star.position.set(kx,2.61,kz+0.48); star.rotation.x=-0.33; root.add(star);
+  const rankLight = new THREE.Mesh(new THREE.BoxGeometry(2.88,0.11,0.12),new THREE.MeshBasicMaterial());
+  rankLight.name='supplier-light';
+  rankLight.position.set(kx,3.45,-9.18); root.add(rankLight);
   const berth = 10*town.side;
   box(steel,berth,0.14,21,4.3,0.42,3.8);
   solid(berth,21,4.3,3.8,0.35);
@@ -196,8 +219,15 @@ export function buildTown(scene, town, env, game, boxes) {
   for (const [id, poses] of parts) fixture(root,id,...poses);
   bake(batch);
   // The two lights follow the actual repair and persist through reloads.
-  let last = -1;
+  let last = -1, lastColor;
   const update = () => {
+    const ready=pending(player,town.id)>0;
+    const color=hostile ? '#ff644c' : ready ? '#ffce55' : tiers[tier(player,town.id)].color;
+    if (color!==lastColor) {
+      rankLight.material.color.set(color);
+      star.material.color.set(ready || hostile ? color : '#49fff7');
+      lastColor=color;
+    }
     const receipt = player.localJobs?.[town.id];
     const powered = receipt?.day === localDay(player) && receipt.paid.includes('power');
     const n = powered ? 2 : player.missions.find(m => m.townId === town.id && m.job === 'power')?.step || 0;

@@ -11,7 +11,7 @@ export function logContract(p,m,credits,cancelled=false) {
   if (m?.job !== 'resupply' && m?.job !== 'supply') return;
   const freight = m.freight || [{id:m.cargo.commodity, label:m.cargo.label, qty:m.cargo.amount}];
   recordDelivery(p,{
-    time:p.time, key:baseKey(m.sysId,m.planetId), planet:m.planetName, town:m.townName,
+    time:p.time, key:baseKey(m.sysId,m.planetId), planet:m.planetName, town:m.townName, townId:m.townId,
     kind:m.job === 'supply' ? 'Hold' : 'Contract', cancelled, freight,
     crew:m.flight && p.crew.find(c=>c.id===m.flight.crew)?.name, credits, cost:0,
   });

@@ -44,6 +44,9 @@ src/
   rewards.js          stage contract handoffs and apply rewards to live crew
   base-art.js         walk-in shelter, collisions and upgrade sockets
   base-panel.js       placement camera, base directory and storage controls
+  standing.js         settlement tiers, points and supplier pricing
+  supplier.js         legacy receipt import, kiosk access and saved claims
+  supplier-panel.js   standing directory, kiosk navigation and services
   settlements.js      seeded layouts, local jobs, requirements and payment receipts
   settlement-art.js   walk-in service buildings, kit placement and collision
   dispatch.js         settlement terminal, field interactions and objective guidance
@@ -192,6 +195,10 @@ Optional fields: `count` (projectiles per shot), `aoe`, `homing`. Personal weapo
 For the biome browser tests install Python Playwright and Chromium, then serve the built dist/ directory on port 8766. Run `python tests/biome-test.py` or pass biome IDs such as `ice volcanic`. Set STARWARD_URL or CHROME_PATH to override the server and browser, BIOME_TIERS to a comma-separated list of preset indices, and BIOME_SHOTS to a directory for optional screenshots.
 
 Run `node tests/refit.mjs` for hull comparisons, transfer checks and scanner costs. Run `python tests/refit-test.py` with the built game on port 8766 for the cabin purchase, filter controls, shipyard and airlock. Set REFIT_SHOTS to an existing folder to save screenshots. The test places the captain near the fabricator and clears enemies programmatically.
+
+Run `node tests/suppliers.mjs` to check isolated town records, claim receipts, shift services, legacy saves, pricing and shipment retries. Serve dist on port 8766 and run `python tests/supplier-test.py` with Playwright and Chrome. Set `SUPPLIER_TIERS` to a subset of `0,1,2,missing` and `SUPPLIER_SHOTS` for captures. This test supplies cargo and advances shifts for repeated Restock handoffs.
+
+The player’s standings table is keyed by the existing port ID. Award points on a draft before committing a local payment or automatic receipt. The table survives delivery log truncation. Legacy saves without that table import non-cancelled handoffs by world and town name, plus non-delivery work from the latest paid shift. Kiosk operations validate the current settlement, facing side, distance, faction, inventory capacity and service receipts on every click.
 
 Run `node tests/routes.mjs` for route timing, stock priorities, credit caps, failed saves, repeat payments and history retention. Serve dist on port 8766 and run `python tests/route-test.py` with Playwright and Chrome. Use `ROUTE_TIERS=0,1,2,missing` and optionally `ROUTE_SHOTS` for captures.
 

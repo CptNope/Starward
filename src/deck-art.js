@@ -17,7 +17,15 @@ export function proxy(id) {
     o.position.set(x, y, z); g.add(o);
   };
   const body = 0x425365, edge = 0x9aaab7, black = 0x172331;
-  if (id === 'beacon') {
+  if (id === 'kiosk') {
+    part(body,0,0.31,0,0.94,0.62,0.86);
+    part(edge,0,0.78,-0.1,1,0.44,0.6);
+    part(black,0,0.26,0.45,0.68,0.32,0.09);
+    part(0xf98035,0,0.22,0.5,0.49,0.17,0.05);
+    for (const k of [-1,1]) {
+      part(0xffb137,k*0.41,0.24,0.42,0.12,0.47,0.18);
+    }
+  } else if (id === 'beacon') {
     part(body,0,0.17,0,1,0.34,1);
     part(edge,0,0.32,0,0.81,0.13,0.81);
     part(0x26c9da,0,0.64,0,0.49,0.56,0.49);

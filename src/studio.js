@@ -55,6 +55,7 @@ export function studio(ui, action = 'open') {
   const locked = Object.keys(factory).filter(k => !allowed(p, k, draft[k]));
   const needs = locked.map(k => {
     const [label, , id] = options[k][draft[k]];
+    if (id === 'supplier') return 'Claim a Partner reward at a settlement supplier kiosk';
     return label + ' requires ' + tracks[id].name + ' ' + (k === 'light' ? 2 : 1);
   });
   const tabs = [['body', 'Hull'], ['trim', 'Trim'], ['light', 'Cabin']].map(([k, label]) =>
@@ -68,7 +69,7 @@ export function studio(ui, action = 'open') {
     '<div>' + caption + '</div></div><div class="picker"><nav>' + tabs.join('') + '</nav>' +
     choices(state.tab, p, draft) + (cabin ? '<h3>Brightness</h3>' + choices('level', p, draft) : '') +
     '<p class="' + (locked.length ? 'gold' : 'muted') + '">' + (locked.length ? [...new Set(needs)].join(' · ') :
-      '◆ Preview locked colors. See Career for unlocks.') + '</p></div></div>' +
+      '◆ Preview locked colors. Check Career or earn Guild gold from a settlement partner reward.') + '</p></div></div>' +
     '<footer><button data-a="style" data-v="reset">Factory reset</button><button data-a="close">Cancel</button>' +
     '<button class="primary" data-a="style" data-v="apply" ' + (locked.length ? 'disabled' : '') + '>Apply to ' + hull.name + '</button></footer></section>');
   preview(game, ui.overlay.querySelector('canvas'), draft, cabin, state.angle);

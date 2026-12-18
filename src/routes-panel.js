@@ -2,6 +2,7 @@ import { basesPage } from './base-panel.js';
 import { manifest, operator, shipment } from './base-duty.js';
 import { hostileToPlayer } from './gen/universe.js';
 import { allowances, cadences, startRoute, manageRoute, quote, planLoad, routeState } from './routes.js';
+import { routeCredits, partner, tier, tiers } from './standing.js';
 import { HISTORY_LIMIT } from './delivery-log.js';
 
 const button = (action,id,label,on=false,disabled=false)=>
@@ -41,17 +42,17 @@ function planner(ui,b,esc) {
     <h3>Destination</h3><div class="route-tools">${towns.map(t=>button('routeOption','town|'+t.id,esc(t.name),town===t)).join('')}</div>
     <h3>Departure interval</h3><div class="route-tools">${choices('interval',cadences,draft.interval,n=>n/60+' min')}</div>
     <h3>Total purchase allowance</h3><div class="route-tools">${choices('budget',allowances,draft.budget,n=>n?money(n):'Stock only')}</div>
-    <p class="muted small">Use the locker, then the ore hopper. Buy missing units at 125% of base price only within this allowance. It never refills automatically.</p>
+    <p class="muted small">Use the locker, then the ore hopper. Buy missing units at ${partner(p,r.townId)?100:125}% of base price only within this allowance. It never refills automatically.</p>
     </section>
     <section class="route-box"><small>${esc(town.district.name.toUpperCase())}　 /　 ${worker?esc(worker.name):'NO CREW'}</small>
-    <h2>${esc(town.name)}</h2>
+    <h2>${esc(town.name)} <small>${tiers[tier(p,r.townId)].name}</small></h2>
     ${load.lines.map(l=>`<div class="base-row"><div>${l.qty} × ${esc(l.label)}<div class="muted small">${source([l])}</div></div><span>${l.cost?money(l.cost):'In stock'}</span></div>`).join('')}
-    <div class="base-row">Delivery payout <b>${money(r.credits)}</b></div>
+    <div class="base-row">Delivery payout <b>${money(routeCredits(p,r))}</b></div>
     <div class="base-row">Estimated purchases <span>${money(load.cost)}</span></div>
-    <div class="base-row">Credit gain this run <b class="up">+${money(r.credits-load.cost)}</b></div>
+    <div class="base-row">Credit gain this run <b class="up">+${money(routeCredits(p,r)-load.cost)}</b></div>
     <p class="gold">${warning}</p>
     ${button('routeStart',town.id,'Start route',true,!worker)}
-    <p class="muted small">Payment on arrival · +3 crew XP</p></section>`;
+    <p class="muted small">Payment on arrival · +3 crew XP · +1 standing</p></section>`;
 }
 
 function card(ui,key,b,esc) {
@@ -66,10 +67,10 @@ function card(ui,key,b,esc) {
   const progress=r.flight ? Math.min(100,Math.max(0,100*(p.time-r.flight.start)/(r.flight.arrive-r.flight.start))) : 0;
   return `<section class="route-box">
     <div class="route-top"><small>${esc(b.name)}　 /　 ${esc(c?.name||'Unstaffed')}</small><strong class="${status}">${time}</strong></div>
-    <h2>→ ${esc(r.townName)}</h2>
+    <h2>→ ${esc(r.townName)} <small>${tiers[tier(p,r.townId)].name}</small></h2>
     <div>${esc(manifest(r))}</div>
     ${r.flight?`<progress aria-label="Delivery progress" max="100" value="${progress}"></progress>`:''}
-    <p class="muted small">Every ${r.interval/60} min · ${money(r.credits)} on delivery · ${r.runs} completed</p>
+    <p class="muted small">Every ${r.interval/60} min · ${money(routeCredits(p,r))} on delivery · +1 standing · ${r.runs} completed</p>
     <div class="base-row"><div>${r.flight?'In transit':'Next load'}<div class="small muted">${source(trip.lines)}</div></div>${money(trip.cost)}</div>
     <div class="base-row">Allowance left <b>${money(r.remaining)}</b></div>
     <p class="muted small">Paid ${money(r.paid)} · Spent ${money(r.spent)}</p>

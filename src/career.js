@@ -34,6 +34,7 @@ export function advance(p, id, biome) {
 export const paints = {
   stock: ['Factory', null], pearl: ['Pearl', 0xe1ecf4], slate: ['Graphite', 0x42516b],
   ember: ['Ember', 0xf0543c], cobalt: ['Cobalt', 0x3978ea], sun: ['Solar', 0xffc54f],
+  gilt: ['Guild gold', 0xd49935, 'supplier'],
   lagoon: ['Lagoon', 0x21d2b8, 'survey'], copper: ['Copper', 0xd9804e, 'craft'], iris: ['Iris', 0xad75ff, 'jobs'],
 };
 export const lights = {
@@ -49,6 +50,7 @@ export function allowed(p, field, value) {
   const choices = options[field];
   if (!Object.hasOwn(choices, value)) return false;
   const track = choices[value][2];
+  if (track === 'supplier') return !!p.supplierPaint;
   return !track || rank(p, track) >= (field === 'light' ? 2 : 1);
 }
 

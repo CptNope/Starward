@@ -80,6 +80,7 @@ export function launch(game,id) {
     p.trackedLocal = previous;
     return 'Could not save · launch cancelled';
   }
+  mode.trackSupplier = null;
   mode.trackBase = false;
   return null;
 }

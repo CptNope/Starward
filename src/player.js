@@ -13,7 +13,7 @@ export function newPlayer(U, name = 'Captain') {
   const p = {
     name, level: 1, xp: 0, skillPoints: 2, skills: {}, credits: 2500, rep: {}, inventory: [], equip: {}, pequip: {},
     ship: { cls: 'fighter', name: 'Wayfarer', hull: 1, shield: 1, energy: 1, missiles: null },
-    ownedShips: [], crew: [], cargo: {}, surveyLens: false, mineralFilter: false, missions: [], systemId: U.startSystem, discovered: [U.startSystem],
+    ownedShips: [], crew: [], cargo: {}, standings: {}, surveyLens: false, mineralFilter: false, missions: [], systemId: U.startSystem, discovered: [U.startSystem],
     kills: 0, boarded: 0, landed: 0, hp: 1, pshield: 1, medkits: 2, time: 0, version: 1,
   };
   for (const f of U.factions) p.rep[f.id] = f.baseRep;

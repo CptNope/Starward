@@ -4,6 +4,7 @@ import { operator, shipment, baseKey } from './base-duty.js';
 import { freightFor } from './settlements.js';
 import { drawOre, hopper } from './bases.js';
 import { experience } from './crew.js';
+import { awardStanding, routeCredits, partner } from './standing.js';
 import { recordDelivery } from './delivery-log.js';
 
 export const cadences = [300,600,1200];
@@ -17,14 +18,15 @@ export function quote(town) {
 }
 
 // Use only the local locker, then mined ore. An optional supplier delivers
-// missing units directly to the outgoing pallet at 125% of standard price.
+// missing units to the pallet at standard price for Partners, 125% otherwise.
 export function planLoad(p,b,r) {
   const worker = operator(p,b);
+  const multiplier = partner(p,r.townId) ? 1 : 1.25;
   const lines = r.freight.map(({id,label,qty})=>{
     const locker = Math.min(qty,b.cargo[id] || 0);
     const mined = id === 'ore' ? Math.min(qty-locker,hopper(b,p.time,worker)) : 0;
     const buy = qty-locker-mined;
-    return {id,label,qty,locker,mined,buy,cost:buy*Math.ceil(rate(id)*1.25)};
+    return {id,label,qty,locker,mined,buy,cost:buy*Math.ceil(rate(id)*multiplier)};
   });
   return {lines,cost:lines.reduce((sum,l)=>sum+l.cost,0)};
 }
@@ -101,7 +103,7 @@ function dispatch(game,key,b) {
     if (line.mined && !drawOre(draft,p.time,c,line.mined)) return false;
   }
   const flight={start:p.time,arrive:p.time+(c.posting.job==='dispatch'?30:60),
-    crew:c.id, name:c.name, lines, cost};
+    crew:c.id, name:c.name, lines, cost, payout:routeCredits(p,r)};
   draft.nextDeparture=p.time+r.interval;
   draft.route={...r,next:draft.nextDeparture,spent:r.spent+cost,remaining:r.remaining-cost,flight};
   return publish(game,key,draft,{credits:p.credits-cost});
@@ -109,17 +111,22 @@ function dispatch(game,key,b) {
 
 function deliver(game,key,b) {
   const p=game.player, r=b.route, f=r.flight;
-  const route={...r,flight:null,deliveredAt:p.time,runs:r.runs+1,paid:r.paid+r.credits};
-  const patch={credits:p.credits+r.credits,deliveries:p.deliveries};
+  const credits=routeCredits(p,r);
+  const route={...r,flight:null,deliveredAt:p.time,runs:r.runs+1,paid:r.paid+credits};
+  const patch={credits:p.credits+credits,deliveries:p.deliveries,standings:p.standings};
+  const notice=awardStanding(patch,{ townId:r.townId, townName:r.townName, giver:r.faction,
+    sysId:b.system, planetId:b.planet, planetName:b.name },'route');
   recordDelivery(patch,{time:p.time,key,planet:b.name,town:r.townName,kind:'Route',crew:f.name,
-    freight:f.lines,cost:f.cost,credits:r.credits});
+    townId:r.townId, freight:f.lines,cost:f.cost,credits});
   const c=operator(p,b);
   if (c && c.id===f.crew) {
     const trained={...c};
     experience(trained,3);
     patch.crew=p.crew.map(member=>member===c?trained:member);
   }
-  return publish(game,key,{...b,route},patch);
+  if (!publish(game,key,{...b,route},patch)) return false;
+  game.ui.toast(notice+' · +'+credits+' cr','#74ffd1');
+  return true;
 }
 
 // Only game time advances routes. Each base transitions at most once per tick,
@@ -139,7 +146,6 @@ export function tickRoutes(game) {
       return;
     }
     game.routeSaveFailed=false;
-    if (landing) game.ui.toast(r.townName+' received supplies · +'+r.credits+' cr','#74ffd1');
-    else game.ui.toast('Courier launched · '+r.townName,'#9fd8ff');
+    if (!landing) game.ui.toast('Courier launched · '+r.townName,'#9fd8ff');
   }
 }

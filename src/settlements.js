@@ -1,6 +1,7 @@
 import { baseKey, shipment, operator, freightStatus, manifest } from './base-duty.js';
 import { RNG, hashInts } from './rng.js';
 
+export const kioskPlot = { x:-4.4, z:-8.65 };
 const first = ['Vela', 'Arc', 'Kestrel', 'Mica', 'Sable', 'Yarrow', 'Delta', 'Mirren', 'Nacre', 'Halcyon'];
 const districts = [
   { name: 'Exchange', suffix: ['Market', 'Quay', 'Crossing'], color: 0xffb552, trade: 'food' },
@@ -44,7 +45,7 @@ export function townsFor(sys, planet, sites, minerals) {
     ].map(([role, x, z]) => ({ role, ...point(x, z) }));
     const samples = minerals.slice().sort((a,b) => distance(a,site) - distance(b,site)).slice(0,2);
     towns.push({ id, seed, siteIndex: i, name, district, faction: site.faction, side, yaw, center: point(0,0),
-      plots, people, receiving: point(10*side,21), board: point(0,-16), breaker: point(16 * side,12), relay: point(0,-23.3),
+      plots, people, kiosk: point(kioskPlot.x,kioskPlot.z), receiving: point(10*side,21), board: point(0,-16), breaker: point(16 * side,12), relay: point(0,-23.3),
       samples: samples.map(({x,z}) => ({x,z})) });
   }
   return towns;

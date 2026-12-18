@@ -25,6 +25,12 @@ The tools that made them, with every dependency linked, are in
 
 About 11 MB in total, loaded in the background after the title screen appears.
 
+## Supplier kiosk
+
+The [local ComfyUI skill](../tools/model-pipeline/SKILL.md) produced four 640 px MOSS-Image concepts from the [kiosk prompt](../tools/model-pipeline/supplier-prompts.json). Kiosk 1 used seed 17920. TRELLIS.2 used seed 1, a 12,000-face target and a 1024 px texture. The turnaround confirmed a +Z front. Game export used 2,450 triangles, 768 px, level 0.82 and MR 0.
+
+`kit-kiosk.glb` adds **127,712 bytes** on demand, shared across settlements. The runtime draws the five-point star over the tilted display so it can change with reward availability. The low-detail model shares the display and collision volume.
+
 ## Route beacon
 
 The [ComfyUI pipeline](../tools/model-pipeline/SKILL.md) produced four 640 px MOSS-Image concepts from the [beacon prompt](../tools/model-pipeline/route-prompts.json). Beacon 2 used seed 16811. TRELLIS.2 used seed 1, a 12,000-face target and a 1024 px texture. The turnaround faces +Z. Export used a 1,800-triangle target, 512 px texture, level 0.82 and MR 0.

@@ -36,7 +36,10 @@
 - [x] 0.18 · Schedule recurring settlement deliveries at staffed shelters and manage routes remotely
 - [x] 0.18 · Draw from local stock and drill hoppers with optional capped purchases
 - [x] 0.18 · Add a ComfyUI route beacon, visible return flights and a saved delivery history
-- [ ] 0.19 · Prototype settlement reputation tiers and unlocks for reliable suppliers
+- [x] 0.19 · Track standing independently per settlement and import retained delivery records
+- [x] 0.19 · Add a ComfyUI supplier kiosk, one-time tier rewards, supplies and ship servicing
+- [x] 0.19 · Unlock Partner pricing and Guild gold hull paint and trim
+- [ ] 0.20 · Prototype settlement emergencies and time-limited relief contracts
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
 
@@ -228,7 +231,29 @@ The crew load the locker first and draw any remaining ore from the drill. **Stoc
 
 **Checks** — [Route rules](../tests/routes.mjs) cover the shared wallet, shortfalls, manual priority, drill timing, failed saves, reloads, duplicate payments and the log limit. The [Chrome test](../tests/route-test.py) uses touch controls, supplied cargo and a simulated play clock to run two shipments, reload mid-flight, manage the route remotely and verify history. Chrome passed on Low, Medium, High and with model downloads blocked. The terrain audit covered 154 planets. Screenshots use the Medium preset and an in-game camera.
 
-**Next** — Playtest the economy and sustained performance on a physical phone. Explore settlement reputation and new services for frequent suppliers.
+### Settlement standing and supplier services
+
+![Kiosk 1 beside the Contracts entrance at Mica Field](images/supplier-kiosk.jpg)
+
+**0.19** — Each settlement tracks standing separately from its faction. Manual base resupply earns 5 points, Restock earns 3, repairs and surveys earn 2, and recurring arrivals earn 1. Open **Factions** to compare towns. Use **Find kiosk** on the planet or follow the star beside the Contracts entrance. A gold star signals an unclaimed reward. Hostile towns refuse service.
+
+| Tier | Points | One-time reward | Service |
+|---|---:|---|---|
+| Registered | 3 | 150 credits and 2 parts | Collect 2 medical supplies, 4 rations or 6 ore depending on district |
+| Trusted | 8 | 350 credits and 4 parts | Restore the landed ship’s hull and reload missiles |
+| Partner | 16 | 700 credits and 6 parts, plus Guild gold on first claim | 10% more delivery credits and standard-price route purchases |
+
+![Supplier rewards and services](images/supplier-partner.jpg)
+
+Collect each reward once per port. Supplies and ship servicing refresh each ten-minute game shift. Partner terms preserve the spending allowance and apply to new departures. An automatic Mica Field shipment pays 451 credits at Partner and costs 270 credits when purchased entirely from the supplier. See the [player guide](PLAYER_GUIDE.md#settlement-standing-and-supplier-kiosks) and [ComfyUI model settings](MODELS.md#supplier-kiosk).
+
+![Guild gold applied to the Wayfarer in the appearance studio](images/supplier-gold.jpg)
+
+Existing saves import paid deliveries still in the 50-entry history, plus repairs and surveys from each town’s latest retained shift. Earlier work outside those records cannot be reconstructed. New standings persist independently of the history limit.
+
+**Checks** — [Rules tests](../tests/suppliers.mjs) cover town isolation, legacy imports, claims, capacity, shift resets, failed writes and pricing. [Chrome tests](../tests/supplier-test.py) passed on Low, Medium, High and with model downloads blocked. They supply test cargo and advance the clock to complete repeated Restock jobs. Medium also checks the appearance studio and reloads the applied finish. The terrain audit includes paths to the kiosks. Screenshots use Medium and in-game cameras.
+
+**Next** — Playtest the Partner economy and profile busy settlements on a physical phone. Explore emergencies that create short-lived demand for local relief shipments.
 
 ## Target trip
 

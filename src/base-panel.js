@@ -188,7 +188,7 @@ export const baseHandlers = {
   },
   site(v) { preview(this,v); },
   placebase() { if (this.draft) apply(this,'shelter',this.draft.site); },
-  routebase() { const m = this.game.mode; m.trackBase = !m.trackBase; this.close(); },
+  routebase() { const m = this.game.mode; m.trackSupplier=null; m.trackBase = !m.trackBase; this.close(); },
   store(v) { apply(this,'store',v); },
   take(v) { apply(this,'take',v); },
   upgrade(v) { if (['vault','solar','drill'].includes(v)) apply(this,v); },

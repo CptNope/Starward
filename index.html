@@ -264,6 +264,20 @@ a{color:var(--acc)}
  .teamstats,.teamrow{margin:5px 0}.gearline{padding:4px 0}
  .teamgrid section button{padding:4px 10px}
 }
+/* Settlement standing and walk-up supplier services */
+.supplier-ports{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.supplier-ports article,.supplier-grant{border:1px solid #305167;background:#102339;border-radius:10px;padding:13px;line-height:1.5}
+.supplier-level{margin:14px 0;line-height:1.6}
+.supplier-level b{color:var(--rank)}
+.supplier-level progress{display:block;width:100%;height:9px;accent-color:var(--rank);margin-top:6px}
+.supplier-level>div,.supplier-link,.supplier-grant{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.supplier-link{padding:4px 0 12px;color:#8ceadf}
+.supplier-grant{background:linear-gradient(100deg,#322a20,#13253a);border-color:#695631;margin-bottom:12px;color:#ffdb80}
+.supplier-grant .small{color:#f0dec5}
+.supplier .localJob h3{margin:4px 0}
+.supplier .localJob>span{font-size:13px;white-space:nowrap}
+.supplier .localJob button{flex-shrink:0}
+@media(max-width:550px){.supplier .localJob{align-items:stretch;flex-direction:column;gap:6px}}
 /* Planetary dispatch terminal */
 .panel.dispatch{width:min(700px,95vw);max-height:93vh;display:flex;flex-direction:column;overflow:hidden;background:#081423}
 .dispatch header,.localSummary,.localJob{display:flex;align-items:center;justify-content:space-between;gap:14px}

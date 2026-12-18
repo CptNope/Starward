@@ -479,7 +479,7 @@ export class OnFootMode {
     else if (it.type === 'exit') this.env.onExit(this);
     else if (it.type === 'base') g.ui.openMenu('bases');
     else if (it.type === 'revive') rescue(this, it.a);
-    else if (it.type === 'dispatch' || it.type === 'fieldwork') useLocal(this, it);
+    else if (it.type === 'dispatch' || it.type === 'supplier' || it.type === 'fieldwork') useLocal(this, it);
     else if (it.type === 'talk') g.ui.talk(it.a.npc, this, it.a);
     else if (it.type === 'crate') {
       const c = it.c;

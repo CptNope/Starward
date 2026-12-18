@@ -271,7 +271,7 @@ The locker reserves the shipment until payment. You can withdraw any excess. **A
 
 Inside a staffed shelter, press **N → Routes**. Choose a friendly settlement on that planet, set the departure interval to 5, 10 or 20 game minutes, review the manifest and choose **Start route**. One route can run from each base. A manual resupply job gets priority. You can add a manual order between automatic flights.
 
-**Stock only** is the default. Each run uses the locker, then mined ore from the hopper. To cover shortfalls, authorize up to 250, 500 or 1,000 credits in total. A supplier charges 125% of standard price rounded up per missing unit. **Set allowance** replaces the remaining amount. Payments never refill the allowance. If the crew, goods, credits or budget are missing, the route waits without loading or spending.
+**Stock only** is the default. Each run uses the locker, then mined ore from the hopper. To cover shortfalls, authorize up to 250, 500 or 1,000 credits in total. A supplier charges 125% of standard price rounded up per missing unit, or 100% at a Partner settlement. **Set allowance** replaces the remaining amount. Payments never refill the allowance. If the crew, goods, credits or budget are missing, the route waits without loading or spending.
 
 | District | Manifest | Automatic payout |
 |---|---|---:|
@@ -284,6 +284,29 @@ Cargo and purchases leave at departure. On arrival, the operator earns 3 field X
 You can manage existing routes from any system. **Pause** leaves an active flight intact. Change the interval for future departures, or **End route** between flights before dismantling. Changing routes preserves the current departure cooldown.
 
 **Delivery history** keeps the latest 50 recurring runs, base contracts, Restock handoffs and cancellations. Filter by type or use **History** on a route card to see deliveries for that planet. Times are elapsed game time. Net is the payout less supplier charges, excluding the value of your own stock.
+
+### Settlement standing and supplier kiosks
+
+Open **Factions** to see settlement standing. Each port keeps its own points, services and rewards. A friendly settlement starts at Visitor. Faction hostility blocks access even at a port where you are a Partner.
+
+| Completed work | Standing |
+|---|---:|
+| Manual base resupply | 5 |
+| Restock from the ship’s hold | 3 |
+| Relay repair or mineral survey | 2 |
+| Recurring delivery | 1 |
+
+On the planet, choose **Find kiosk** in Factions or **Find supplier kiosk** at the board. Approach the terminal with a star on the left of the Contracts entrance and press **E**, controller **B** or **USE**. The star turns gold when you have an unclaimed reward.
+
+| Tier | Points | One-time reward at this port | Service |
+|---|---:|---|---|
+| Registered | 3 | 150 cr and 2 parts | Free district supplies |
+| Trusted | 8 | 350 cr and 4 parts | Restore the landed hull and refill missiles |
+| Partner | 16 | 700 cr and 6 parts, plus Guild gold paint and trim on your first claim | 10% more credits on Restock, base resupply and recurring deliveries. Route purchases at standard price |
+
+Claim each reward in order. Unlocks take effect at the threshold. Each ten-minute game shift allows one supply collection and one ship service per eligible port. Keep space for the whole shipment. Research colonies give two Medical Supplies, exchanges give four Rations and mining towns give six Raw Ore. Choose Guild gold at your cabin’s appearance studio after claiming the Partner reward.
+
+An automatic run keeps the price and payout agreed at launch. New Partner terms apply to future flights, leaving the purchase allowance intact. Cancelling work gives no points. Older saves credit paid deliveries in retained history and repairs and surveys from the last saved local shift. They do not replay payment.
 
 ## Contracts
 

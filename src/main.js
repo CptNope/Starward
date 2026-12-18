@@ -7,6 +7,7 @@ import { genUniverse, getSystem, dist } from './gen/universe.js';
 import { genItem } from './gen/items.js';
 import { newPlayer, gainXP, shipStats, changeRep, cargoUsed, SHIP_SLOTS, PERSONAL_SLOTS, slotAccepts } from './player.js';
 import { announcePromotion } from './away.js';
+import { restoreStanding } from './supplier.js';
 import { tickRoutes } from './routes.js';
 import { prepareRewards } from './rewards.js';
 import { recover } from './crew.js';
@@ -171,6 +172,7 @@ class Game {
     try {
       const d = JSON.parse(localStorage.getItem(SAVE_KEY));
       this.U = genUniverse(d.seed); this.player = d.player;
+      restoreStanding(this.U,this.player);
       this.player.surveyLens ??= false;
       this.player.mineralFilter ??= false;
       this.ui.modal = null; this.ui.overlay.style.display = 'none';
@@ -481,6 +483,7 @@ class Game {
       this.ui.toast(result.milestone,'#ffd34d');
     }
     for (const c of result.promotions) announcePromotion(this,c,this.mode.party?.find(a=>a.npc===c));
+    if (result.standing) this.ui.toast(result.standing,'#7eedd3');
     if (local?.bonus) this.ui.toast('Specialist bonus · +1 part','#96ffbf');
     this.ui.toast('contract · +'+result.credits+' cr','#ffd34d');
     this.announceXP(m.reward.xp,'Contract complete: '+m.title,level);

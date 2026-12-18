@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Settlement standing
+
+- Earn Registered, Trusted and Partner standing independently in each town. Track progress in Factions and on landing surveys.
+- Find the supplier kiosk beside the contract hall to claim credits, parts, district supplies, ship servicing and Guild gold paint.
+- Earn better delivery payouts and lower route purchase prices at Partner ports. Import retained work from older saves.
+
 ## Unreleased — Recurring supply routes
 
 - Schedule a courier at each staffed shelter. Crews use locker stock and drill output, with optional capped purchases to cover shortages.

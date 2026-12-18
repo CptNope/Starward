@@ -1,0 +1,12 @@
+{
+  "size": 640,
+  "count": 4,
+  "concepts": [
+    {
+      "id": "kiosk",
+      "seed": 17920,
+      "prompt": "A single freestanding futuristic frontier supplier kiosk terminal, a rugged industrial reward dispenser with a prominent tilted black screen glowing with a simple cyan star emblem, chunky rectangular upper display housing, physical buttons, compact orange supply case visible inside a recessed lower pickup bay. Tall upright shape, thick weathered white ceramic panels, graphite chassis, golden yellow industrial trim, turquoise accent strips. Stylized hard surface 3D game asset. Straight front view slightly from above. Single standalone object, whole object in frame with generous margin, no platform, no scenery, no ground, no shadow, no words or people, soft even studio lighting on plain light grey background.",
+      "selectedSeed": 17920
+    }
+  ]
+}

@@ -131,10 +131,17 @@ export const GUIDE = [
     <p>Follow the gold marker back to the issuing hall. Close menus to advance time. Payment consumes the reserved cargo and awards 15 XP to the operator. Bring a scout within 12 metres for a bonus part. Abandon in Missions to free the goods. Resolve the shipment before recalling the operator or dismantling the shelter.</p>` },
   { id: 'routes', title: 'Routes & history', html: () => `
     <p>Inside a staffed shelter, press <kbd>N</kbd> and open <b>Routes</b>. Pick a friendly settlement and an interval of 5, 10 or 20 game minutes. Check the load and choose <b>Start route</b>. One courier serves each base. A manual order goes first.</p>
-    <p>The crew use locker goods, then ore from the drill. <b>Stock only</b> spends no credits. To buy shortfalls at 125% of standard price rounded up per unit, allow 250, 500 or 1,000 credits across all departures. Set allowance replaces the remaining limit. It never refills on its own.</p>
+    <p>The crew use locker goods, then ore from the drill. <b>Stock only</b> spends no credits. To buy shortfalls at 125% of standard price rounded up per unit (100% at Partner), allow 250, 500 or 1,000 credits across all departures. Set allowance replaces the remaining limit. It never refills on its own.</p>
     <p>The courier waits for a full load and enough credits. The roof beacon shows cyan for scheduled, green for flying, amber for blocked and grey for paused. Each run uses 30 seconds with a dispatcher or 60 with another worker. Close menus to advance time. Routes keep working while you travel.</p>
     <p>Pause remotely to stop future departures. A flight already out will finish. End the route between flights. Each arrival pays automatically and grants 3 field XP to the operator.</p>
     <p><b>Delivery history</b> lists the latest 50 runs, handoffs and cancellations. Filter by type or choose History on a route for its planet. Net subtracts supplier spending from payments.</p>` },
+  { id: 'standing', title: 'Settlement standing', html: () => `
+    <p>Each settlement tracks your work independently. Earn 5 points for a base shipment, 3 for a Restock delivery, 2 for a repair or survey and 1 for an automatic run. Cancellations earn nothing. Faction hostility still closes local services.</p>
+    <p>Open <b>Factions</b> to see your progress. Choose <b>Find kiosk</b> on the planet, or use the contract board to locate the star beside the hall entrance. Gold means a reward is ready. Approach the screen and press E, controller B or USE.</p>
+    <ul><li><b>Registered · 3 points.</b> Claim 150 credits and 2 parts. Collect a free district shipment for your hold each shift.</li>
+    <li><b>Trusted · 8 points.</b> Claim 350 credits and 4 parts. Service your landed ship to restore the hull and reload missiles.</li>
+    <li><b>Partner · 16 points.</b> Claim 700 credits, 6 parts and access to Guild gold hull paint and trim. Deliveries pay 10% extra and the route supplier charges standard prices.</li></ul>
+    <p>Claim rewards once per tier at the settlement that granted them. Services unlock automatically and reset each ten-minute shift. Make sure your hold has room for the full allotment.</p>` },
   { id: 'contracts', title: 'Contracts', html: () => `
     <ul><li><b>Bounty</b> — a named ship and its escorts spawn when you arrive in the target system. Destroy it.</li><li><b>Recover black box</b> — board a derelict and loot the recorder from its bridge.</li><li><b>Courier run</b> — dock at the named station.</li><li><b>Survey</b> — land on the named planet.</li><li><b>Raid</b> — land on the named planet and defeat the warlord.</li></ul>
     <h4>Local work</h4>

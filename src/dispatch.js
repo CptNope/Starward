@@ -1,12 +1,8 @@
-import { hostileToPlayer } from './gen/universe.js';
+import { closed, atKiosk } from './supplier.js';
+import { supplierPanel, supplierLabel } from './supplier-panel.js';
+import { contractCredits, pointsFor } from './standing.js';
 import { duty, duties } from './crew.js';
 import { activeHere, acceptLocal, distance, objective, offers, stepLocal } from './settlements.js';
-
-function closed(mode, town) {
-  const { game } = mode;
-  return hostileToPlayer(game.U, game.player, town.faction) ||
-    mode.actors.some(a => a.townId === town.id && a.team === 'h');
-}
 
 function inReach(mode, target) {
   const pos = mode.me.pos;
@@ -16,6 +12,9 @@ function inReach(mode, target) {
 export function localInteraction(mode) {
   const p = mode.game.player;
   for (const town of mode.env.towns) {
+    if (atKiosk(mode,town)) {
+      return { type:'supplier', town, label:closed(mode,town)?'Supplier · Access denied':'Supplier · '+supplierLabel(p,town.id) };
+    }
     if (inReach(mode, town.board)) {
       return { type: 'dispatch', town, label: town.name + (closed(mode, town) ? ' · Access denied' : ' · Local contracts') };
     }
@@ -30,6 +29,7 @@ export function localInteraction(mode) {
 export function useLocal(mode, it) {
   const g = mode.game, p = g.player, town = it.town;
   if (g.mode !== mode || !mode.env.towns.includes(town)) return;
+  if (it.type === 'supplier') return supplierPanel(g.ui,town);
   if (it.type === 'dispatch') {
     if (inReach(mode, town.board)) board(g.ui, town);
     return;
@@ -37,6 +37,7 @@ export function useLocal(mode, it) {
   const current = localInteraction(mode);
   if (current?.id !== it.id || current.step !== it.step) return;
   if (stepLocal(p,town,it.id,it.step,mode.me.pos)) {
+    mode.trackSupplier=null;
     mode.trackBase = false;
     p.trackedLocal = it.id;
     const m = p.missions.find(job => job.id === it.id);
@@ -65,6 +66,7 @@ export function board(ui, town, action, id) {
         p.missions.pop(); p.trackedLocal = tracked;
         return ui.toast('Could not save · contract declined','#ff7a5a');
       }
+      mode.trackSupplier=null;
       mode.trackBase = false;
       ui.toast('Contract accepted · follow the gold marker', '#ffda74');
     }
@@ -79,12 +81,12 @@ export function board(ui, town, action, id) {
   function card(m, taken) {
     const target = objective(p,m,town), perk = duties[m.specialty][0];
     const text = taken ? target.ready ? 'Collect payment' : m.job === 'resupply' ? (m.flight ? 'In transit · close to resume' : 'At base') : target.need ? 'Cargo needed' : 'In progress' : full ? 'Log full' : 'Accept';
-    const credits = Math.round(m.reward.credits * (1 + (p.skills.bounty || 0) * 0.1));
+    const credits = contractCredits(p,m);
     const enabled = taken ? target.ready : !full;
     return `<article class="localJob"><div><b>${m.title}</b>
       <div class="small">${m.desc}</div>
       ${taken ? '<div class="up">' + (target.ready ? 'Ready for handoff' : target.label) + '</div>' : ''}
-      <div class="localPay">${credits} cr · ${m.reward.xp} XP · +${m.reward.rep} rep</div>
+      <div class="localPay">${credits} cr · ${m.reward.xp} XP · +${m.reward.rep} faction · +${pointsFor[m.job]} standing</div>
       <small class="${bonus(mode,m) ? 'up' : ''}">${perk} nearby at handoff · +1 part</small></div>
       <button data-a="local" data-v="${taken ? 'pay' : 'take'}/${m.id}" ${enabled ? 'class="primary"' : 'disabled'}>${text}</button></article>`;
   }
@@ -93,7 +95,8 @@ export function board(ui, town, action, id) {
     <header><div><small>${town.district.name} · ${faction.name}</small><h2>${town.name}</h2></div>
     <button data-a="close" aria-label="Close">×</button></header>
     <div class="localSummary"><b>Local contracts</b><span>Log ${p.missions.length} / 5 · New shift in ${Math.floor(seconds/60)}m ${seconds%60}s</span></div>
-    <div class="localList">${active.map(m => card(m,true)).join('')}${available.map(m => card(m,false)).join('')}
+    <div class="localList"><div class="supplier-link"><span>${supplierLabel(p,town.id)}</span>
+      <button data-a="trackSupplier" data-v="${town.id}">Find supplier kiosk</button></div>${active.map(m => card(m,true)).join('')}${available.map(m => card(m,false)).join('')}
     ${!active.length && !available.length ? '<p>All work complete for this shift.</p>' : ''}</div>
     <footer>Collect payment here. ${env.base?.route?.flight ? 'Base courier in flight. New orders unlock after arrival.' : env.base ? 'Manual shipments take priority over scheduled runs.' : 'Build a shelter to unlock base resupply.'}</footer></section>`);
 }
@@ -120,7 +123,8 @@ export function localTarget(mode) {
   }
   const base = mode.env.base;
   const home = base && (mode.trackBase || distance(pos,base) < best) ? { ...base, name: 'My base' } : null;
-  const target = (mode.trackBase && home) || mission || home || nearest;
+  const port = mode.trackSupplier && mode.env.towns.find(t=>t.id===mode.trackSupplier && !closed(mode,t));
+  const target = port ? {...port.kiosk,name:port.name+' · Supplier'} : (mode.trackBase && home) || mission || home || nearest;
   if (!target) return null;
   const dx = target.x - pos.x, dz = target.z - pos.z;
   const side = dx * Math.cos(mode.yaw) - dz * Math.sin(mode.yaw);
@@ -128,7 +132,7 @@ export function localTarget(mode) {
   const d = Math.hypot(dx,dz);
   const arrow = forward > 0.8*d ? '↑' : forward < -0.92*d ? '↓' : side < 0 ? '←' : '→';
   const v = pos.clone().set(target.x, mode.env.height(target.x,target.z) + 2.8, target.z).project(mode.camera);
-  const color = target === home ? '#74ffd1' : mission ? '#ffcf50' : '#81efff';
+  const color = port ? '#ffcf50' : target === home ? '#74ffd1' : mission ? '#ffcf50' : '#81efff';
   const scale = Math.max(80,d*1.1);
   return {
     hud: (d < 3 ? '◆ ' : arrow + ' ') + target.name + ' · ' + Math.round(d) + ' m',

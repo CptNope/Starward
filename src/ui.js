@@ -7,6 +7,8 @@ import { baseHandlers, clearDraft } from './base-panel.js';
 import { logContract } from './delivery-log.js';
 import { freightStatus } from './base-duty.js';
 import { socket } from './bases.js';
+import { supplierPanel, directory, findKiosk, supplierLabel } from './supplier-panel.js';
+import { contractCredits } from './standing.js';
 import { board } from './dispatch.js';
 import { activeHere } from './settlements.js';
 import { crewPage, manage, conversation } from './crew-panel.js';
@@ -414,11 +416,11 @@ export class UI {
     const next = m.job === 'resupply' ? freightStatus(P,m) : need ? m.cargo.label + ' · ' + (P.cargo[m.cargo.commodity] || 0) + '/' + m.cargo.amount :
       m.steps?.[m.step]?.label || 'Return to the hall';
     const progress = m.type === 'local' ? `<div class="up">${esc(m.townName)} · ${esc(next)}</div>` : '';
-    return `<div class="mcard"><div class="mt">${esc(m.title)}</div><div class="md">${esc(m.desc)}</div>${progress}<div class="mm">${esc(m.sysName)} · ${d < 0.1 ? 'this system' : d.toFixed(1) + ' ly'} · Lv ${m.level} · <span class="gold">${fmt(m.reward.credits)} cr</span> · ${m.reward.xp} xp${m.reward.item ? ' · + gear' : ''}</div>${active ? `${track}<button data-a="abandon" data-v="${m.id}">Abandon</button> <button data-a="mapto" data-v="${m.sysId}">Show on map</button>` : `<button data-a="accept" data-v="${m.id}">Accept</button>`}</div>`;
+    return `<div class="mcard"><div class="mt">${esc(m.title)}</div><div class="md">${esc(m.desc)}</div>${progress}<div class="mm">${esc(m.sysName)} · ${d < 0.1 ? 'this system' : d.toFixed(1) + ' ly'} · Lv ${m.level} · <span class="gold">${fmt(m.type==='local'?contractCredits(P,m):m.reward.credits)} cr</span> · ${m.reward.xp} xp${m.reward.item ? ' · + gear' : ''}</div>${active ? `${track}<button data-a="abandon" data-v="${m.id}">Abandon</button> <button data-a="mapto" data-v="${m.sysId}">Show on map</button>` : `<button data-a="accept" data-v="${m.id}">Accept</button>`}</div>`;
   }
   tab_factions() {
     const U = this.game.U, P = this.game.player;
-    return `<div class="facs">${U.factions.map(f => {
+    return `${directory(this.game,esc)}<h3>Factions</h3><div class="facs">${U.factions.map(f => {
       const [lab, col] = repLabel(P.rep[f.id]); const allies = U.factions.filter(o => o.id !== f.id && f.relations[o.id] > 30).map(o => o.name); const foes = U.factions.filter(o => o.id !== f.id && f.relations[o.id] <= -45).map(o => o.name);
       const owned = U.systems.filter(s => s.owner === f.id).length;
       return `<div class="fac"><div class="fh"><span class="sw" style="background:${hex(f.color)}"></span><b>${esc(f.name)}</b> <small>${f.ideoName} · ${esc(U.species[f.species].name)} · ${owned} systems</small></div><div class="muted">“${esc(f.motto)}”</div><div class="rep"><div class="rb"><i style="left:${(P.rep[f.id] + 100) / 2}%;background:${col}"></i></div><span style="color:${col}">${lab} (${Math.round(P.rep[f.id])})</span></div><div class="rel">${allies.length ? `<span class="up">Allies:</span> ${allies.map(esc).join(', ')}` : ''}${foes.length ? ` <span class="down">At war:</span> ${foes.map(esc).join(', ')}` : ''}</div></div>`;
@@ -702,7 +704,7 @@ export class UI {
       const local = town && activeHere(P,town).length;
       s.label = town ? (local ? '◆ ' : '') + town.name : s.kind === 'ruins' ? 'Alien ruins' : 'Pirate camp';
       s.color = s.kind === 'ruins' ? '#c792ff' : hostile ? '#ff6b6b' : local ? '#ffd34d' : hex(town.district.color); s.hostile = hostile;
-      return `<button data-a="landgo" data-v="${i}"><span class="dot" style="background:${s.color}"></span>Land near ${esc(s.label)}${town && !hostile ? `<small class="up"> · ${town.district.name} · ${local ? 'Active job' : 'Contracts'}</small>` : ''}${hostile && s.kind !== 'pirate' ? ' <small class="down">hostile</small>' : ''}</button>`;
+      return `<button data-a="landgo" data-v="${i}"><span class="dot" style="background:${s.color}"></span>Land near ${esc(s.label)}${town && !hostile ? `<small class="up"> · ${town.district.name} · ${local ? 'Active job' : 'Contracts'}${P.standings?.[town.id] ? ' · '+supplierLabel(P,town.id) : ''}</small>` : ''}${hostile && s.kind !== 'pirate' ? ' <small class="down">hostile</small>' : ''}</button>`;
     }).join('');
     this.open('landing', `<div class="panel dlg land"><div class="dh"><div><div class="dn">Land on ${esc(pl.data.name)} <small class="small">${P.career?.biomes.includes(pl.data.biome) ? '✓ Biome logged' : '<span class="up">New biome · Pathfinder</span>'}</small></div><div class="muted">${esc(env.biome.name)} world · Threat ${pl.data.hostility} · ${esc(env.profile.weather)} · <span class="haz">⚠ ${esc(env.profile.danger)}</span></div></div></div>
       <div class="landgrid"><canvas id="landmap" width="360" height="360"></canvas>
@@ -887,12 +889,14 @@ export class UI {
 UI.prototype.handlers = {
   ...baseHandlers,
   ...routeHandlers,
+  supplier(v) { supplierPanel(this,this.terminal,v); },
+  trackSupplier(id) { findKiosk(this,id); },
   local(v) { const [action, id] = v.split('/'); board(this, this.terminal, action, id); },
   trackLocal(id) {
     const g = this.game;
     if (!g.player.missions.some(m => m.type === 'local' && m.id === id)) return;
     g.player.trackedLocal = id;
-    if (g.mode.kind === 'ground') g.mode.trackBase = false;
+    if (g.mode.kind === 'ground') { g.mode.trackSupplier=null; g.mode.trackBase = false; }
     g.save(false); this.refresh();
   },
   crew(key) { manage(this, key); },
