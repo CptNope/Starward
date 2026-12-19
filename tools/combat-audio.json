@@ -1,0 +1,78 @@
+{
+  "sfx_steps": 8,
+  "sfx_cfg": 1,
+  "sfx": [
+    {
+      "id": "rifle",
+      "seed": 590031,
+      "seconds": 1.5,
+      "prompt": "A single futuristic assault rifle shot, one dry sharp crack, heavy punch and metallic bolt, short outdoor echo. Isolated video game sound effect, immediate attack, no music, no voices."
+    },
+    {
+      "id": "sidearm",
+      "seed": 590032,
+      "seconds": 1.5,
+      "prompt": "One isolated compact sci-fi pistol gunshot. Sharp snappy pop, mechanical slide and short clean tail. Isolated video game sound effect, immediate attack, no music, no voices."
+    },
+    {
+      "id": "heavy",
+      "seed": 590033,
+      "seconds": 1.5,
+      "prompt": "One thunderous sci-fi rail cannon discharge, powerful deep bass hit with a sharp crack and brief mechanical tail. Isolated video game sound effect, immediate attack, no music, no voices."
+    },
+    {
+      "id": "beam",
+      "seed": 590034,
+      "seconds": 1.5,
+      "prompt": "One clean laser carbine shot, high bright sci-fi zap with a narrow falling pitch sweep and very short tail. Isolated video game sound effect, immediate attack, no music, no voices."
+    },
+    {
+      "id": "ion",
+      "seed": 590035,
+      "seconds": 1.5,
+      "prompt": "A single ion blaster pulse, electrical snap with a short resonating electric fizz. Isolated video game sound effect, immediate attack, no music, no voices."
+    },
+    {
+      "id": "plasma",
+      "seed": 590036,
+      "seconds": 1.5,
+      "prompt": "A powerful single alien plasma cannon shot, thick sizzling energy burst and low descending tone. Isolated video game sound effect, immediate attack, no music, no voices."
+    },
+    {
+      "id": "blast",
+      "seed": 590037,
+      "seconds": 1.5,
+      "prompt": "One short punchy explosion, massive low thump and scattered little debris, abrupt transient. Isolated video game sound effect, immediate attack, no music, no voices."
+    },
+    {
+      "id": "metal",
+      "seed": 590038,
+      "seconds": 1.5,
+      "prompt": "A single bright metallic bullet ricochet on a spaceship hull with very short sparkling ring. Isolated video game sound effect, immediate attack, no music, no voices."
+    },
+    {
+      "id": "stone",
+      "seed": 590039,
+      "seconds": 1.5,
+      "prompt": "A single violent projectile impact on desert rock with a dry crunch and short spray of gravel. Isolated video game sound effect, immediate attack, no music, no voices."
+    },
+    {
+      "id": "shield",
+      "seed": 590040,
+      "seconds": 1.5,
+      "prompt": "Single futuristic energy shield shattering, brittle crystalline electric crackle and descending shimmer. Isolated video game sound effect, immediate attack, no music, no voices."
+    },
+    {
+      "id": "reload",
+      "seed": 590041,
+      "seconds": 1.5,
+      "prompt": "A crisp short rifle magazine clacking into place, sharp mechanical locking sound. Isolated video game sound effect, immediate attack, no music, no voices."
+    },
+    {
+      "id": "step",
+      "seed": 590042,
+      "seconds": 1.5,
+      "prompt": "Single heavy boot footstep on metal spaceship deck, short close solid clunk. Isolated video game sound effect, immediate attack, no music, no voices."
+    }
+  ]
+}

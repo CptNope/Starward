@@ -52,6 +52,7 @@
 - [x] Exploration polish · Vary ruin layouts, biome landmarks, lighting and settlement activity
 - [x] Exploration polish · Terrain relief, natural rock formations, weather and architecture
 - [x] Exploration polish · Moving foliage, local shadows, mineral extraction and cache feedback
+- [x] Combat polish · Weapon response, cover, impacts, enemy reactions, sound and exploration HUD
 - [ ] 0.20 · Prototype settlement emergencies and time-limited relief contracts
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
@@ -414,6 +415,20 @@ Patrols alternate with feeding and rest. A flyer can glide between wingbeats. On
 **Containers.** When the inventory fills, the open case projects a symbol for the next waiting reward in its rarity colour. The prompt identifies a single remaining item by name and still lists pending relic cargo. Original loot rolls and inventory rules apply.
 
 **Review.** The [lighting checks](../tests/surface-light.mjs) cover the shadow budget, model loading, wind and instance lists. The [surface review](../tests/surface-test.py) covers mining retries, residual loot and every biome. The [touch test](../tests/coast-touch.py) reports rendering cost on the coastal route.
+
+### Combat polish · Handling, impacts and exploration HUD
+
+![First-person combat in the desert ruins](images/field-combat.jpg)
+
+**Weapons.** All nine personal weapons have individual camera impulses, recovery and focus settings. Hold right mouse, LT or AIM to steady the weapon. The reticle responds to movement, firing and focus. Magazine and power-cell reloads have different sound cues.
+
+**Impacts.** Pellets travel independently. On-foot shots test intervening cover along each frame of flight and resolve the closest contacts first, including piercing rounds. Hits throw particles from the contact point. Armed hostiles check for cover and repeat their aim warning after losing sight. A short flinch slows a hostile's stride, with a recovery interval between reactions.
+
+**Sound.** Twelve [local ComfyUI effects](../tools/combat-audio.json) cover weapon families, hard surfaces, shields, explosions, reloads and footsteps on metal. The [sound bank](../sfx/field.mp3) uses one request. Web Audio supplies additional layers and fallback effects. All cues respect the sound effects volume control.
+
+**HUD.** The surface compass tracks the ship even behind the player. A segmented reticle, magazine strip, directional damage arc and hit readout sit beside the existing radar and hazard alerts. Nearby labels yield to the reticle and walls hide overhead bars.
+
+**Review.** [Combat checks](../tests/feedback.mjs) exercise shot order, pellet isolation, focus, flinch timing, bearings and cue ranges. [Field tests](../tests/field-test.py) cover real shots, cover, touch layout and missing audio. [Input tests](../tests/input-test.py) exercise keyboard, gamepad and touch.
 
 **Backlog.** Settlement emergencies and relief contracts remain unstarted.
 

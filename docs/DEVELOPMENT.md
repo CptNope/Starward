@@ -104,7 +104,9 @@ src/
   guide.js            in-game Field Guide + About (built from data.js), version, links
   touch.js            on-screen controls → synthetic gamepad
   input.js            keyboard, mouse/pointer lock, gamepad, touch merge
-  audio.js            tiny WebAudio synth effects
+  audio.js            spatial effects, ComfyUI bank and Web Audio fallback
+  feedback.js         personal weapon feel, hit response and footstep timing
+  field-hud.js        compass, reticle, reload strip and directional damage
 scripts/build-docs.js generates docs/PLAYER_GUIDE.md
 scripts/game-ready-model.mjs  shrinks a raw TRELLIS.2 GLB into a hero model (see docs/MODELS.md)
 models/               hero model GLBs and manifest.json (copied into dist/ by the build)
@@ -233,6 +235,10 @@ Run `node tests/settlements.mjs` for starter systems and local contract transact
 Town IDs use the system ID, planet ID and original site index. Local offers use 600-second shifts. Only accepted jobs and payment receipts belong in the save. Request the next step at the correct site and check distance again at interaction time. Use `turnIn` at the issuing board before `game.completeMission` to debit cargo and protect against a second payment.
 
 See the [Starward Blender skill](../tools/starward-blender/SKILL.md) for rigging, manual edits and export. Run `node tests/motion.mjs` to check the actual GLBs and locomotion controller. Serve the rebuilt dist on port 8766 and run `python tests/motion-test.py` with Playwright and Chrome. Set `MOTION_SHOTS` to a directory to capture the sprint. Test the gear and crew flows after a skeleton change.
+
+Run `node tests/feedback.mjs` for the combat math. Serve dist and run `python tests/field-test.py` and `python tests/combat-test.py`. Set FIELD_SHOTS for HUD captures. The field test deliberately blocks the MP3 on its second run.
+
+The local ComfyUI sprite-tools audio workflow uses Stable Audio 3 Small SFX with the T5Gemma encoder. [combat-audio.json](../tools/combat-audio.json) records the exact prompts and seeds. For each entry pass its seed and ID to `audio.sfx_prompt(config,entry,entry['seed'],entry['id'])` and execute the resulting graph in ComfyUI. Save the first take as `<id>_00001.mp3`. With NumPy and PyAV available, run `python tools/combat-audio.py path/to/sprite-tools path/to/takes` from the repository root. Commit the regenerated field.mp3 and sound-cues.js together. Serve the bank at sfx/field.mp3 in both game packages.
 
 Run `node tests/surface-light.mjs` when changing sun tracking, instance lists, gust uniforms or mineral yields. Shadow maps use 1024² on Medium and 2048² on High. Low uses only the ground shading pass. Keep sceneryWindow limited to static batches with no per-instance colour or other auxiliary buffers. Run `python tests/coast-touch.py` on the served game to exercise mining with a nearly full hold and record frame statistics.
 

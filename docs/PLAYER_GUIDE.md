@@ -544,6 +544,14 @@ Choose Review to compare costs, crew berths, cargo space, gun mounts and invento
 
 ### On-foot combat
 
+Hold **right mouse**, **LT** or **AIM** to focus. Your view narrows, aiming slows and the weapon kicks less. Focus interrupts sprinting. Release to return to normal movement. The Longrifle has the tightest zoom.
+
+The magazine strip turns amber when rounds run low and fills during reload. The arc around your reticle points toward incoming fire. Blue means your shield absorbed the hit. Orange means a shield break or health damage. Rapid hits on the same target add up briefly beside the reticle.
+
+On a planet, the compass above your view marks your ship and its distance. Follow the arrow at either edge until the ship marker moves to the centre. Use the radar for nearby contacts.
+
+When an armed enemy loses sight of you, they must aim again before firing. Watch for the growing muzzle glow and listen for the rising tone.
+
 Press **F** on keyboard, **RB** on a gamepad or **BASH** on touch to strike with an equipped firearm. Face a nearby hostile and keep them in reach until contact. A swing hits one target and uses no ammunition. Cover blocks the blow. You cannot bash while reloading, in your cabin or during a peaceful visit.
 
 Weapons use a compact, rifle or heavy grip. Beam Carbine, Ion Blaster and Plasma Caster use a power cell reload. Switching weapons interrupts a reload. Allies and armed enemies pause to reload after emptying a magazine.
@@ -558,6 +566,7 @@ Use **C + WASD** for a measured walk around the cabin or settlement. Release C t
 |---|---|
 | WASD · Mouse | Move · look |
 | Left mouse | Fire |
+| Hold right mouse | Focus aim |
 | R | Reload |
 | F | Bash a nearby hostile with your weapon |
 | 1 / 2 | Switch weapon |

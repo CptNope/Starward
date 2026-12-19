@@ -317,6 +317,90 @@ a{color:var(--acc)}
  .crew-dialog .dh{padding-bottom:6px}.crew-dialog .dt{font-size:15px;margin:8px 0;min-height:0}
  .crew-dialog .acts button{min-height:34px;padding:6px 8px;font-size:13px}
 }
+/* On-foot instruments. Keep space flight and the unarmed cabin separate. */
+#heading,#objective,#dangerArc,#confirm,#crosshair i{display:none}
+#hud.surface #heading{display:block;top:12px;left:50%;transform:translateX(-50%);width:min(360px,40vw);height:auto;
+ background:linear-gradient(90deg,transparent,#071726da 22%,#071726da 78%,transparent);filter:drop-shadow(0 1px 2px #001)}
+#hud[data-mode=foot]:not(.home) :is(#tl,#bl,#objective){
+ background:linear-gradient(110deg,#06121ef5,#0a1e2fd9);border:1px solid #88ccec40;border-left:3px solid #74e2db;
+ box-shadow:0 4px 20px #0002;border-radius:3px 9px 9px 3px;color:#eefaff;padding:11px 15px}
+#hud.surface #tl{min-width:188px;max-width:27vw}
+#hud.surface #tl .sys{font-size:21px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hud.surface #tl .world{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud.surface #tl .world,#hud .kitline{font:600 11px/1.45 monospace;text-transform:uppercase;color:#8ce9e1;letter-spacing:.11em}
+#hud.surface .journey{font:600 11px/1.6 monospace;color:#ffdb88}
+#hud.surface .xpbar{height:2px;margin:5px 0 0;width:100%}
+#hud.surface .xpbar i{background:#70d8f5}
+#hud[data-mode=foot] #objective:not(:empty){display:block;right:17px;top:16px;font-size:13px;max-width:26vw;border-left-color:#ffce67}
+#hud[data-mode=foot]:not(.home) #bl{width:min(304px,33vw)}
+#hud[data-mode=foot]:not(.home) #spd{border:0;padding:0}
+#hud[data-mode=foot] .fieldweapon,#hud .kitline{display:flex;align-items:center;justify-content:space-between;gap:9px}
+#hud .kitline b{font:inherit}#hud .kitline span{color:#ccdaeb;letter-spacing:.05em}
+#hud .fieldweapon .wpn{font-size:15px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#hud .fieldweapon .ammo{flex:none;font:700 25px/1 monospace;white-space:nowrap}
+#hud .fieldweapon .ammo small{font-size:13px;color:#b6ccde}
+#hud .charge{height:3px;background:#6d849459;margin:6px 0 8px}
+#hud .charge i{height:100%;display:block;background:#89f0dc;transform-origin:left;transform:scaleX(var(--charge))}
+#hud.lowmag .ammo,#hud.loading .kitline b{color:#ffb757}
+#hud:is(.lowmag,.loading) .charge i{background:#ffb757}
+#hud[data-mode=foot] .haz{font-size:13px;line-height:1.32;color:#ffb485;margin:4px 0}
+#hud[data-mode=foot] .hb{grid-template-columns:47px 1fr 68px;margin-top:6px;font-size:12px}
+#hud[data-mode=foot] .hb em{font:600 12px monospace;text-align:right}
+#hud[data-mode=foot] .hb>div{height:6px;background:#8eacc33b;border-radius:2px}
+#hud[data-mode=foot] .hb.hu i{background:#ff9975}
+#hud[data-mode=foot] .hb.sh i{background:#68d6ff}
+#hud[data-mode=foot] #prompt{max-width:40vw;text-align:center;bottom:22%;font-size:14px;background:#091624e8}
+#hud[data-mode=foot] #hint{color:#c5d9e7;background:linear-gradient(90deg,transparent,#06101ab5 12%,#06101ab5 88%,transparent);padding-block:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 16px;text-shadow:0 1px 3px #000}
+#hud.surface #toasts:not(.over){top:82px;max-width:42vw}
+#hud.surface #toasts:not(.over) .toast:nth-child(n+4){display:none}
+#hud[data-mode=foot] .wn:not(:empty),#hud[data-mode=foot] .nav{padding:2px 4px;background:#051321bd;border-radius:3px;width:max-content;max-width:170px;overflow:hidden;text-overflow:ellipsis}
+#hud[data-mode=foot] .wn:not(:empty){position:relative;left:50%;transform:translateX(-50%)}
+#hud[data-mode=foot] .nav{width:120px}
+#hud[data-mode=foot] #crosshair{filter:drop-shadow(0 1px 1px #07101a);border:0;margin:-2px;width:4px;height:4px;background:white}
+#hud[data-mode=foot] #crosshair i{display:block;position:absolute;left:1px;top:1px;width:2px;height:7px;background:#f0fbff;
+ transform-origin:1px 1px;transform:rotate(var(--arm,0deg)) translateY(var(--gap,6px))}
+#crosshair i:nth-child(2){--arm:90deg}#crosshair i:nth-child(3){--arm:180deg}#crosshair i:nth-child(4){--arm:270deg}
+#hud[data-mode=foot].focused #crosshair i{height:5px;background:#71ffee}
+#hud.loading #crosshair i{opacity:.35}
+#hud[data-mode=foot] #hitmark{mask:radial-gradient(circle,transparent 5px,#000 6px);filter:drop-shadow(0 1px 1px #122)}
+#hitmark.shield{filter:sepia(1) saturate(6) hue-rotate(145deg)!important}
+#hud[data-mode=foot] #confirm{display:block;top:calc(50% + 18px);left:calc(50% + 15px);font:bold 13px monospace;text-shadow:0 1px 3px #000,0 0 6px #001}
+#hud[data-mode=foot] #dangerArc{display:block;width:138px;height:138px;left:50%;top:50%;margin:-69px;opacity:0;border:4px solid currentColor;
+ border-radius:50%;clip-path:polygon(50% 50%,22% 0,78% 0);filter:drop-shadow(0 1px 2px #001)}
+#vignette.shield{box-shadow:inset 0 0 105px #209affcc}
+#tbtns button[data-b=aim]{position:absolute;right:216px;bottom:0;border-color:#89e4dd}
+.is-touch #hud[data-mode=foot] #bl{top:105px;bottom:auto;left:10px;padding:8px;width:222px}
+.is-touch #hud.surface #heading{top:52px;width:min(255px,40vw)}
+.is-touch #hud[data-mode=foot] #objective:not(:empty){right:10px;top:176px;font-size:11px;padding:5px 7px;max-width:185px}
+.is-touch #hud[data-mode=foot] #prompt{top:58%;bottom:auto;font-size:12px;padding:5px 9px}
+@media(max-height:520px),(max-width:760px){
+ #hud.surface:not(.home) #tl{top:7px;left:10px;padding:5px 9px;min-width:0;max-width:30vw}
+ #hud.surface #tl .sys{font-size:15px}#hud.surface #tl .world{font-size:10px}
+ #hud.surface #tl .journey,#hud.surface #tl .xpbar{display:none}
+ #hud[data-mode=foot] .fieldweapon .ammo{font-size:19px}
+ #hud[data-mode=foot] .fieldweapon .wpn{font-size:12px}
+ #hud[data-mode=foot]:not(.home) #bl{padding:7px 9px;width:206px}
+ #hud[data-mode=foot] .hb{grid-template-columns:39px 1fr 57px;gap:5px;font-size:10px;margin-top:3px}
+ #hud[data-mode=foot] .hb em{font-size:10px}
+ #hud .charge{margin:4px 0}#hud .kitline{font-size:10px}
+ #hud[data-mode=foot] .haz,#hud[data-mode=foot] .up{font-size:11px}
+ .is-touch #hud[data-mode=foot] #bl{top:72px}
+ .is-touch #hud[data-mode=foot] #radar{width:84px;height:84px;top:60px}
+ .is-touch #hud[data-mode=foot] #objective:not(:empty){top:148px}
+ .is-touch #hud.surface #toasts:not(.over){top:auto;bottom:7px;left:47%;width:32vw}
+ .is-touch #hud.surface #toasts:not(.over) .toast:nth-child(n+2){display:none}
+ #hud[data-mode=foot] #hint{display:none}
+}
+@media(max-width:600px){
+ #tbtns button[data-b=aim]{right:216px;bottom:60px}
+ .is-touch #hud.surface:not(.home) #tl{top:56px;max-width:44vw}
+ .is-touch #hud.surface #heading{top:116px;left:10px;transform:none;width:52vw}
+ .is-touch #hud[data-mode=foot] #bl{top:158px;max-width:54vw}
+ .is-touch #hud[data-mode=foot] #objective:not(:empty){max-width:38vw}
+ .is-touch #hud[data-mode=foot] #prompt{max-width:85vw}
+ .is-touch #hud.surface #toasts:not(.over){top:34%;bottom:auto;width:90vw;max-width:90vw}
+}
+
 </style>
 </head>
 <body>

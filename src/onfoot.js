@@ -8,7 +8,8 @@ import { depositModel, yieldLeft } from './deposits.js';
 import { RNG, clamp } from './rng.js';
 import { DAMAGE_TYPES } from './data.js';
 import { personalStats, changeRep } from './player.js';
-import { bashDuration, bashImpact, bashTarget, magazine, react, viewCombat } from './combat.js';
+import { handlingStep, direction, footstep, discharge, registerHit, impact, flinch } from './feedback.js';
+import { cellWeapon, bashDuration, bashImpact, bashTarget, magazine, react, viewCombat } from './combat.js';
 import { fallPose, startFall } from './falls.js';
 import { face, travel } from './motion.js';
 import { crewPose } from './crew-poses.js';
@@ -22,12 +23,12 @@ import { buildCreature, animateCreature } from './creatures.js';
 // Aim-in tell: an armed NPC who gets a shot on a new target raises the rifle and charges a glow
 // at the muzzle for WINDUP seconds before its first shot, so you get a fair warning.
 const WINDUP = 0.8, WINDUP_JITTER = 0.25;
-import { Projectiles, fireWeapon, segSphere } from './projectiles.js';
+import { Projectiles, fireWeapon, coverEntry } from './projectiles.js';
 import { cacheLabel, cacheModel, collectCache } from './caches.js';
 import { genLoot } from './gen/items.js';
 import { Q } from './quality.js';
 
-const _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), retreat = new THREE.Vector3();
 
 // The equipped model is swapped under the anchor without changing the firing ray.
 function buildViewGun() {
@@ -70,7 +71,7 @@ class Actor {
     this.aggroOn(src);
     if (this.companion) this.npc.condition = Math.max(0, this.hp / this.hpMax);
     if (this.hp <= 0) this.mode.actorDown(this, src);
-    else react(this.mesh);
+    else { react(this.mesh); flinch(this,src,dmg); }
   }
   aggroOn(src) {
     const o = src && src.owner;
@@ -92,6 +93,7 @@ export class OnFootMode {
   constructor(game, env) {
     this.game = game; this.U = game.U; this.env = env; this.kind = env.type; this.time = 0;
     this.fallen = [];
+    this.focus=this.recoil=this.gunKick=this.stride=0;
     this.actors = []; this.crates = []; this.opening = []; this.deposits = []; this.yaw = 0; this.pitch = -0.1; this.wIdx = 0;
     this.rng = new RNG(Date.now() & 0xffffff);
   }
@@ -116,7 +118,7 @@ export class OnFootMode {
       hit: (dmg, dtype) => this.playerHit(dmg, dtype),
     };
     this.me.pos.copy(spawn.pos); this.yaw = spawn.yaw || 0;
-    this.meProxy = { get alive() { return true && thisRef.me.alive; }, get pos() { return _v.copy(thisRef.me.pos).setY(thisRef.me.pos.y + 1.3); }, radius: 0.75, isPlayer: true, team: 'p', hit: (d, t) => this.playerHit(d, t) };
+    this.meProxy = { get alive() { return true && thisRef.me.alive; }, get pos() { return _v.copy(thisRef.me.pos).setY(thisRef.me.pos.y + 1.3); }, radius: 0.75, isPlayer: true, team: 'p', hit: (d, t, src) => this.playerHit(d, t, src) };
     const thisRef = this;
     this.exit = spawn.exit;
     this.viewGun.visible = false;
@@ -130,7 +132,9 @@ export class OnFootMode {
         if (o.isPlayer) return !t.isPlayer;
         return ot !== tt || (t.actor && t.actor === o.target) || (t.isPlayer && o.target && o.target.isPlayer);
       },
-      onHit: (t, dmg, dtype, p, crit) => { t.hit(dmg, dtype, p); if (p.owner && p.owner.isPlayer) { this.game.ui.hitMarker(crit); if (p.leech) this.me.hp = Math.min(this.ps.hpMax, this.me.hp + dmg * p.leech); } },
+      onHit:(...args)=>registerHit(this,...args),
+      onFire:(...args)=>discharge(this,...args),
+      onImpact:(...args)=>impact(this,...args),
       collideWorld: (pos) => this.env.blocksShot(pos),
     });
     for (const a of env.actors) this.addActor(a);
@@ -192,10 +196,15 @@ export class OnFootMode {
     c.update=update;
     this.crates.push(c);
   }
-  playerHit(dmg, dtype) {
+  playerHit(dmg, dtype, src) {
     if (!this.me.alive) return;
     const d = DAMAGE_TYPES[dtype] || DAMAGE_TYPES.energy;
-    this.me.lastHit = this.time; this.game.ui.damageFlash();
+    const shield=this.me.shield;
+    const kind=shield>0 ? (dmg*d.shield>=shield?'break':'shield') : 'body';
+    this.me.lastHit=this.time;
+    this.game.ui.damageFlash(kind);
+    this.game.audio.contact(kind,1,0);
+    if(src?.owner?.pos) this.incoming={pos:src.owner.pos.clone(),time:this.time,kind};
     if (this.me.shield > 0) { const sd = dmg * d.shield; if (sd <= this.me.shield) { this.me.shield -= sd; return; } dmg = (sd - this.me.shield) / d.shield; this.me.shield = 0; }
     this.me.hp -= dmg * d.hull * (100 / (100 + this.ps.armor * 4));
     if (this.me.hp <= 0) this.die();
@@ -265,6 +274,9 @@ export class OnFootMode {
   // Any key, click or button skips it.
   startLaunch(done) {
     if (this.intro || !this.me.alive || this.game.mode!==this) return;
+    this.focus=0;
+    this.camera.fov=70;
+    this.camera.updateProjectionMatrix();
     this.intro={t:0,progress:1,done};
     this.updateIntro(0);
   }
@@ -308,18 +320,20 @@ export class OnFootMode {
     const g = this.game, inp = g.input, gp = inp.gp, me = this.me, ps = this.ps, env = this.env;
     if (me.alive) {
       // look
-      const sens = 0.0024;
+      const precision=1-.38*this.focus;
+      const sens = .0024*precision;
       this.yaw -= inp.dx * sens; this.pitch -= inp.dy * sens;
       if (inp.down('ArrowLeft')) this.yaw += dt * 2.2; if (inp.down('ArrowRight')) this.yaw -= dt * 2.2;
       if (inp.down('ArrowUp')) this.pitch += dt * 1.6; if (inp.down('ArrowDown')) this.pitch -= dt * 1.6;
-      if (gp && !gp.touch) { this.yaw -= gp.rx * dt * 3; this.pitch -= gp.ry * dt * 2.2; }
+      if (gp && !gp.touch) { this.yaw -= gp.rx * dt * 3*precision; this.pitch -= gp.ry * dt * 2.2*precision; }
       this.pitch = clamp(this.pitch, -1.2, 1.0);
       // move
       let mx = 0, mz = 0;
       if (inp.down('KeyW')) mz -= 1; if (inp.down('KeyS')) mz += 1; if (inp.down('KeyA')) mx -= 1; if (inp.down('KeyD')) mx += 1;
       if (gp) { mx += gp.lx; mz += gp.ly; }
       const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
-      const sprint = inp.down('ShiftLeft') || inp.gpDown(10);
+      const steady=!!ps.weapons.length && (inp.mouse(2) || gp?.lt>.4);
+      const sprint = !steady && (inp.down('ShiftLeft') || inp.gpDown(10));
       const pace = sprint ? 1.6 : inp.down('KeyC') ? 2.28 / 9 : 1;
       const slowdown = this.field?.exposed ? this.field.profile.slow * ps.hazard : 0;
       const spd = ps.move * pace * (1 - slowdown);
@@ -357,7 +371,10 @@ export class OnFootMode {
       const motion = climbing ? {speed:0} : travel(this.pmesh, dt, me.pos.x-oldX, me.pos.z-oldZ);
       const moving = motion.speed > 0.05;
       const firing = inp.mouse(0) || (gp && gp.rt > 0.4);
-      if (moving && me.onGround) this.walkT = (this.walkT || 0) + dt * motion.speed / 9;
+      if (moving && me.onGround) {
+        this.walkT=(this.walkT||0)+dt*motion.speed/9;
+        footstep(this,dt*motion.speed,sprint);
+      }
       // weapons
       if (inp.pressed('Digit1')) this.wIdx = 0; if (inp.pressed('Digit2') || inp.gpPressed(3)) this.wIdx = ps.weapons.length > 1 ? 1 - this.wIdx : 0;
       if (this.wIdx >= ps.weapons.length) this.wIdx = 0;
@@ -368,14 +385,21 @@ export class OnFootMode {
         w._mag ??= w.weapon.mag;
         this.fireCool = Math.max(0,(this.fireCool || 0) - dt);
         if (this.reloading > 0) {
-          this.reloading = Math.max(0,this.reloading-dt);
-          if (!this.reloading) w._mag = w.weapon.mag;
+          const before=this.reloading;
+          this.reloading=Math.max(0,before-dt);
+          if(before>this.reloadLength*.3 && this.reloading<=this.reloadLength*.3)
+            g.audio.mechanism(cellWeapon(w),1);
+          if(!this.reloading) {
+            w._mag=w.weapon.mag;
+            g.audio.mechanism(cellWeapon(w),2);
+          }
         }
         if (!this.reloading && !this.bashTime) {
           if ((inp.pressed('KeyF') || inp.gpPressed(5)) && !env.peaceful) {
             this.bashTime = bashDuration;
           } else if (((inp.pressed('KeyR') || inp.gpPressed(2)) && w._mag < w.weapon.mag) || (firing && !this.fireCool && !w._mag)) {
             this.reloadLength = this.reloading = w.weapon.reload * ps.weaponMods.reload;
+            g.audio.mechanism(cellWeapon(w),0);
           } else shoot = firing && !this.fireCool;
         }
         if (this.bashTime > 0) {
@@ -384,12 +408,15 @@ export class OnFootMode {
           if (before < bashImpact && bashDuration-this.bashTime >= bashImpact) {
             const target = bashTarget(this);
             if (target) {
-              target.hit(18+2*g.player.level, 'kinetic', { owner:this.meProxy });
-              g.ui.hitMarker(false);
+              const strike={owner:this.meProxy};
+              const kind=registerHit(this,target.proxy,18+2*g.player.level,'kinetic',strike,false);
+              this.proj.burst(target.center,new THREE.Vector3(0,1,0),0xffc46c,8,2.6,9);
+              g.audio.contact(kind,1,0);
             }
           }
         }
       }
+      handlingStep(this,w,dt,steady && !climbing && !this.reloading && !this.bashTime,moving);
       this.reloadPhase = this.reloading ? 1-this.reloading/this.reloadLength : 0;
       this.bashPhase = this.bashTime ? 1-this.bashTime/bashDuration : 0;
       const carry = sprint && moving && !shoot && !this.reloading && !this.bashTime &&
@@ -404,11 +431,13 @@ export class OnFootMode {
       }
       if (shoot) {
         w._mag--; this.fireCool = 1 / (w.weapon.rate * ps.weaponMods.rate);
+        // Resolve this frame's input and camera pose before measuring the muzzle.
+        this.updateCamera(0);
         const origin = this.fp ? this.viewGun.userData.muzzle.getWorldPosition(new THREE.Vector3()) : muzzleWorld(this.pmesh).clone();
-        this.lastFire = this.time; this.gunKick = 1;
+        this.lastFire = this.time;
         const aim = this.aimPoint();
-        fireWeapon(this.proj, w, origin, aim.sub(origin).normalize(), this.meProxy, ps.weaponMods, null, this.aimActor);
-        this.recoil = 0.03;
+        fireWeapon(this.proj, w, origin, aim.sub(origin).normalize(), this.meProxy,
+          {...ps.weaponMods,accuracy:1-.36*this.focus},null,this.aimActor);
       }
       if (this.party.length && (inp.pressed('KeyQ') || inp.gpPressed(14)))
         command(this, this.order === 'follow' ? 'hold' : this.order === 'hold' ? 'quiet' : 'follow');
@@ -461,20 +490,21 @@ export class OnFootMode {
     const cam = this.camera; const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
     let best = null, bt = 250;
     for (const a of this.actors) {
-      if (a.companion) continue;
+      if (!a.alive || a.companion) continue;
       const c = a.center; const toC = _v.copy(c).sub(cam.position); const t = toC.dot(dir);
       if (t < 0 || t > bt) continue;
       const perp = toC.addScaledVector(dir, -t).length();
       // generous snap for touch/gamepad aiming
       const tol = this.game.input.lastDevice === 'kbm' ? 0.4 : 1.2 + t * 0.06;
-      if (perp < a.radius + tol && (a.team === 'h' || tol < 1)) { bt = t; best = a; }
+      if (perp < a.radius + tol && (a.team === 'h' || tol < 1) &&
+          coverEntry(cam.position,c,this.env.blocksShot)===Infinity) { bt = t; best = a; }
     }
     this.aimActor = best ? best.proxy : null;
     if (best) return best.center.clone();
     // march to world
-    const p = cam.position.clone();
-    for (let t = 2; t < 200; t += 1.5) { p.copy(cam.position).addScaledVector(dir, t); if (this.env.blocksShot(p)) break; }
-    return p;
+    const p=cam.position.clone().addScaledVector(dir,200);
+    const at=coverEntry(cam.position,p,this.env.blocksShot,.14);
+    return at<1 ? p.lerp(cam.position,1-at) : p;
   }
   useMedkit() {
     const g = this.game; const idx = g.player.inventory.findIndex(i => i.kind === 'medkit');
@@ -515,6 +545,7 @@ export class OnFootMode {
         if (a.team === 'h' && me.alive && me.pos.distanceTo(a.pos) < a.aggro) a.target = this.me;
       }
     }
+    a.stagger=Math.max(0,(a.stagger||0)-dt);
     let moveTo = null, speed = a.kind === 'creature' ? (6 + a.level * 0.1) * (a.spd || 1) : 4.5;
     const t = a.target && (a.target.isPlayer ? (me.alive ? me : null) : (a.target.alive ? a.target : null));
     if (a.kind === 'creature') {
@@ -525,15 +556,28 @@ export class OnFootMode {
       a.mesh.rotation.y = Math.atan2(-(t.pos.x - a.pos.x), -(t.pos.z - a.pos.z));
       const w = a.npc.weapon.weapon;
       const pref = Math.min(18, w.range * 0.5);
-      if (d > pref) moveTo = t.pos; else if (d < pref * 0.5) moveTo = _v.copy(a.pos).sub(t.pos).add(a.pos);
+      if(!a.stationary) {
+        if(d>pref) moveTo=t.pos;
+        else if(d<pref*.5) moveTo=retreat.copy(a.pos).sub(t.pos).add(a.pos);
+      }
       a.cool -= dt;
-      // Aim in again whenever the target changes or steps out of range.
-      if (t !== a.aimTgt || d >= w.range) { a.aimTgt = t; a.windMax = WINDUP + Math.random() * WINDUP_JITTER; a.windup = a.windMax; a.aimCue = false; }
+      // A wall cancels the telegraph. Require a fresh wind-up on reacquisition.
+      if(d<w.range && (this.time>=(a.sightAt||0) || t!==a.sightTarget || !a.blocked && a.cool<=0 && a.windup<=0)) {
+        a.sightAt=this.time+.12; a.sightTarget=t;
+        const start=a.center.clone(), end=t.isPlayer?this.meProxy.pos:t.center;
+        a.blocked=coverEntry(start,end,env.blocksShot,.13)<Infinity;
+      }
+      if(a.blocked) {
+        a.aimTgt=null;
+        a.windup=0;
+        if(!a.stationary) moveTo=t.pos;
+      }
+      else if (t !== a.aimTgt || d >= w.range) { a.aimTgt = t; a.windMax = WINDUP + Math.random() * WINDUP_JITTER; a.windup = a.windMax; a.aimCue = false; }
       else if (a.windup > 0) {
         a.windup -= dt;
         if (!a.aimCue && t.isPlayer) { a.aimCue = true; this.game.audio.aimIn(d); }
       }
-      if (!a.reload && a.cool <= 0 && d < w.range && a.windup <= 0) {
+      if (!a.blocked && !a.stagger && !a.reload && a.cool <= 0 && d < w.range && a.windup <= 0) {
         a.cool = 1 / w.rate * (1.4 + Math.random());
         const mz = muzzleWorld(a.mesh); const origin = mz ? mz.clone() : a.center.clone().setY(a.center.y + 0.2);
         a.rounds--; a.kick = 1;
@@ -542,12 +586,14 @@ export class OnFootMode {
         fireWeapon(this.proj, a.npc.weapon, origin, tgt.sub(origin).normalize(), a, { dmg: 0.5, rate: 1, vel: 1 }, null);
       }
     } else {
+      a.aimTgt=null; a.windup=0;
       a.wanderT -= dt;
       if (a.wanderT <= 0) { a.wanderT = 3 + Math.random() * 5; a.wanderTo.copy(a.home).add(new THREE.Vector3((Math.random() - .5) * 16, 0, (Math.random() - .5) * 16)); }
       if (!a.stationary && a.wanderTo.distanceTo(a.pos) > 1.5) { moveTo = a.wanderTo; speed *= 0.35; }
       if (a.team === 'p' && me.alive && me.pos.distanceTo(a.pos) < 6) { a.mesh.rotation.y = Math.atan2(-(me.pos.x - a.pos.x), -(me.pos.z - a.pos.z)); moveTo = null; }
     }
     const oldX = a.pos.x, oldZ = a.pos.z;
+    if (a.stagger) speed*=.28;
     if (moveTo) {
       const dir = _v.copy(moveTo).sub(a.pos).setY(0); const l = dir.length();
       if (l > 0.1) {
@@ -667,11 +713,11 @@ export class OnFootMode {
       const h = this.pmesh.userData.height || 2.3;
       cam.position.set(me.pos.x, me.pos.y + h * 0.86, me.pos.z);
       cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
-      this.recoil = Math.max(0, (this.recoil || 0) - dt * 0.2);
       cam.rotation.x += this.recoil;
       const vg = this.viewGun, bob = this.walkT || 0;
-      this.gunKick = Math.max(0, (this.gunKick || 0) - dt * 6);
-      vg.position.set(0.2 + Math.sin(bob * 5) * 0.008, -0.2 + Math.abs(Math.cos(bob * 5)) * 0.008, -0.58);
+      const swing=.011*this.stride*(1-.76*this.focus);
+      vg.position.set(.2-.116*this.focus+Math.sin(bob*8)*swing,
+        -.196+.051*this.focus+Math.cos(bob*16)*swing*.65,-.58-.052*this.focus);
       viewCombat(this, vg, this.heldWeapon);
       return;
     }
@@ -687,7 +733,6 @@ export class OnFootMode {
     want.copy(head).addScaledVector(step, Math.max(0.4, ok));
     cam.position.copy(want);
     cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
-    this.recoil = Math.max(0, (this.recoil || 0) - dt * 0.2);
     cam.rotation.x += this.recoil;
   }
   updateHud() {
@@ -710,10 +755,21 @@ export class OnFootMode {
     for (const a of this.actors) {
       const d = a.pos.distanceTo(me.pos); if (d > 45) continue;
       const top = a.pos.clone(); top.y += a.height + 0.5;
-      const v = top.project(this.camera); if (v.z > 1) continue;
+      const v = top.project(this.camera);
+      if (v.z>1 || v.z< -1 || Math.abs(v.x)>.97 || Math.abs(v.y)>.92) continue;
+      if (this.time>=(a.barCheck||0)) {
+        a.barCheck=this.time+.16;
+        a.obscured=coverEntry(this.camera.position,a.center,this.env.blocksShot,.22)<Infinity;
+      }
+      if (a.obscured || (a.team==='p' && !a.companion && d>13)) continue;
       bars.push({ x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight, f: a.hp / a.hpMax, hostile: a.team === 'h', name: d < 18 ? (a.npc ? a.npc.name : a.name) + (a.companion ? ' · ' + duty(a.npc) : ` · ${a.level}`) : '' });
     }
-    ui.worldBars(bars);
+    const clear=[];
+    for(const bar of bars.sort((a,b)=>Number(b.hostile)-Number(a.hostile))) {
+      if(clear.length>=8) break;
+      if(!clear.some(b=>Math.abs(b.x-bar.x)<87 && Math.abs(b.y-bar.y)<26))clear.push(bar);
+    }
+    ui.worldBars(clear);
     if (this.exit) { const v = this.exit.pos.clone(); v.y += 3; v.project(this.camera); ui.navMarkers([...(local?.markers || []), ...scoutMarkers(this), ...(v.z < 1 ? [{ name: this.exit.label.replace(/^.*?· /, ''), d: Math.round(this.exit.pos.distanceTo(me.pos)), s: { x: (v.x * .5 + .5) * innerWidth, y: (-v.y * .5 + .5) * innerHeight }, c: '#9fd8ff' }] : [])]); }
     const blips = this.actors.filter(a => a.pos.distanceTo(me.pos) < 80).map(a => { const rel = a.pos.clone().sub(me.pos).applyAxisAngle(new THREE.Vector3(0, 1, 0), -this.yaw); return { x: rel.x / 80, z: rel.z / 80, y: 0, c: a.team === 'h' ? '#ff4d4d' : '#7ee08a' }; });
     if (local) blips.push(local.radar);
@@ -723,6 +779,7 @@ export class OnFootMode {
   showWeapon(item) {
     if (item !== this.heldWeapon) {
       this.reloading = this.reloadPhase = this.bashPhase = this.bashTime = this.gunKick = 0;
+      this.recoil=0;
       this.pmesh.userData.pose.shot = 0;
     }
     this.heldWeapon = item;

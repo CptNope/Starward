@@ -171,6 +171,10 @@ export class SpaceMode {
     this._pendingBelts = sys.belts;
     this.proj = new Projectiles(this.scene, {
       scale: 6, max: 500,
+      onFire:(item,pos,owner)=>{
+        if(owner?.isPlayer && this.game.audio.throttle('shipShot',65))
+          this.game.audio.discharge(item.weapon.dtype,item.kind==='missile'?1.6:1.29,.64,0,true);
+      },
       canHit: (o, t) => this.canHit(o, t),
       // your own gunfire gets a slightly generous hit box against ships, so near misses on a small fighter count
       grace: (p, t) => p.owner && p.owner.isPlayer && !p.missile && t.hc ? clamp(t.radius * 0.5, 4, 8) : 0,
@@ -318,6 +322,7 @@ export class SpaceMode {
   shipDown(s, src, ion) {
     if (!s.alive) return;
     const killer = src && src.owner;
+    if(s.pos.distanceTo(this.player.pos)<1100)this.game.audio.contact('blast',.61,0);
     if (s.isPlayer) { s.alive = false; this.proj.explosion(s.pos.clone(), 80); this.player.mesh.visible = false; this.game.onPlayerDeath('space'); return; }
     if (s.ally) { s.alive = false; this.proj.explosion(s.pos.clone(), 40 * s.hc.size); this.scene.remove(s.mesh); disposeTree(s.mesh); wingmanDown(this, s); return; }
     const byPlayer = killer && (killer.isPlayer || killer.ally);
@@ -542,7 +547,6 @@ export class SpaceMode {
       p.cool[i] = 1 / (w.weapon.rate * st.weaponMods.rate);
       const o = muz[i % muz.length].clone().applyQuaternion(p.quat).add(p.pos);
       fireWeapon(this.proj, w, o, aim, p, st.weaponMods, p.vel);
-      this.game.audio?.shot(w.weapon.dtype);
     });
   }
   firePlayerMissile() {

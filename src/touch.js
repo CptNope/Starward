@@ -3,7 +3,7 @@
 const LAYOUT = {
   space: [['fire', 'FIRE', 'rt', 'big'], ['msl', 'MSL', 'lt'], ['boost', 'BOOST', 5], ['use', 'USE', 0], ['tgt', 'TARGET', 3], ['cruise', 'CRUISE', 10]],
   cabin: [['use', 'USE', 1], ['heal', 'HEAL', 13], ['sprint', 'SPRINT', 10]],
-  foot: [['fire', 'FIRE', 'rt', 'big'], ['jump', 'JUMP', 0], ['use', 'USE', 1], ['rel', 'RELOAD', 2], ['bash', 'BASH', 5], ['swap', 'SWAP', 3], ['heal', 'HEAL', 13], ['sprint', 'SPRINT', 10]],
+  foot: [['fire', 'FIRE', 'rt', 'big'], ['aim','AIM','lt'], ['jump', 'JUMP', 0], ['use', 'USE', 1], ['rel', 'RELOAD', 2], ['bash', 'BASH', 5], ['swap', 'SWAP', 3], ['heal', 'HEAL', 13], ['sprint', 'SPRINT', 10]],
 };
 
 export class Touch {

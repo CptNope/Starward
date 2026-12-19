@@ -91,7 +91,7 @@ export function hunt(mode, a, target, dt) {
   swing.elapsed += dt;
   if (prev<contact && swing.elapsed>=contact && canStrike(a,target,mode.env)) {
     const damage = a.bite || 6+a.level*3.2;
-    if (target.isPlayer) mode.playerHit(damage,'kinetic');
+    if (target.isPlayer) mode.playerHit(damage,'kinetic',{owner:a});
     else target.hit(damage,'kinetic',{owner:a});
   }
   if (swing.elapsed>=attackSeconds) a.strike=null;

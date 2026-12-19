@@ -1,3 +1,4 @@
+import { fieldHud } from './field-hud.js';
 import { TIERS, SKILLS, SKILL_TREES, SLOT_LABELS, HULL_CLASSES, DAMAGE_TYPES, SPECIALS, NPC_ROLES } from './data.js';
 import { shipStats, personalStats, canLearn, repLabel, crewCap, cargoUsed, SHIP_SLOTS, PERSONAL_SLOTS, slotAccepts, xpForLevel, changeRep } from './player.js';
 import { getSystem, dist, npcLine, genNPC } from './gen/universe.js';
@@ -74,8 +75,8 @@ const HINTS = {
     pad: '<b>L stick</b> steer · <b>R stick</b> roll / throttle · <b>RT</b> fire · <b>LT</b> missile · <b>RB</b> boost · <b>Y</b> target · <b>B</b> target ahead · <b>A</b> interact · <b>L3</b> cruise · <b>D-pad ↑</b> cabin · <b>R3</b> camera · <b>Back</b> menu · <b>Start</b> pause',
   },
   foot: {
-    kbm: '<b>WASD</b> move · <b>Mouse</b> look · <b>LMB</b> fire · <b>F</b> bash · <b>R</b> reload · <b>1/2</b> weapons · <b>Space</b> jump · <b>C</b> walk · <b>Shift</b> sprint · <b>E</b> interact · <b>H</b> medkit · <b>Q</b> orders · <b>V</b> view · <b>I</b> inventory · <b>G</b> guide · <b>Esc</b> pause',
-    pad: '<b>L stick</b> move · <b>R stick</b> look · <b>RT</b> fire · <b>RB</b> bash · <b>A</b> jump · <b>B</b> interact · <b>X</b> reload · <b>Y</b> swap · <b>L3</b> sprint · <b>R3</b> view · <b>D-pad ↓</b> medkit · <b>D-pad ←</b> orders · <b>Back</b> menu · <b>Start</b> pause',
+    kbm: '<b>WASD</b> move · <b>Mouse</b> look · <b>LMB</b> fire · <b>RMB</b> focus · <b>F</b> bash · <b>R</b> reload · <b>1/2</b> weapons · <b>Space</b> jump · <b>C</b> walk · <b>Shift</b> sprint · <b>E</b> interact · <b>H</b> medkit · <b>Q</b> orders · <b>V</b> view · <b>I</b> inventory · <b>G</b> guide · <b>Esc</b> pause',
+    pad: '<b>L stick</b> move · <b>R stick</b> look · <b>RT</b> fire · <b>LT</b> focus · <b>RB</b> bash · <b>A</b> jump · <b>B</b> interact · <b>X</b> reload · <b>Y</b> swap · <b>L3</b> sprint · <b>R3</b> view · <b>D-pad ↓</b> medkit · <b>D-pad ←</b> orders · <b>Back</b> menu · <b>Start</b> pause',
   },
 };
 export class UI {
@@ -96,6 +97,14 @@ export class UI {
   setMode(m) {
     this.mode = m;
     this.hud.dataset.mode = m;
+    this.hud.classList.toggle('surface',m==='foot' && this.game.mode?.env?.type==='ground');
+    this.hud.classList.remove('loading','lowmag','focused');
+    $('#confirm').style.opacity=$('#dangerArc').style.opacity=0;
+    $('#vignette').style.opacity=0;
+    $('#hitmark').className='';
+    $('#spd').textContent='';
+    $('#heading').removeAttribute('data-view');
+    $('#heading').getContext('2d').clearRect(0,0,720,116);
     this.hud.classList.toggle('home', this.game.mode?.kind === 'cabin');
     this.prompt(null);
     if (this.game.touch) this.game.touch.setMode(m);
@@ -225,6 +234,15 @@ export class UI {
     const key = `${P.level}|${P.xp}|${Math.round(P.credits)}|${P.skillPoints}|${P.systemId}`;
     if (this.last.top === key) return; this.last.top = key;
     const sys = this.game.U.systems[P.systemId];
+    const env=this.game.mode?.env;
+    const place=this.mode==='foot' && env?.type==='ground';
+    if(place) {
+      $('#tl').innerHTML=`<div class="world">${esc(sys.name)} &nbsp; / &nbsp; ${esc(env.biome.name)}</div>
+        <div class="sys">${esc(env.planet.name)}</div>
+        <div class="journey">LV ${P.level} &nbsp; · &nbsp; ${fmt(P.credits)} cr${P.skillPoints?' &nbsp; · &nbsp; '+P.skillPoints+' SP':''}</div>
+        <div class="xpbar"><i style="width:${Math.min(100,P.xp/xpForLevel(P.level)*100)}%"></i></div>`;
+      return;
+    }
     $('#tl').innerHTML = `<div class="sys">${esc(sys.name)}</div><div class="lv">Level <b>${P.level}</b>${P.skillPoints ? ` · <span class="sp">${P.skillPoints} skill point${P.skillPoints > 1 ? 's' : ''} (K)</span>` : ''}</div><div class="xpbar"><i style="width:${Math.min(100, P.xp / xpForLevel(P.level) * 100)}%"></i></div><div class="cr">${fmt(P.credits)} cr</div>`;
   }
   bar(id, f, txt) { const w = Math.round(Math.max(0, Math.min(1, f)) * 200) / 2; const k = id + w + txt; if (this.last[id] === k) return; this.last[id] = k; const el = $(id); el.querySelector('i').style.width = `${w}%`; el.querySelector('em').textContent = txt; }
@@ -252,7 +270,23 @@ export class UI {
     this.bar('#b1', d.shield, d.shieldTxt); this.bar('#b2', d.hp, d.hpTxt); this.show('#b3', false);
     this.label('#b1 span', 'Shield'); this.label('#b2 span', 'Health');
     this.show('#lockhint', !this.game.input.locked && this.game.input.lastDevice === 'kbm' && !(this.game.touch && this.game.touch.active));
+    const m=this.game.mode;
+    if (!m.env.home) {
+      fieldHud(m,this.hud);
+      const w=m.heldWeapon;
+      const name=w && d.weapon.length>(this.game.touch.active?16:22)?w.base:d.weapon;
+      const status=m.reloading?'RELOADING':m.bashTime?'BASH':m.focus>.5?'FOCUS':w?.weapon.dtype||'';
+      this.set('#spd',`<div class="fieldweapon"><div class="wpn" style="color:${TIERS[d.tier].color}">${esc(name)}</div>
+        <div class="ammo">${w?(w._mag??w.weapon.mag)+' <small>/ '+w.weapon.mag+'</small>':''}</div></div>
+        <div class="charge"><i></i></div>
+        <div class="kitline"><b>${status}</b><span>+ ${d.medkits} MED${d.medkits===1?'':'S'}</span></div>
+        ${d.team?'<div class="up">Team · '+esc(d.team)+'</div>':''}
+        ${d.warning||d.hazard?'<div class="haz">'+(d.warning?'⚠ '+esc(d.warning):'Exposure · '+d.hazard)+'</div>':''}`);
+      this.set('#objective',esc(d.destination||d.room&&d.room+' · Cyan arrows to airlock'||''));
+    } else {
+      this.set('#objective','');
     this.set('#spd', `${d.destination ? '<div class="gold small">' + esc(d.destination) + '</div>' : ''}${d.room ? '<div class="rl">' + esc(d.room) + ' · Cyan arrows to airlock</div>' : ''}<div class="wpn" style="color:${TIERS[d.tier].color}">${esc(d.weapon)}</div><div class="ammo">${d.ammo}</div>${d.team ? '<div class="up">Team · ' + esc(d.team) + '</div>' : ''}<div class="mis">Medkits ${d.medkits}${d.warning ? `<div class="haz" style="background:#080f1ce6;padding:3px 6px;border-radius:4px">⚠ ${esc(d.warning)}</div>` : d.hazard ? ` · <span class="haz">Hazard ${d.hazard}</span>` : ''}</div>`);
+    }
     this.top();
   }
   target(t) {
@@ -281,10 +315,11 @@ export class UI {
   pool(arr, layer, n, cls) { while (arr.length < n) { const d = document.createElement('div'); d.className = cls; layer.appendChild(d); arr.push(d); } for (let i = 0; i < arr.length; i++) arr[i].style.display = i < n ? '' : 'none'; }
   navMarkers(list) {
     let vis = list.filter(m => m.s && !m.s.behind && m.s.x > -50 && m.s.x < innerWidth + 50 && m.s.y > -50 && m.s.y < (this.game.mode?.seated ? innerHeight * 0.7 : innerHeight + 50));
-    if (this.game.mode?.seated) {
+    if (this.game.mode?.seated || this.mode==='foot') {
       const placed = [];
       for (const mark of vis.sort((a, b) => a.d - b.d)) {
         const { x, y } = mark.s;
+        if (this.mode==='foot' && (x<63 || x>innerWidth-63 || y<88 || y>innerHeight-52)) continue;
         if (Math.abs(x - innerWidth / 2) < 68 && Math.abs(y - innerHeight / 2) < 42) continue;
         if (!placed.some(m => Math.abs(m.s.x - x) < 122 && Math.abs(m.s.y - y) < 42)) placed.push(mark);
       }
@@ -297,8 +332,8 @@ export class UI {
     this.pool(this.barPool, $('#barlayer'), list.length, 'wbar');
     list.forEach((b, i) => { const d = this.barPool[i]; d.style.transform = `translate(${b.x}px,${b.y}px)`; const t = `<div class="wn" style="color:${b.hostile ? '#ff8a8a' : '#9fe8a8'}">${esc(b.name)}</div><div class="wb"><i style="width:${Math.max(0, b.f) * 100}%;background:${b.hostile ? '#ff4d4d' : '#5be37d'}"></i></div>`; if (d._t !== t) { d.innerHTML = t; d._t = t; } });
   }
-  hitMarker(crit) { const h = $('#hitmark'); h.className = crit ? 'show crit' : 'show'; clearTimeout(this._hm); this._hm = setTimeout(() => h.className = '', 120); }
-  damageFlash() { const v = $('#vignette'); v.style.opacity = 0.55; clearTimeout(this._dv); this._dv = setTimeout(() => v.style.opacity = 0, 140); }
+  hitMarker(crit,kind) { const h = $('#hitmark'); h.className = 'show '+(crit?'crit':kind||''); clearTimeout(this._hm); this._hm = setTimeout(() => h.className = '', 120); }
+  damageFlash(kind) { const v = $('#vignette'); v.className=kind||''; v.style.opacity = 0.55; clearTimeout(this._dv); this._dv = setTimeout(() => v.style.opacity = 0, 140); }
   warpFx(on) { $('#warp').className = on ? 'on' : ''; }
   entryFx(on) { $('#warp').className = on ? 'on entry' : ''; }
 
@@ -1005,7 +1040,9 @@ const HUD_HTML = `
   <div id="tpanel" style="display:none"></div>
   <div id="navlayer"></div><div id="barlayer"></div>
   <div id="bracket" style="display:none"></div><div id="lead" style="display:none"></div>
-  <div id="crosshair"></div><div id="vcursor"></div><div id="hitmark"></div>
+  <canvas id="heading" width="720" height="116" aria-label="Heading and bearing to ship"></canvas>
+  <div id="objective"></div><div id="dangerArc"></div><div id="confirm"></div>
+  <div id="crosshair"><i></i><i></i><i></i><i></i></div><div id="vcursor"></div><div id="hitmark"></div>
   <div id="bl"><div id="spd"></div><div class="hb sh" id="b1"><span>Shield</span><div><i></i></div><em></em></div><div class="hb hu" id="b2"><span>Hull</span><div><i></i></div><em></em></div><div class="hb en" id="b3"><span>Energy</span><div><i></i></div><em></em></div></div>
   <canvas id="radar" width="170" height="170"></canvas>
   <div id="prompt" style="display:none"></div><div id="lockhint" style="display:none">Click to capture the mouse</div>

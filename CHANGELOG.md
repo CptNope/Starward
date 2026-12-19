@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Combat and field HUD
+
+- Give each personal weapon its own recoil and focus settings. Add focus controls for mouse, controller and touch.
+- Separate pellets, resolve hits in distance order and check for cover between frames. Add impact sparks, directional reactions and a fresh warning when enemies reacquire you.
+- Mix 12 locally generated ComfyUI effects with Web Audio. Keep sound available while the bank loads.
+- Track the ship on a compass, show reload progress and incoming fire, and reduce overlapping world labels.
+
 ## Unreleased — Surface light and loot
 
 - Cast nearby shadows on Medium and High, bend vegetation with the wind and reduce distant scenery work.

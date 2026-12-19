@@ -72,6 +72,7 @@ export function combatPose(u, dt, { weapon, kick = 0, pitch = 0, reload = 0, bas
     u.spine.rotation.x -= .23*strike;
     u.spine.rotation.x += .22*pulse(1-p.hit/.333,0,.22,1);
   }
+  if(p.hit && p.side)u.spine.rotation.z+=p.side*.21*pulse(1-p.hit/.333,0,.23,1);
 }
 
 export const bashDuration = .6;
