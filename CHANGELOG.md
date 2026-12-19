@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Surface light and loot
+
+- Cast nearby shadows on Medium and High, bend vegetation with the wind and reduce distant scenery work.
+- Give mineral types distinct silhouettes, show the yield in the prompt and leave a spent rock bed after extraction.
+- Prevent stale mining interactions from removing another seam. Keep closer interactions ahead of distant deposits.
+- Project the next waiting reward above an open case and show the name of the final unclaimed item.
+
 ## Unreleased — Terrain, weather and architectural detail
 
 - Pick out sand ripples, ice seams, raised crater rims and glowing fractures in the terrain. Watch sunlight move across the water.

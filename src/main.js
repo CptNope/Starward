@@ -115,6 +115,9 @@ class Game {
     finally { r.autoClear = auto; }
   }
   renderFrame(scene, camera) {
+    const surface=this.mode?.scene===scene && this.mode.env?.daylight;
+    if (surface) surface.prepare(this.renderer,camera);
+    else this.renderer.shadowMap.enabled=false;
     this.helmPass.enabled = !!this.mode?.prepareCockpit?.();
     this.ui.hud.classList.toggle('seated', this.helmPass.enabled);
     if (this.mode && this.mode.proj) this.mode.proj.setCamera(camera, this.renderer), this.mode.proj.fxBudget = Q.fx;

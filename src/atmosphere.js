@@ -96,7 +96,7 @@ export function lightSurface(scene,env,rng) {
     edge.position.set(-x,.25,-z);
     scene.add(edge);
   }
-  return {x,z,y,dir:sun.position,color:sun.color,sun,power};
+  return {x,z,y,dir:sun.position.clone(),color:sun.color,sun,power};
 }
 
 // Reuse two lamps for the nearest plaza or vault. Sites are widely spaced,
@@ -413,6 +413,7 @@ export function addAtmosphere(scene, env, rng) {
   return mode => {
     clock.value = mode.time;
     strength.value=front(env.planet.seed,mode.time);
+    env.wind.update(mode.time,strength.value);
     const dim=veil*strength.value;
     sun.intensity=power*(1-dim*.56);
     scene.fog.near=near*(1-dim*1.42);

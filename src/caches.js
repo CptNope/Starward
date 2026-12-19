@@ -4,8 +4,51 @@ import { TIERS } from './data.js';
 import { link, sample } from './machinery.js';
 import { bake, mat, glowSprite, glowTexture } from './models.js';
 
+// Project a small silhouette of the reward. A partial pickup always shows
+// the next item the inventory will accept, then the cargo-only relic.
+function preview(c) {
+  const item=c.items[0];
+  if (item) return {kind:item.weapon?'weapon':item.kind, color:TIERS[item.tier].color};
+  if (c.relicPending) return {kind:'relic',color:'#f3a7ff'};
+  return c.award;
+}
+
+function projection(kind) {
+  const root=new T.Group(),white=mat(0xffffff),shade=mat(0x62728d);
+  const box=(x,y,w,h,roll=0,m=white)=>{
+    const part=new T.Mesh(new T.BoxGeometry(w,h,.086),m);
+    part.position.set(x,y,0);part.rotation.z=roll;
+    root.add(part);
+  };
+  if(kind==='weapon'){
+    box(0,.052,.43,.107);
+    box(.26,.065,.16,.045,0,shade);
+    box(-.125,-.063,.077,.194,-.32);
+    box(.056,-.059,.095,.134,.16,shade);
+    box(-.026,.148,.18,.04);
+    box(-.04,.117,.044,.055);
+    box(-.25,.008,.12,.108,.21,shade);
+  }else if(kind==='medkit'){
+    box(0,0,.39,.132);
+    box(0,0,.131,.39);
+  }else if(kind==='relic'){
+    root.add(new T.Mesh(new T.OctahedronGeometry(.16),white));
+    for(const s of [-1,1])for(const j of [-1,1])box(s*.126,j*.13,.023,.356,s*j*.76,shade);
+  }else if(kind==='credits'){
+    for(let i=0;i<3;i++)box(0,(i-1)*.113,.34,.08);
+  }else {
+    box(0,0,.29,.29,Math.PI/4,shade);
+    for(const s of [-1,1])for(const j of [-1,1])box(s*.118,j*.118,.041,.34,s*j*Math.PI/4);
+  }
+  bake(root);
+  const mesh=root.children[0];
+  mesh.material=new T.MeshBasicMaterial({vertexColors:true});
+  mesh.name='Reward · '+kind;
+  return mesh;
+}
+
 export function cacheLabel(c) {
-  if (c.opened) return 'Collect '+[c.items.length && c.items.length+' item'+(c.items.length===1?'':'s'),
+  if (c.opened) return 'Collect '+[c.items.length && (c.items.length===1 ? c.items[0].name : c.items.length+' items'),
     c.relicPending && 'Xeno Relic'].filter(Boolean).join(' + ');
   const type=c.relic?'relic vault':c.missionId?'mission cache':'cache';
   return c.locked ? 'Hack '+type+' · Hacking '+c.locked : c.drop ? 'Loot' : 'Open '+type;
@@ -35,7 +78,9 @@ export function collectCache(mode,c) {
     }
     c.opened=true;
     c.relicPending=!!c.relic;
-    c.highlight=TIERS[c.items.reduce((best,item)=>Math.max(best,item.tier),0)].color;
+    const best=c.items.reduce((top,it)=>!top || it.tier>top.tier ? it : top,null);
+    c.award=best ? {kind:best.weapon?'weapon':best.kind,color:TIERS[best.tier].color} :
+      {kind:'credits',color:'#ffcd6f'};
     if (c.credits) g.addCredits(c.credits);
     if (c.locked) g.addXP(15*c.locked,'Cache hacked');
     if (c.missionId) g.missionProgress(c.missionId,'loot');
@@ -46,6 +91,12 @@ export function collectCache(mode,c) {
     g.addXP(40+mode.env.level*10,'Relic recovered');
   }
   c.empty=!c.items.length && !c.relicPending;
+  // Keep the last displayed reward through the close of its animation.
+  if (!c.empty || first) {
+    const reward=preview(c);
+    c.highlight=reward.color;
+    c.previewKind=reward.kind;
+  }
   return first;
 }
 
@@ -102,7 +153,21 @@ export function cacheModel(c) {
   tray.position.y=c.relic ? .71:.39;
   if (!c.relic) tray.scale.set(1.22,1,.73);
   tray.visible=false;root.add(tray);
-  let age=0, prize;
+  // A circular projector is only visible after the seals clear it.
+  const dial=new T.Group();
+  for(let i=0;i<12;i++) {
+    const arc=new T.Mesh(new T.RingGeometry(.34,.375,5,1,i*Math.PI/6,.37).rotateX(-Math.PI/2),violet);
+    dial.add(arc);
+    const a=i*Math.PI/6;
+    const mark=new T.Mesh(new T.BoxGeometry(.025,.021,i%3?.063:.135),bright);
+    mark.position.set(.415*Math.sin(a),.005,.415*Math.cos(a));mark.rotation.y=a;
+    dial.add(mark);
+  }
+  bake(dial);
+  dial.position.y=tray.position.y+.057;
+  dial.visible=false;
+  root.add(dial);
+  let age=0, prize,lastKind;
   return {root,update(dt,time) {
     if (!c.opened) {
       if (c.relic) {
@@ -117,20 +182,31 @@ export function cacheModel(c) {
     for (const part of moving) sample(part,t);
     // The award resolves on use. Its display follows the lift of the lid.
     const flash=Math.sin(t*Math.PI);
-    if (!prize) {
-      prize=new T.Mesh(new T.OctahedronGeometry(.157),tray.material.clone());
-      prize.material.color.set(c.highlight);
+    if (!prize || lastKind!==c.previewKind) {
+      if (prize) {
+        root.remove(prize);
+        prize.geometry.dispose();
+        prize.material.dispose();
+      }
+      lastKind=c.previewKind;
+      prize=projection(lastKind);
       root.add(prize);
     }
+    prize.material.color.set(c.highlight);
     const rise=T.MathUtils.smoothstep(t,.23,.84);
     const fade=c.empty ? 1-T.MathUtils.smoothstep(t,.68,1) : 1;
     prize.visible=rise*fade>0;
-    prize.scale.set(1,1.45,1).multiplyScalar(fade*rise);
+    prize.scale.setScalar((c.relic?1.36:1)*fade*rise);
+    dial.visible=prize.visible;
+    dial.rotation.y=time*.71;
+    dial.scale.setScalar(fade*rise);
     prize.position.y=(c.relic ? .71:.38)+rise*(.78+.22*(1-fade));
-    prize.rotation.y=3.7*t;
+    prize.rotation.y=time*1.4;
+    prize.position.y+=.059*Math.sin(time*3)*rise;
     if (c.empty && t===1) {
       root.remove(prize);
       prize.geometry.dispose(); prize.material.dispose();
+      prize=null;
     }
     lights.visible=false;
     emblem.visible=false;
@@ -138,7 +214,7 @@ export function cacheModel(c) {
     glint.position.y=(c.relic?1:.61)+.93*flash;
     glint.material.opacity=.85*flash+(c.empty?0:.45);
     tray.visible=t>.22 && (!c.empty || t<.92);
-    tray.material.color.set(c.highlight);
+    tray.material.color.set(c.highlight).multiplyScalar(.39);
     if (c.empty && t===1) {
       for(const part of [base,...moving]) part.material.color.setScalar(.46);
       return true;

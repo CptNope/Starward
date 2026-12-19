@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { bake, mat } from './models.js';
+import { sceneryWindow } from './scenery-window.js';
 import { outcrop } from './outcrops.js';
 import { Q } from './quality.js';
 
@@ -130,10 +131,12 @@ function scatterEdges(scene, env, rng) {
   stones.count = count;
   leaf.count = count * 3;
   scene.add(stones, leaf);
+  for(const m of [stones,leaf,beds]) m.userData.groundCover=true;
+  return sceneryWindow([stones,leaf,beds],env.pad,true);
 }
 
 export function addFormations(scene, env, rng) {
-  scatterEdges(scene, env, rng);
+  const edges=scatterEdges(scene, env, rng);
   const { formations, biome, profile } = env;
   const fallback = silhouette(biome.id, profile);
   const low = new THREE.InstancedMesh(fallback.geometry, fallback.material, formations.length);
@@ -145,6 +148,7 @@ export function addFormations(scene, env, rng) {
   const temp = new THREE.Matrix4();
   let detail, fit, disposed = false, lastX = Infinity, lastZ = Infinity, previousTier;
   function update(pos) {
+    edges(pos);
     if (Q.tier === previousTier && Math.hypot(pos.x - lastX, pos.z - lastZ) < 5) return;
     lastX = pos.x; lastZ = pos.z; previousTier = Q.tier;
     let far = 0, near = 0;

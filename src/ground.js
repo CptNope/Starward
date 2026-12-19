@@ -1,3 +1,6 @@
+import { sceneryWindow } from './scenery-window.js';
+import { surfaceLight } from './surface-light.js';
+import { windField } from './wind.js';
 import { campKit } from './compound.js';
 import { outcrop } from './outcrops.js';
 import { specimen, understory } from './understory.js';
@@ -141,6 +144,8 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     scene.fog = new THREE.Fog(biome.fog, Math.min(80, Q.drawDist * 0.35), Q.drawDist + 60);
     if (biome.id === 'barren' || biome.id === 'crystal') scene.add(starfield(Math.round(Q.stars / 2), Q.drawDist + 40));
     env.sun=lightSurface(scene,env,stream('sunlight'));
+    env.daylight=surfaceLight(scene,env);
+    env.wind=windField(profile);
     env.piers=[];
     env.buildings=[];
     // terrain mesh
@@ -166,10 +171,26 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     const detail=understory(scene,env);
     const set = addFormations(scene, env, stream('edges'));
     const weather = addAtmosphere(scene, env, stream('weather'));
-    env.update = (dt, mode) => { updateTerrain(mode.me.pos); set.update(mode.me.pos); detail(mode.me.pos); weather(mode); water?.update(mode.time); env.watch.update(dt); for (const update of terminals) update(dt,mode.me.pos); };
-    env.dispose = () => set.dispose();
+    env.update = (dt, mode) => {
+      const pos=mode.me.pos;
+      updateTerrain(pos);
+      nearby(pos);
+      set.update(pos);
+      detail(pos);
+      weather(mode);
+      water?.update(mode.time);
+      env.watch.update(dt);
+      for (const update of terminals) update(dt,pos);
+    };
+    env.dispose = () => {
+      set.dispose();
+      env.daylight.release();
+      env.wind.dispose();
+    };
     // props
-    scatterProps(scene, stream('props'), biome, height, addCircle, [...flats, ...formations], surface, env.scenery);
+    const props=scatterProps(scene,stream('props'),biome,height,addCircle,
+      [...flats,...formations],surface,env.scenery,env.wind);
+    const nearby=sceneryWindow(props,pad);
     if (arch) {
       addArch(scene, arch, addCircle);
       dressCoast(scene, surface, pad, height, stream('tideline'));
@@ -293,12 +314,13 @@ function terrainWindow(geo, pad) {
   return update;
 }
 
-function scatterProps(scene, r, biome, height, addCircle, flats, surface, scenery) {
+function scatterProps(scene, r, biome, height, addCircle, flats, surface, scenery, wind) {
   const kinds = {
     desert: [['rock', 60], ['cactus', 50]], ice: [['spike', 70], ['rock', 40]], jungle: [['tree', 220], ['rock', 30], ['bush', 80]],
     volcanic: [['rock', 120], ['spike', 30]], toxic: [['shroom', 110], ['rock', 30]], barren: [['rock', 140]], ocean: [['tree', 165], ['bush', 60], ['rock', 30]], crystal: [['crystal', 120], ['rock', 40]],
   }[biome.id];
   const M = new THREE.Matrix4(), QQ = new THREE.Quaternion(), S = new THREE.Vector3(), Pv = new THREE.Vector3();
+  const all=[];
   const nearFlat = (x, z) => flats.some(f => Math.hypot(x - f.x, z - f.z) < f.r + 6);
   for (const [kind, count0] of kinds) {
     // Only decorative foliage may vary by graphics preset.
@@ -310,6 +332,8 @@ function scatterProps(scene, r, biome, height, addCircle, flats, surface, scener
       const model=rock?outcrop(biome.id,j):specimen(biome.id,kind);
       const batch=new THREE.InstancedMesh(model.geometry,model.material,Math.ceil(count/variants));
       batch.name=biome.id+' '+kind+(j?' '+j:'');
+      if (batch.isInstancedMesh && kind==='tree') wind.bend(batch,biome.id==='ocean'?6:9,.58);
+      if (batch.isInstancedMesh && kind==='bush') wind.bend(batch,1.9,.26);
       batch.count=0;
       return batch;
     });
@@ -332,8 +356,10 @@ function scatterProps(scene, r, biome, height, addCircle, flats, surface, scener
       scenery.push({ x, z, r: kind === 'tree' ? 4*s : s, kind });
       if (cr > 0.6) addCircle(x, z, cr);
     }
-    scene.add(...batches);
+    all.push(...batches);
   }
+  scene.add(...all);
+  return all;
 }
 
 function buildSite(scene, s, env, r, U, P, sys, boxes) {

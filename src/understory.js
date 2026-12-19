@@ -15,7 +15,38 @@ export function specimen(id,kind) {
     root.add(o);
     return o;
   }
+  // Segmented, folded leaves replace the rigid triangular fans. Taper the
+  // blade toward both ends, retaining the same local base and reach.
+  function frond(color,y,angle,length,width,reach,rise) {
+    const points=[];
+    const rows=[0,.26,.61,.86,1].map((t,j)=>{
+      const radius=width*[.08,.76,1,.54,.018][j];
+      const h=t*2*length, arch=length*.43*Math.sin(Math.PI*t);
+      const u=length*.13*t*t;
+      return [[arch,h,u-radius],[arch-radius*.37,h,u],[arch,h,u+radius]];
+    });
+    for(let i=1;i<rows.length;i++) for(let k=0;k<2;k++){
+      const a=rows[i-1][k],b=rows[i][k],c=rows[i][k+1],d=rows[i-1][k+1];
+      points.push(...a,...b,...c,...a,...c,...d,...c,...b,...a,...d,...c,...a);
+    }
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
+    return add(geo,color,Math.cos(angle)*reach,y,-Math.sin(angle)*reach,angle,-rise);
+  }
   function blade(color,y,angle,length,width,reach,rise) {
+    if (kind==='tree'||kind==='bush') return frond(color,y,angle,length,width,reach,rise);
+    if (kind==='tuft' || (kind==='cover' && (shore||id==='jungle'))) {
+      // A pointed leaflet with an arched central ridge and two folded sides.
+      const o=[0,0,0],p=[-.21*width,length*.87,0],tip=[.28*length,2*length,0];
+      const xyz=[];
+      for (const side of [-1,1]) {
+        const edge=[.32*width,.82*length,width*side];
+        xyz.push(...o,...edge,...p,...p,...edge,...tip,...p,...edge,...o,...tip,...edge,...p);
+      }
+      const g=new T.BufferGeometry();
+      g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+      return add(g,color,Math.cos(angle)*reach,y,-Math.sin(angle)*reach,angle,-rise);
+    }
     const geo=new T.OctahedronGeometry(1);
     geo.scale(width,length,.045*length);
     geo.translate(0,length,0);
@@ -128,7 +159,13 @@ export function understory(scene,env) {
   gravel.name='Talus';
   const low=tuft && new T.InstancedMesh(tuft.geometry,tuft.material,max);
   const batches=low ? [plants,gravel,low] : [plants,gravel];
-  for(const m of batches) {m.frustumCulled=false;scene.add(m);}
+  for (const m of batches) {
+    m.frustumCulled=false;
+    m.userData.groundCover=true;
+    scene.add(m);
+  }
+  if (lush || biome.id==='desert') env.wind.bend(plants,1.1,lush?.18:.067);
+  if (low) env.wind.bend(low,1.03,.24);
   const o=new T.Object3D(), tint=new T.Color();
   let last;
   function update(pos) {
@@ -138,12 +175,14 @@ export function understory(scene,env) {
     last=key;
     let count=0,stones=0,ferns=0;
     const limit=Math.min(slots,Math.ceil(Q.props*(lush?24:13)));
+    const radius=[54,74,92][Q.tier];
     for(let i=u-half;i<=u+half;i++) for(let j=v-half;j<=v+half;j++){
       const r=new RNG(hashInts(env.planet.seed,i,j,3721));
       for(let k=0;k<limit;k++) {
         const x=(i+r.next())*20,z=(j+r.next())*20;
         const s=r.range(.43,1.42),a=r.next()*6.28;
-        if (Math.abs(x)>448||Math.abs(z)>448 || Math.hypot(x-pad.x,z-pad.z)<17 ||
+        if ((x-u*20-10)**2+(z-v*20-10)**2>radius*radius ||
+            Math.abs(x)>448||Math.abs(z)>448 || Math.hypot(x-pad.x,z-pad.z)<17 ||
             env.sites.some(t=>Math.hypot(t.x-x,t.z-z)<(t.kind==='ruins'?21:t.r)) ||
             env.base && Math.hypot(x-env.base.x,z-env.base.z)<10 ||
             nearTrail(env.trails,x,z,1.6)) continue;

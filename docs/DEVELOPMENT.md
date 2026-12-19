@@ -42,7 +42,11 @@ src/
   ruins.js            three ruin plans, cover and collision
   vistas.js           landmark geometry and terrain dressing from landforms.js
   plaza.js            market displays and ambient pedestrian routes
-  caches.js           container models, opening motion and partial loot transfers
+  caches.js           container models, reward projections and partial loot transfers
+  deposits.js         slope fitting, extraction visuals and remaining mineral yield
+  surface-light.js    local solar shadows, tier changes and render target cleanup
+  scenery-window.js   distance filtering for static instanced geometry
+  wind.js             shared foliage deformation for colour and depth passes
   bases.js            site checks, construction, play-clock production and storage transactions
   routes.js           route schedule, sourcing, budget and saved flight transitions
   routes-panel.js     setup, remote controls and delivery filters
@@ -229,6 +233,8 @@ Run `node tests/settlements.mjs` for starter systems and local contract transact
 Town IDs use the system ID, planet ID and original site index. Local offers use 600-second shifts. Only accepted jobs and payment receipts belong in the save. Request the next step at the correct site and check distance again at interaction time. Use `turnIn` at the issuing board before `game.completeMission` to debit cargo and protect against a second payment.
 
 See the [Starward Blender skill](../tools/starward-blender/SKILL.md) for rigging, manual edits and export. Run `node tests/motion.mjs` to check the actual GLBs and locomotion controller. Serve the rebuilt dist on port 8766 and run `python tests/motion-test.py` with Playwright and Chrome. Set `MOTION_SHOTS` to a directory to capture the sprint. Test the gear and crew flows after a skeleton change.
+
+Run `node tests/surface-light.mjs` when changing sun tracking, instance lists, gust uniforms or mineral yields. Shadow maps use 1024² on Medium and 2048² on High. Low uses only the ground shading pass. Keep sceneryWindow limited to static batches with no per-instance colour or other auxiliary buffers. Run `python tests/coast-touch.py` on the served game to exercise mining with a nearly full hold and record frame statistics.
 
 Run `node tests/weathering.mjs` for rock geometry, weather curves, roof bounds and pirate camp batches. Keep environmental effects on the gameplay clock in atmosphere.js. The gradient in strata.js changes only the shading normal. Alter surface.js for changes to the actual terrain. Pirate decoration receives the original building dimensions from ground.js and consumes no gameplay rolls.
 

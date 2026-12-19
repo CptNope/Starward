@@ -58,6 +58,7 @@ with sync_playwright() as pw:
                 dest.mkdir(exist_ok=True,parents=True)
                 (dest/(name+'-'+tier+'.jpg')).write_bytes(base64.b64decode(p.evaluate(code)))
         found=False
+        seen=set()
         for biome in os.getenv("SURFACE_BIOMES","desert ice jungle volcanic toxic barren ocean crystal").split():
             p.evaluate("id=>{game.ui.close();visit(id)}",biome)
             if tier!='0':
@@ -116,6 +117,50 @@ with sync_playwright() as pw:
               const x=k.x+6,z=k.z+8,y=E.height(k.x,k.z);
               return shot(x,Math.max(E.height(x,z)+1.8,y+2.4),z,k.x,y+1.6,k.z,58);
             }""")
+            for kind in ('ore','crystal','relic'):
+                if kind in seen:
+                    continue
+                if p.evaluate("""kind=>{
+                  const m=window.M=F.deposits.find(d=>d.commodity===kind);
+                  if(!m) return false;
+                  window.seamShot=()=>{
+                    const {x,y,z}=m.pos, a=m.mesh.rotation.y+.32;
+                    const px=x+5*Math.sin(a),pz=z+5*Math.cos(a);
+                    return shot(px,Math.max(y+1.45,E.height(px,pz)+1.85),pz,x,y-.12,z,53);
+                  };
+                  return true;
+                }""",kind):
+                    seen.add(kind)
+                    capture('mineral-'+kind,'seamShot()')
+                    if kind=='ore':
+                        p.evaluate("""()=>{
+                          const p=game.player,old=p.cargo;
+                          window.oldCargo=old;
+                          p.cargo={ore:11};
+                          const d=M;
+                          F.doInteract({type:'mine',d});
+                          if(!(d.remaining>0) || p.cargo.ore!==12)throw Error('Partial yield');
+                          for(let i=0;i<12;i++)F.update(.05);
+                          F.me.pos.copy(d.pos);
+                          if(!F.findInteract()?.label.includes(d.remaining+' left') ||
+                            d.mesh.getObjectByName('Mineral yield').scale.y>=1 || F.extracting.has(d))
+                            throw Error('Missing partial vein');
+                          F.viewGun.visible=F.pmesh.visible=false;
+                        }""")
+                        capture('partial','seamShot()')
+                        p.evaluate("""()=>{
+                          const p=game.player,d=M,before=F.deposits.length,left=d.remaining;
+                          p.cargo.ore=0;
+                          F.doInteract({type:'mine',d});
+                          F.doInteract({type:'mine',d});
+                          for(let i=0;i<12;i++)F.update(.05);
+                          if(p.cargo.ore!==left || F.deposits.includes(d) || F.deposits.length!==before-1 ||
+                             d.mesh.getObjectByName('Mineral yield') || !d.mesh.parent ||
+                             F.extracting.size)throw Error('Stale mining or cleanup');
+                          F.viewGun.visible=F.pmesh.visible=false;
+                          p.cargo=oldCargo;
+                        }""")
+                        capture('spent','seamShot()')
             if not found:
                 found=True
                 capture('ruin','ruinShot()')
@@ -135,7 +180,14 @@ with sync_playwright() as pw:
                      p.inventory[39].tier<3 || !F.crates.includes(B))throw Error('Partial loot');
                   F.me.pos.copy(B.pos);
                   if(!F.findInteract()?.label.includes('Xeno Relic'))throw Error('Missing remainder');
-                  B.update(.45,1);
+                  B.update(.85,1);
+                  if (!B.mesh.getObjectByName('Reward · '+B.previewKind)?.visible ||
+                      !F.findInteract()?.label.includes(B.items[0].name))throw Error('Pending preview');
+                  window.vaultState={length,cargo};
+                }""")
+                capture('preview','boxShot(B)')
+                p.evaluate("""()=>{
+                  const {cargo,length}=vaultState,p=game.player,it={type:'crate',c:B};
                   p.inventory.length=length;
                   p.cargo=cargo;
                   const previous=p.cargo.relic||0;
@@ -153,6 +205,12 @@ with sync_playwright() as pw:
                   F.pmesh.visible=F.viewGun.visible=false;
                 }""")
                 capture('open','boxShot(B)')
+            assert p.evaluate("""tier=>{
+              const {sun,dir}=E.sun;
+              game.renderFrame(F.scene,F.camera);
+              return sun.castShadow===!!tier && !!sun.shadow.map===!!tier &&
+                sun.position.clone().sub(sun.target.position).normalize().dot(dir)>.99999;
+            }""",int(tier)),errors
             assert not errors,errors
             print('PASS',tier,biome,variant,flush=True)
         assert found

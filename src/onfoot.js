@@ -4,7 +4,7 @@ import { localInteraction, localTarget, useLocal } from './dispatch.js';
 import { deploy, command, updateCompanion, rewardTeam, down, rescue, scoutMarkers } from './away.js';
 import { duty, orders } from './crew.js';
 import { syncPersonal, syncHull } from './loadout.js';
-import { fitKit, placement } from './kit.js';
+import { depositModel, yieldLeft } from './deposits.js';
 import { RNG, clamp } from './rng.js';
 import { DAMAGE_TYPES } from './data.js';
 import { personalStats, changeRep } from './player.js';
@@ -12,7 +12,7 @@ import { bashDuration, bashImpact, bashTarget, magazine, react, viewCombat } fro
 import { fallPose, startFall } from './falls.js';
 import { face, travel } from './motion.js';
 import { crewPose } from './crew-poses.js';
-import { bake, buildCharacter, animateCharacter, muzzleWorld, glowSprite, mat, disposeTree } from './models.js';
+import { buildCharacter, animateCharacter, muzzleWorld, glowSprite, disposeTree } from './models.js';
 import { dockPose, padYaw } from './undercarriage.js';
 import { incline } from './contacts.js';
 import { edgeAt, support, climbPosition, climbDuration } from './climb.js';
@@ -136,7 +136,8 @@ export class OnFootMode {
     for (const a of env.actors) this.addActor(a);
     this.party = deploy(this);
     for (const c of env.crates) this.addCrate(c);
-    for (const d of env.deposits || []) this.addDeposit(d);
+    this.extracting=new Set();
+    for (const d of env.deposits || []) this.deposits.push(depositModel(this.scene,env,d));
     this.camPos = this.me.pos.clone().add(new THREE.Vector3(0, 3, 6));
     // Arriving on a planet: watch the ship come down onto the pad before you step out.
     if (env.type === 'ground' && env.shipMesh && !env.skipTouchdown) {
@@ -191,31 +192,6 @@ export class OnFootMode {
     c.update=update;
     this.crates.push(c);
   }
-  addDeposit(d) {
-    const col = d.commodity === 'crystal' ? 0x8f6fff : d.commodity === 'relic' ? 0xffd34d : 0xb08060;
-    const m = new THREE.Group();
-    const marker = new THREE.Group();
-    const ore=mat(col,{emissive:col,ei:.4,metal:.53,rough:.27});
-    const matrix=mat(0x3c373d,{rough:.87});
-    for (let i=0;i<7;i++) {
-      const a=i*2.399, r=i ? .52+.17*(i%3) : 0;
-      const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.82),matrix);
-      rock.position.set(r*Math.cos(a),-1.13,r*Math.sin(a));
-      rock.scale.y=.74;rock.rotation.y=a;
-      const shard=new THREE.Mesh(new THREE.OctahedronGeometry(1),ore);
-      shard.scale.set(.34,i===0?1.54:.77+.17*(i%3),.43);
-      shard.position.copy(rock.position);shard.position.y+=shard.scale.y*.67;
-      shard.rotation.set(0,-a,-r*.47,'YXZ');
-      marker.add(rock,shard);
-    }
-    m.add(bake(marker), glowSprite(col, 3.4, .41));
-    m.position.copy(d.pos); m.position.y = this.env.height(d.pos.x, d.pos.z) + 1;
-    m.rotation.y=(d.pos.x*.347+d.pos.z*.719)%6.28;
-    this.scene.add(m);
-    if (d.commodity === 'ore') fitKit(m, 'seam', [placement(0, -1.22, 0, 3.6, 2.5, 3.2)], marker);
-    this.deposits.push({ ...d, mesh: m, pos: m.position });
-  }
-
   playerHit(dmg, dtype) {
     if (!this.me.alive) return;
     const d = DAMAGE_TYPES[dtype] || DAMAGE_TYPES.energy;
@@ -467,6 +443,7 @@ export class OnFootMode {
     const targets = [this.meProxy, ...this.actors.map(a => a.proxy)];
     this.proj.update(dt, targets);
     if (this.death) return;
+    for (const d of this.extracting) if (d.update(dt)) this.extracting.delete(d);
     for (const c of this.crates) {
       if (c.opened || c.pos.distanceToSquared(me.pos)<10000) c.update(dt,this.time);
     }
@@ -633,7 +610,14 @@ export class OnFootMode {
     let best = null, bd = 3.2;
     for (const a of this.actors) if (a.team === 'p' && a.npc && !a.companion) { const d = a.pos.distanceTo(p); if (d < bd) { bd = d; best = { type: 'talk', a, label: `Talk to ${a.npc.name} (${a.quartermaster ? 'Quartermaster' : a.npc.roleName})` }; } }
     for (const c of this.crates) { const d = c.pos.distanceTo(p); if (d < bd) { bd = d; best = { type: 'crate', c, label: cacheLabel(c) }; } }
-    for (const dp of this.deposits) { const d = dp.pos.distanceTo(p); if (d < bd + 0.8) { bd = d; best = { type: 'mine', d: dp, label: `Extract ${dp.label}` }; } }
+    // Keep the longer reach for a vein, but never replace a closer prompt.
+    for (const dp of this.deposits) {
+      const d=dp.pos.distanceTo(p);
+      if (d >= (best ? bd : 4)) continue;
+      bd=d;
+      const n=yieldLeft(dp,this.ps.mining);
+      best={type:'mine',d:dp,label:`Extract ${dp.label} · ${n}${dp.remaining ? ' left' : ''}`};
+    }
     return best;
   }
   doInteract(it) {
@@ -654,15 +638,19 @@ export class OnFootMode {
       }
     } else if (it.type === 'mine') {
       const d = it.d;
-      const n = d.remaining ?? Math.max(1, Math.round(d.amount * this.ps.mining));
+      const index=this.deposits.indexOf(d);
+      if (index<0) return;
+      const n=yieldLeft(d,this.ps.mining);
       const got = g.addCargo(d.commodity, n);
       if (got > 0) {
         g.ui.toast(`+${got} ${d.label}`, '#ffd34d');
         d.remaining = n - got;
+        d.extract(n,d.remaining);
+        this.extracting.add(d);
         g.addXP(got + (d.remaining ? 0 : 4), null);
         if (d.remaining) return;
         rewardTeam(this, 4);
-        this.scene.remove(d.mesh); disposeTree(d.mesh); this.deposits.splice(this.deposits.indexOf(d), 1);
+        this.deposits.splice(index,1);
       }
     }
   }

@@ -51,6 +51,7 @@
 - [x] Exploration polish · Refine all eight biomes, ruin sites and loot containers
 - [x] Exploration polish · Vary ruin layouts, biome landmarks, lighting and settlement activity
 - [x] Exploration polish · Terrain relief, natural rock formations, weather and architecture
+- [x] Exploration polish · Moving foliage, local shadows, mineral extraction and cache feedback
 - [ ] 0.20 · Prototype settlement emergencies and time-limited relief contracts
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
@@ -399,6 +400,20 @@ Patrols alternate with feeding and rest. A flyer can glide between wingbeats. On
 **Architecture.** Pirate compounds have shuttered loading bays, signal dishes, refinery stacks and a service hub. Their original walls remain solid. Bronze scales, collars and recessed dials mark the ruins. Utility panels, recessed drains and illuminated medical crosses distinguish settlement services.
 
 **Review.** Run [weathering checks](../tests/weathering.mjs) for geometry, roof bounds, weather continuity and batching. The [surface browser test](../tests/surface-test.py) checks shader compilation, clock playback, rocks, camps and loot. The [settlement browser test](../tests/settlement-test.py) checks weather inside and outside the hall along with the trade and contract loop.
+
+### Exploration polish · Light, vegetation and loot
+
+![Polar buildings casting shadows on the snow](images/polar-shadows.jpg)
+
+**Lighting and movement.** On Medium and High, sunlight casts shadows from nearby buildings, rock, ships, characters and vegetation. Wind moves the procedural trees, bushes and smaller plants on the gameplay clock. The shadow pass uses the same bending motion. Low retains projected ground shading without a second camera. Distance filtering reduces the number of instances sent to the GPU without moving the original placements or collision boundaries.
+
+![Ore, crystal, relic and a depleted bed](images/mineral-beds.jpg)
+
+**Mining.** Veins sit on the slope and match the scanner colours. The prompt includes the available yield. Partial extraction chips the vein down and leaves the rest for another trip to the hold. An exhausted bed stays visible for the current landing. Reusing a stale interaction cannot remove a second deposit or pay another reward.
+
+**Containers.** When the inventory fills, the open case projects a symbol for the next waiting reward in its rarity colour. The prompt identifies a single remaining item by name and still lists pending relic cargo. Original loot rolls and inventory rules apply.
+
+**Review.** The [lighting checks](../tests/surface-light.mjs) cover the shadow budget, model loading, wind and instance lists. The [surface review](../tests/surface-test.py) covers mining retries, residual loot and every biome. The [touch test](../tests/coast-touch.py) reports rendering cost on the coastal route.
 
 **Backlog.** Settlement emergencies and relief contracts remain unstarted.
 

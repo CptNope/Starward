@@ -238,6 +238,8 @@ Orange survey circles mark local hazards. The on-foot HUD shows the distance, sa
 
 - **Faction settlements** have merchants, medics and engineers. Engineers and scientists can teach you a skill point.
 - **Pirate camps** are hostile and guard caches.
+- **Mining** shows how much you can extract. A partially worked seam still glows. A bare, dark bed is exhausted for this visit. Look for blue crystal tips or a brass ring around a violet relic.
+- **Open cases** project a coloured symbol while rewards are waiting. Make space in your inventory for equipment or the cargo hold for a Xeno Relic, then return before leaving the area.
 - **Weather** can change visibility while you explore. Market awnings and service roofs keep rain off the screen. Watch your hazard indicator and marked field boundaries to judge exposure.
 - **Landmarks** help you find the original landing area. Look for a coral crown on Oceanic worlds, for example, or a cluster of glowing parasols on Toxic worlds. A new landing point can put the landmark farther away.
 - **Markets** display local goods under striped awnings. The merchant stays between the display counters. Passing residents are background characters.
