@@ -26,7 +26,11 @@ async def setup(p, touch=False, pad=False, viewport=(1280,720)):
     await pg.goto(URL); await pg.evaluate("localStorage.clear(); localStorage.setItem('starward-settings', JSON.stringify({quality:0, autoQuality:false, bloom:false}))"); await pg.reload(); await pg.wait_for_timeout(900)
     return b, pg, errs
 
-async def frames(pg, n=3): await pg.wait_for_timeout(int(n * 40))
+async def frames(pg, n=3):
+    # Keep the minimum delay but also wait until the game has polled the input.
+    # Software GL can take longer than 40 ms to finish the first menu frame.
+    await asyncio.gather(pg.wait_for_timeout(int(n * 40)),
+                         pg.evaluate("()=>new Promise(done=>requestAnimationFrame(()=>done(true)))"))
 async def st(pg, js): return await pg.evaluate(js)
 async def calm(pg):  # clear enemies/spawns so tests are deterministic
     await pg.evaluate("()=>{ const s=game.mode; if(s.kind!=='space') return; s.spawnTimer=1e9; s.proj.clear(); s.player.lastHit=-99; s.ships.filter(x=>!x.isPlayer).forEach(x=>s.removeShip(x)); s.ships=s.ships.filter(x=>x.isPlayer); s.player.hull=s.player.st.hullMax; }")
@@ -97,7 +101,7 @@ async def test_kbm(p):
     check(G,"idle gamepad plugged in keeps mouse aim on", await st(pg,"()=>game.mode.mouseAim"))
     await pg.evaluate("()=>{ window.__padOn = false; }")
     # losing the pointer lock (Esc / alt-tab) pauses instead of handing steering to the cursor
-    real = await pg.evaluate("async ()=>{ if (document.pointerLockElement) { const p = new Promise(r => document.addEventListener('pointerlockchange', r, { once: true })); document.exitPointerLock(); await p; return 'real lock released'; } game.input.locked = true; document.dispatchEvent(new Event('pointerlockchange')); return 'simulated'; }"); await frames(pg,3)
+    real = await pg.evaluate("async ()=>{ if (document.pointerLockElement) { const p = new Promise(r => document.addEventListener('pointerlockchange', r, { once: true })); document.exitPointerLock(); await p; return 'real lock released'; } game.input.locked = true; document.dispatchEvent(new Event('pointerlockchange')); return 'simulated'; }")
     print('lock release:', real)
     check(G,"losing mouse capture pauses the game", await st(pg,"()=>game.ui.modal")=='pause')
     await pg.keyboard.press("Escape"); await frames(pg,2)
@@ -122,14 +126,16 @@ async def test_kbm(p):
     await pg.keyboard.press("KeyE"); await pg.wait_for_timeout(300); check(G,"E opens the landing map", await st(pg,"()=>game.ui.modal")=='landing')
     box = await pg.locator('#landmap').bounding_box(); await pg.mouse.click(box['x']+box['width']*0.3, box['y']+box['height']*0.3); await frames(pg,3)
     sel = await st(pg,"()=>game.ui.land.sel"); check(G,"clicking the map moves the landing marker", abs(sel['x']+180)<12 and abs(sel['z']+180)<12, sel)
+    expected_pad = await st(pg,"()=>game.ui.land.env.resolvePad(game.ui.land.sel)")
     await pg.keyboard.press("Enter"); await frames(pg,4); check(G,"Enter starts the descent", await st(pg,"()=>game.ui.modal===null && !!game.mode.descent"))
     await pg.wait_for_function(ON_GROUND, timeout=20000)
     check(G,"landed on foot", await st(pg,"()=>game.mode.kind")=='ground')
-    check(G,"the pad is where the map was clicked", await st(pg,"()=>{ const p=game.mode.env.pad, s=game.mode.env.sites; return Math.hypot(p.x+180,p.z+180)<70 && s.every(q=>Math.hypot(q.x-p.x,q.z-p.z)>=61.9); }"))
+    check(G,"pad matches the safe survey marker", await st(pg,"()=>game.mode.env.pad")==expected_pad)
+    check(G,"pad clears sites and water", await st(pg,"()=>{const e=game.mode.env,p=e.pad; return (!e.biome.water || e.padY>e.waterY) && e.sites.every(q=>Math.hypot(q.x-p.x,q.z-p.z)>=61.9)}"))
     await pg.wait_for_function("()=>game.mode.intro && game.mode.intro.t>0.6", timeout=10000)
     p0 = await st(pg,"()=>game.mode.me.pos.toArray()"); await pg.keyboard.down("KeyW"); await pg.wait_for_timeout(250); await pg.keyboard.up("KeyW"); p1 = await st(pg,"()=>game.mode.me.pos.toArray()")
     check(G,"controls are held during the touchdown", p0==p1 and await st(pg,"()=>!!game.mode.intro"))
-    await pg.keyboard.press("Space"); await frames(pg,4); check(G,"Space skips the touchdown", await st(pg,"()=>!game.mode.intro && Math.abs(game.mode.env.shipMesh.position.y-3.2)<0.01 && game.mode.me.onGround"))
+    await pg.keyboard.press("Space"); await frames(pg,4); check(G,"Space skips the touchdown", await st(pg,"()=>!game.mode.intro && Math.abs(game.mode.env.shipMesh.position.y-game.mode.env.padY-3.2)<0.01 && game.mode.me.onGround"))
     await pg.evaluate("()=>{ game.input.locked=true; }")
     p0 = await st(pg,"()=>game.mode.me.pos.toArray()"); await pg.keyboard.down("KeyW"); await pg.wait_for_timeout(400); await pg.keyboard.up("KeyW"); p1 = await st(pg,"()=>game.mode.me.pos.toArray()")
     check(G,"W walks forward", ((p1[0]-p0[0])**2+(p1[2]-p0[2])**2)**.5>0.5)
@@ -160,13 +166,17 @@ async def test_kbm(p):
     check(G,"V toggles first person on foot", fp!=await st(pg,"()=>game.mode.fp"))
     await pg.evaluate("()=>{ const m=game.mode; m.me.pos.copy(m.exit.pos); }"); await frames(pg,3)
     pr = await st(pg,"()=>document.querySelector('#prompt').textContent"); check(G,"exit prompt names the E key", pr.startswith('E · '), pr)
-    await pg.keyboard.press("KeyE"); await pg.wait_for_timeout(1200); check(G,"E at the ship takes off", await st(pg,"()=>game.mode.kind")=='space')
+    await pg.keyboard.press("KeyE"); await pg.wait_for_function("()=>game.mode.kind==='space'",timeout=20000); check(G,"E at the ship takes off", await st(pg,"()=>game.mode.kind")=='space')
     check(G,"no page errors", not errs, errs[:3]); await b.close()
 
 # ---------------------------------------------------------------- gamepad
 async def pad_btn(pg, i, hold=120):
-    await pg.evaluate(f"()=>{{ window.__pad.buttons[{i}].pressed=true; window.__pad.buttons[{i}].value=1; }}"); await pg.wait_for_timeout(hold)
-    await pg.evaluate(f"()=>{{ window.__pad.buttons[{i}].pressed=false; window.__pad.buttons[{i}].value=0; }}"); await pg.wait_for_timeout(90)
+    # A slow render can otherwise swallow an entire synthetic button press.
+    # Confirm that the game polled both states even on software WebGL.
+    await pg.evaluate(f"()=>{{ window.__pad.buttons[{i}].pressed=true; window.__pad.buttons[{i}].value=1; }}")
+    await asyncio.gather(pg.wait_for_timeout(hold), pg.wait_for_function("i=>game.input.gpPrev[i]",arg=i))
+    await pg.evaluate(f"()=>{{ window.__pad.buttons[{i}].pressed=false; window.__pad.buttons[{i}].value=0; }}")
+    await asyncio.gather(pg.wait_for_timeout(90), pg.wait_for_function("i=>!game.input.gpPrev[i]",arg=i))
 async def pad_axes(pg, ax): await pg.evaluate(f"()=>{{ window.__pad.axes={json.dumps(ax)}; }}")
 async def focused(pg): return await st(pg,"()=>{ const e=document.querySelector('.gpfocus'); return e ? (e.dataset.a||'')+':'+e.textContent.trim().slice(0,20) : null; }")
 async def pad_nav_to(pg, text, dirs=(13,15,12,14), tries=24):
@@ -258,9 +268,10 @@ async def test_pad(p):
     await pad_btn(pg, 0); await pg.wait_for_timeout(350); check(G,"A opens the landing map", await st(pg,"()=>game.ui.modal")=='landing')
     check(G,"landing map highlights Land at the marker", await st(pg,"()=>document.querySelector('#overlay .gpfocus')?.dataset.v")=='sel')
     await pad_btn(pg, 13); await pg.wait_for_timeout(200); check(G,"D-pad moves to a landing site", await st(pg,"()=>document.querySelector('#overlay .gpfocus')?.dataset.v")=='0')
+    expected_pad = await st(pg,"()=>{ const e=game.ui.land.env,s=e.sites[0],d=Math.hypot(s.x,s.z); return e.resolvePad({x:s.x-s.x/d*62,z:s.z-s.z/d*62}) }")
     await pad_btn(pg, 0); await pg.wait_for_timeout(200); check(G,"A starts the descent", await st(pg,"()=>game.ui.modal===null && !!game.mode.descent"))
     await pg.wait_for_function(ON_GROUND, timeout=20000); await pg.wait_for_function("()=>game.mode.intro && game.mode.intro.t>0.6", timeout=10000)
-    check(G,"landed beside the chosen site", await st(pg,"()=>{ const p=game.mode.env.pad, s=game.mode.env.sites[0]; return Math.abs(Math.hypot(s.x-p.x,s.z-p.z)-62)<1; }"))
+    check(G,"landed at the safe approach to the selected site", await st(pg,"()=>game.mode.env.pad")==expected_pad)
     await pad_btn(pg, 0); await pg.wait_for_timeout(200); check(G,"A skips the touchdown without jumping", await st(pg,"()=>!game.mode.intro && game.mode.me.onGround"))
     p0 = await st(pg,"()=>game.mode.me.pos.toArray()"); await pad_axes(pg,[0,-0.9,0,0]); await pg.wait_for_timeout(400); await pad_axes(pg,[0,0,0,0]); p1 = await st(pg,"()=>game.mode.me.pos.toArray()")
     check(G,"left stick walks", ((p1[0]-p0[0])**2+(p1[2]-p0[2])**2)**.5>0.5)
@@ -280,7 +291,7 @@ async def test_pad(p):
     await pad_btn(pg, 13); check(G,"D-pad down uses a medkit", await st(pg,"()=>game.mode.me.hp")>10)
     await pg.evaluate("()=>{ const m=game.mode; m.me.pos.copy(m.exit.pos); }"); await pg.wait_for_timeout(200)
     pr = await st(pg,"()=>document.querySelector('#prompt').textContent"); check(G,"exit prompt shows the B button", pr.startswith('B · '), pr)
-    await pad_btn(pg, 1); await pg.wait_for_timeout(1300); check(G,"B at the ship takes off", await st(pg,"()=>game.mode.kind")=='space')
+    await pad_btn(pg, 1); await pg.wait_for_function("()=>game.mode.kind==='space'",timeout=20000); check(G,"B at the ship takes off", await st(pg,"()=>game.mode.kind")=='space')
     # death screen reachable by pad
     await pg.evaluate("()=>{ const P=game.mode.player; P.hit(1e9,'kinetic',null); }"); await pg.wait_for_timeout(1500)
     if await st(pg,"()=>game.ui.modal")=='death':
@@ -387,7 +398,7 @@ async def test_touch(p):
     await pg.evaluate("()=>{ game.player.inventory.push({id:'mk3', kind:'medkit', name:'Medkit', tier:0, level:1}); game.mode.me.hp = 10; }")
     await hold("[data-b=heal]"); check(G,"HEAL button uses a medkit", await st(pg,"()=>game.mode.me.hp")>10)
     await pg.evaluate("()=>{ const m=game.mode; m.me.pos.copy(m.exit.pos); }"); await pg.wait_for_timeout(200)
-    await hold("[data-b=use]"); await pg.wait_for_timeout(1300); check(G,"USE at the ship takes off", await st(pg,"()=>game.mode.kind")=='space')
+    await hold("[data-b=use]"); await pg.wait_for_function("()=>game.mode.kind==='space'",timeout=20000); check(G,"USE at the ship takes off", await st(pg,"()=>game.mode.kind")=='space')
     # layout: top buttons must not cover the target panel or each other on a phone
     await spawn_enemy(pg); await hold("[data-b=tgt]"); await pg.wait_for_timeout(200)
     ov = await st(pg,"""()=>{ const a=document.querySelector('#ttop').getBoundingClientRect(), t=document.querySelector('#tpanel'); if(!t||getComputedStyle(t).display==='none') return 'no panel'; const b=t.getBoundingClientRect(); return !(a.right<b.left||a.left>b.right||a.bottom<b.top||a.top>b.bottom); }""")

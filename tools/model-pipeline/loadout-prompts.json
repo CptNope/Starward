@@ -1,0 +1,24 @@
+{
+  "size": 640,
+  "count": 4,
+  "concepts": [
+    {
+      "id": "cannon",
+      "seed": 10210,
+      "prompt": "Stylized 3D hard surface sci-fi game asset of a single detachable starfighter beam cannon pod, horizontal long double armored barrels extending toward the left of frame, chunky ribbed muzzle rings, rectangular engine block at the right, ivory titanium shell, dark graphite barrel, orange trim and cyan coils, no grip or stock, side profile from slightly above. Standalone object centered in frame with margin, clean bold mechanical shapes, soft even studio lighting, plain light grey background, floating, no stand, no base, no ground, no shadow, no text, no people, no hands, no other objects.",
+      "selectedSeed": 10213
+    },
+    {
+      "id": "carbine",
+      "seed": 10220,
+      "prompt": "Stylized 3D hard surface sci-fi game asset of a single futuristic expedition pulse carbine, compact angular white ceramic housing, short thick charcoal barrel pointing LEFT, orange stock on RIGHT, thick pistol grip below with sturdy hand guard, a small cyan sight, no magazine protrusions, flat side view. Standalone object centered in frame with margin, clean bold mechanical shapes, soft even studio lighting, plain light grey background, floating, no stand, no base, no ground, no shadow, no text, no people, no hands, no other objects.",
+      "selectedSeed": 10223
+    },
+    {
+      "id": "capacitor",
+      "seed": 10230,
+      "prompt": "Stylized 3D hard surface sci-fi game asset of a single tall vertical starship power capacitor cartridge, teal ribbed segmented cylindrical energy core captured between chunky white mechanical armored collars with black metal struts, orange safety index tabs, symmetric machine, industrial science fiction, front view slightly above. Standalone object centered in frame with margin, clean bold mechanical shapes, soft even studio lighting, plain light grey background, floating, no stand, no base, no ground, no shadow, no text, no people, no hands, no other objects.",
+      "selectedSeed": 10230
+    }
+  ]
+}

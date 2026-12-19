@@ -1,14 +1,20 @@
 import * as THREE from 'three';
+import { shipSound } from './field-sound.js';
+import { baseAt } from './bases.js';
 import { RNG, hashInts, hashStr, clamp } from './rng.js';
 import { HULL_CLASSES, DAMAGE_TYPES, BIOMES, TIERS } from './data.js';
 import { getSystem, genShipDef, hostileToPlayer, factionsAtWar } from './gen/universe.js';
 import { genLoot, genItem } from './gen/items.js';
 import { shipStats, changeRep } from './player.js';
 import { glowSprite, planetTexture, nebulaTexture, starfield, disposeTree, mat, litMat } from './models.js';
-import { buildShip } from './ships.js';
+import { makeSites } from './surface.js';
+import { buildShip, playerHull } from './ships.js';
 import { buildStation, stationKind } from './stations.js';
 import { Q } from './quality.js';
 import { buildRocks, updateRocks, spawnWingmen, wingTarget, flyFormation, wingmanDown, spawnSignal, updateSignals } from './spacefeatures.js';
+import { recoil, syncHull } from './loadout.js';
+import { drivePlumes, distantFleet, orbitalLight, ringBands } from './flight-art.js';
+import { Cockpit } from './helm.js';
 import { Projectiles, fireWeapon } from './projectiles.js';
 
 const FWD = new THREE.Vector3(0, 0, -1), UP = new THREE.Vector3(0, 1, 0);
@@ -35,7 +41,7 @@ class Ship {
     const color = opts.ally ? 0x5be37d : def.faction !== null && def.faction !== undefined ? mode.U.factions[def.faction].color : (this.isPlayer ? 0x4dd6ff : 0xaaaaaa);
     const hc = HULL_CLASSES.find(h => h.id === def.cls);
     this.hc = hc; this.turrets = hc.turrets || 0;
-    this.mesh = buildShip(def.seed, hc.size * 2.2, this.isPlayer ? 0x4dd6ff : color, hc.id);
+    this.mesh = this.isPlayer ? playerHull(mode.game.player, hc.size * 2.2) : buildShip(def.seed, hc.size * 2.2, color, hc.id);
     this.pos = this.mesh.position; this.quat = this.mesh.quaternion;
     this.vel = new THREE.Vector3(); this.throttle = opts.throttle ?? 0.6;
     this.radius = this.mesh.userData.radius * 0.9;
@@ -58,6 +64,7 @@ class Ship {
   refreshPlayerStats(init) {
     const p = this.mode.game.player;
     this.st = shipStats(p);
+    syncHull(this.mesh, p);
     if (init) { this.hull = p.ship.hull * this.st.hullMax; this.shield = p.ship.shield * this.st.shieldMax; this.energy = p.ship.energy * this.st.energyMax; this.missiles = Math.min(p.ship.missiles ?? this.st.missileCap, this.st.missileCap); }
     this.hull = Math.min(this.hull, this.st.hullMax); this.shield = Math.min(this.shield, this.st.shieldMax);
   }
@@ -78,18 +85,23 @@ class Ship {
   }
   hit(dmg, dtype, src) {
     if (!this.alive) return;
+    const hadShield=this.shield>0, healthy=this.hull>this.st.hullMax*.25;
     const dt = DAMAGE_TYPES[dtype] || DAMAGE_TYPES.energy;
     this.lastHit = this.mode.time;
     let ionHit = dtype === 'ion';
     if (this.shield > 0) {
       const sd = dmg * dt.shield;
-      if (sd <= this.shield) { this.shield -= sd; this.onDamaged(src); return; }
+      if (sd < this.shield) { this.shield -= sd; this.onDamaged(src); return; }
       dmg = (sd - this.shield) / dt.shield; this.shield = 0;
     }
     let hd = dmg * dt.hull * (100 / (100 + (this.st.armor || 0) * 4));
     this.hull -= hd;
     this.onDamaged(src);
     if (this.hull <= 0) this.mode.shipDown(this, src, ionHit);
+    else if (this.isPlayer) {
+      if (healthy && this.hull<=this.st.hullMax*.25) this.mode.game.comms.computer('hull');
+      else if (hadShield && !this.shield) this.mode.game.comms.computer('shield');
+    }
   }
   onDamaged(src) {
     const owner = src && src.owner;
@@ -112,6 +124,8 @@ export class SpaceMode {
   init() {
     const g = this.game, sys = this.sys;
     this.scene = new THREE.Scene();
+    this.drawTraffic=distantFleet(this.scene);
+    this.drawExhaust=drivePlumes(this.scene);
     this.camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 1, 210000);
     // sky
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(160000, 24, 12), new THREE.MeshBasicMaterial({ map: nebulaTexture(sys.id * 7 + 3, (sys.id * 0.137) % 1), side: THREE.BackSide, depthWrite: false }));
@@ -131,14 +145,17 @@ export class SpaceMode {
     this.planets = sys.planets.map(p => {
       const biome = BIOMES.find(b => b.id === p.biome);
       const m = new THREE.Mesh(new THREE.SphereGeometry(p.radius, Q.tier ? 48 : 32, Q.tier ? 32 : 20), litMat({ map: planetTexture(p), roughness: 0.9, metalness: 0 }));
+      orbitalLight(m.material,biome);
       m.position.fromArray(p.pos); m.rotation.z = p.incl * 4;
       const atmo = glowSprite(biome.sky, p.radius * 2.7, 0.45); m.add(atmo);
       if (p.rings) {
         const ring = new THREE.Mesh(new THREE.RingGeometry(p.radius * 1.4, p.radius * 2.2, Q.tier ? 64 : 32), new THREE.MeshBasicMaterial({ color: biome.ground[2], side: THREE.DoubleSide, transparent: true, opacity: 0.35 }));
+        ringBands(ring.material,p.radius);
         ring.rotation.x = Math.PI / 2 + 0.3; m.add(ring);
       }
       this.scene.add(m);
-      return { data: p, mesh: m, pos: m.position, radius: p.radius };
+      const ports = makeSites(this.U, sys, p).filter(s => s.kind === 'faction').map(s => s.faction);
+      return { data: p, mesh: m, pos: m.position, radius: p.radius, ports };
     });
     // stations
     this.stations = sys.stations.map(s => {
@@ -165,10 +182,28 @@ export class SpaceMode {
     this._pendingBelts = sys.belts;
     this.proj = new Projectiles(this.scene, {
       scale: 6, max: 500,
+      onFire:(item,pos,owner)=>{
+        const audio=this.game.audio, body=item.kind==='missile'?1.6:1.29;
+        if (owner?.isPlayer) {
+          if (audio.throttle('shipShot',65)) audio.discharge(item.weapon.dtype,body,.64,0,true);
+        } else {
+          const mix=shipSound(this,pos,920);
+          if (mix) audio.discharge(item.weapon.dtype,body,mix.gain*.49,mix.pan,false,mix.cutoff);
+        }
+      },
       canHit: (o, t) => this.canHit(o, t),
       // your own gunfire gets a slightly generous hit box against ships, so near misses on a small fighter count
       grace: (p, t) => p.owner && p.owner.isPlayer && !p.missile && t.hc ? clamp(t.radius * 0.5, 4, 8) : 0,
-      onHit: (t, dmg, dtype, p, crit) => { t.hit(dmg, dtype, p); if (p.leech && p.owner && p.owner.alive) p.owner.hull = Math.min(p.owner.st.hullMax, p.owner.hull + dmg * p.leech); if (p.owner && p.owner.isPlayer) this.game.ui.hitMarker(crit); },
+      onHit: (t,dmg,dtype,p,crit) => {
+        const shield=t.shield;
+        t.hit(dmg,dtype,p);
+        if (p.leech && p.owner?.alive) p.owner.hull=Math.min(p.owner.st.hullMax,p.owner.hull+dmg*p.leech);
+        if (p.owner?.isPlayer) this.game.ui.hitMarker(crit);
+        const mix=shipSound(this,t.isPlayer ? p.owner?.pos || p.pos : t.pos,970);
+        const kind=shield>0 ? (t.shield>0?'shield':'break') : 'metal';
+        if (t.isPlayer) this.game.audio.contact(kind,.76,mix?.pan||0);
+        else if (mix && t.alive) this.game.audio.contact(kind,.53*mix.gain,mix.pan,mix.cutoff);
+      },
     });
     // player
     const pdata = g.player;
@@ -186,6 +221,24 @@ export class SpaceMode {
     g.ui.toast(`Entered ${sys.name} — ${sys.owner !== null ? this.U.factions[sys.owner].name : 'Unclaimed space'} · Threat ${sys.danger}`, '#9fd8ff');
     this.camPos = this.player.pos.clone().add(new THREE.Vector3(0, 20, 60).applyQuaternion(this.player.quat));
     this.camera.position.copy(this.camPos);
+  }
+  syncVisuals() { syncHull(this.player.mesh, this.game.player); }
+  replacePlayerHull() {
+    const old = this.player, P = this.game.player;
+    const next = new Ship(this, { name: P.ship.name, cls: P.ship.cls, faction: null, level: P.level,
+      seed: hashStr(P.ship.name + P.ship.cls), loadout: {} }, { player: true, throttle: 0 });
+    next.pos.copy(old.pos); next.quat.copy(old.quat);
+    this.removeShip(old);
+    this.ships = this.ships.filter(s => s.alive);
+    for (const ship of this.ships) {
+      if (ship.target === old) ship.target = next;
+      if (ship.aggro.delete(old)) ship.aggro.add(next);
+    }
+    this.player = next;
+    this.ships.push(next); this.scene.add(next.mesh);
+    if (!this.target?.alive) this.target = null;
+    this.cruise = 0; this.cruiseOn = false; this.aimDir = null;
+    this.updateCamera(0);
   }
   placePlayer() {
     const a = this.arrival, p = this.player;
@@ -248,6 +301,7 @@ export class SpaceMode {
       s.pos.copy(center).add(new THREE.Vector3(r.range(-spread, spread), r.range(-80, 80), r.range(-spread, spread)));
       s.quat.setFromEuler(new THREE.Euler(0, r.range(0, 6.28), 0));
       s.role = role; s.waypoint = this.randomPointNear(r);
+      if (role === 'derelict') s.derelict = true;
       if (role === 'raid' || bounty) s.hunter = true;
       if (disabled) { s.disabled = true; s.hull = s.st.hullMax * 0.1; s.shield = 0; s.state = 'disabled'; s.throttle = 0; }
       this.scene.add(s.mesh); this.ships.push(s); out.push(s);
@@ -293,6 +347,9 @@ export class SpaceMode {
   shipDown(s, src, ion) {
     if (!s.alive) return;
     const killer = src && src.owner;
+    const mix=shipSound(this,s.pos,1300);
+    const blast=()=>{ if (mix) this.game.audio.contact('blast',.85*mix.gain,mix.pan,mix.cutoff); };
+    if (s.isPlayer || s.ally) blast();
     if (s.isPlayer) { s.alive = false; this.proj.explosion(s.pos.clone(), 80); this.player.mesh.visible = false; this.game.onPlayerDeath('space'); return; }
     if (s.ally) { s.alive = false; this.proj.explosion(s.pos.clone(), 40 * s.hc.size); this.scene.remove(s.mesh); disposeTree(s.mesh); wingmanDown(this, s); return; }
     const byPlayer = killer && (killer.isPlayer || killer.ally);
@@ -303,6 +360,7 @@ export class SpaceMode {
       if (byPlayer) this.rewardKill(s, true);
       return;
     }
+    blast();
     s.alive = false;
     this.proj.explosion(s.pos.clone(), 40 * s.hc.size);
     if (s.turrets) for (let i = 0; i < 6; i++) this.proj.explosion(s.pos.clone().add(_v.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(s.radius * 1.5)), 60 * s.hc.size);
@@ -349,6 +407,8 @@ export class SpaceMode {
     this.time += dt;
     const g = this.game, inp = g.input, p = this.player, ui = g.ui;
     if (this.descent) this.updateDescent(dt); else if (p.alive) this.controlPlayer(dt, inp);
+    if (g.mode !== this) return;
+    recoil(p.mesh,dt);
     if (this.jumpSpool) { const j = this.jumpSpool; j.t -= dt; if (!p.alive) this.jumpSpool = null; else if (j.t <= 0) { this.jumpSpool = null; g.doJump(j.sysId); } }
     for (const s of this.ships) if (!s.isPlayer && s.alive) this.updateAI(s, dt);
     // physics + regen
@@ -434,6 +494,7 @@ export class SpaceMode {
         pitch += clamp(e.pitch * 4, -1, 1) * k * (1 - Math.min(1, Math.abs(pitch)));
       }
     }
+    this.stickYaw = yaw; this.stickPitch = pitch; this.stickRoll = roll;
     const turn = st.turn * (this.cruiseOn ? 0.35 : 1);
     p.steer(yaw * turn, pitch * turn, roll * turn * 1.4, dt);
     // throttle
@@ -447,9 +508,9 @@ export class SpaceMode {
     if (inp.pressed('KeyC') || inp.gpPressed(10)) {
       if (this.cruiseOn) this.cruiseOn = false;
       else if (this.enemiesNear(2200)) g.ui.toast('Cruise blocked — hostiles nearby', '#ff7a5a');
-      else { this.cruiseOn = true; g.ui.toast('Cruise drive engaged', '#9fd8ff'); }
+      else { this.cruiseOn = true; g.comms.computer('cruise'); g.ui.toast('Cruise drive engaged', '#9fd8ff'); }
     }
-    if (this.cruiseOn && this.time - p.lastHit < 0.5) { this.cruiseOn = false; g.ui.toast('Cruise interrupted!', '#ff7a5a'); }
+    if (this.cruiseOn && this.time - p.lastHit < 0.5) { this.cruiseOn = false; g.comms.computer('interrupt'); g.ui.toast('Cruise interrupted!', '#ff7a5a'); }
     this.cruise = THREE.MathUtils.lerp(this.cruise, this.cruiseOn ? 1 : 0, 1 - Math.exp(-(this.cruiseOn ? 0.8 : 3) * dt));
     let speed = st.speed * p.throttle * (p.boosting ? st.boost : 1);
     speed = THREE.MathUtils.lerp(speed, st.speed * st.cruise, this.cruise);
@@ -509,10 +570,11 @@ export class SpaceMode {
       const cost = w.weapon.energy;
       if (p.energy < cost) return;
       p.energy -= cost;
+      const gun=p.mesh.userData.guns[i];
+      if (gun) gun.elapsed=0;
       p.cool[i] = 1 / (w.weapon.rate * st.weaponMods.rate);
       const o = muz[i % muz.length].clone().applyQuaternion(p.quat).add(p.pos);
       fireWeapon(this.proj, w, o, aim, p, st.weaponMods, p.vel);
-      this.game.audio?.shot(w.weapon.dtype);
     });
   }
   firePlayerMissile() {
@@ -550,6 +612,7 @@ export class SpaceMode {
   // Landing: pick a site on the survey map, then the ship dives into the atmosphere on its own.
   beginLanding(pl) { this.jumpSpool = null; this.game.ui.landing(this, pl); }
   startDescent(pl, site) {
+    this.game.comms.computer('approach');
     this.descent = { pl, site, t: 0 }; this.cruiseOn = false; this.cruise = 0;
     this.game.ui.toast(`Beginning descent to ${pl.data.name}`, '#9fd8ff');
   }
@@ -560,7 +623,13 @@ export class SpaceMode {
     const down = _v.copy(d.pl.pos).sub(p.pos).normalize();
     p.steerToward(down, dt, 1.6); p.throttle = 1; p.boosting = false;
     p.vel.lerp(_v2.copy(down).multiplyScalar(Math.max(140, p.st.speed)), 1 - Math.exp(-2.5 * dt));
-    if (d.t > DESCENT_TIME - 0.9 && !d.fx) { d.fx = true; g.ui.entryFx(true); g.audio.warp && g.audio.warp(); }
+    if (d.t > DESCENT_TIME - 0.9 && !d.fx) {
+      d.fx = true;
+      g.ui.entryFx(true);
+      if (!g.audio.ambience?.start('entryRush',{gain:.46,rate:1.7,effect:true})) {
+        g.audio.voice(720,160,.85,.33,'noise');
+      }
+    }
     if (d.t >= DESCENT_TIME) { this.descent = null; p.vel.set(0, 0, 0); g.land(this, d.pl.data, d.site); }
   }
   findInteract() {
@@ -729,22 +798,52 @@ export class SpaceMode {
       if (c.life <= 0) { this.scene.remove(c.mesh); disposeTree(c.mesh); this.crates.splice(i, 1); }
     }
   }
+  // Restoring a saved cockpit preference can query the HUD before init
+  // has installed the player in the destination system.
+  get seated() { return this.viewMode === 1 && !this.descent && !!this.player?.alive; }
+  prepareCockpit(camera=this.camera) {
+    this.drawTraffic(this,camera,this.game.renderer.domElement.height);
+    this.drawExhaust(this);
+    const p = this.player;
+    p.mesh.visible = p.alive && !this.seated;
+    if (!this.seated) return false;
+    if (this.cockpit?.cls !== p.hc.id || this.cockpit.low !== Q.lambert) {
+      this.cockpit?.dispose();
+      this.cockpit = new Cockpit(p.hc.id);
+    }
+    this.cockpit.update(this);
+    return true;
+  }
   updateCamera(dt) {
     const p = this.player, cam = this.camera;
     const size = p.hc.size * 2.2;
-    const off = [new THREE.Vector3(0, 7 * size, 26 * size), (p.mesh.userData.cockpit || new THREE.Vector3(0, 2.2 * size, 4 * size)).clone(), new THREE.Vector3(0, 13 * size, 52 * size)][this.viewMode] || new THREE.Vector3(0, 7 * size, 26 * size);
+    // Ease out on narrow screens to keep the wings in frame. Switching
+    // away from the seat starts outside the hull, never inside the model.
+    const off=_v3;
+    if (this.seated) off.copy(p.mesh.userData.cockpit);
+    else if (!this.descent && this.viewMode===2) off.set(0,13,52).multiplyScalar(size);
+    else {
+      const distance=this.descent ? 26 : Math.max(17,11/cam.aspect);
+      off.set(0,distance*.262,distance).multiplyScalar(size);
+    }
     const want = off.applyQuaternion(p.quat).add(p.pos);
-    const k = 1 - Math.exp(-(this.viewMode === 1 ? 30 : 8) * dt);
+    const k = this.seated || this.wasSeated ? 1 : 1 - Math.exp(-8 * dt);
+    this.wasSeated=this.seated;
     if (!p.alive) { cam.lookAt(p.pos); return; }
     this.camPos.lerp(want, k);
     // keep up to speed (avoid lag at cruise)
     this.camPos.addScaledVector(p.vel, dt * (1 - k));
     cam.position.copy(this.camPos);
-    const look = p.forward(_v).multiplyScalar(this.viewMode === 1 ? 200 : 600).add(p.pos);
     cam.up.copy(UP).applyQuaternion(p.quat);
-    cam.lookAt(look);
+    if (this.seated) cam.quaternion.copy(p.quat);
+    else cam.lookAt(p.forward(_v).multiplyScalar(600).add(p.pos));
     const targetFov = 70 + (p.boosting ? 8 : 0) + this.cruise * 18;
-    cam.fov += (targetFov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix();
+    if (cam.fov!==targetFov) {
+      cam.fov+= (targetFov-cam.fov)*Math.min(1,dt*4);
+      if (Math.abs(targetFov-cam.fov)<.001) cam.fov=targetFov;
+      cam.updateProjectionMatrix();
+    }
+    cam.updateMatrixWorld();
     this.sky.position.copy(cam.position); this.stars.position.copy(cam.position);
   }
   updateHud() {
@@ -791,7 +890,12 @@ export class SpaceMode {
     let nearRock = null, nrd = 30000; for (const rk of this.rocks) { const d = rk.pos.distanceTo(p.pos); if (d < nrd) { nrd = d; nearRock = rk; } }
     if (nearRock && nrd > 600) marks.push({ name: 'Asteroid field', d: nrd, s: this.project(nearRock.pos), c: '#c8a07a' });
     for (const s of this.ships) if (s.turrets && s.alive && !s.ally) marks.push({ name: '⚠ ' + s.name, d: s.pos.distanceTo(p.pos), s: this.project(s.pos), c: this.isHostileToPlayer(s) ? '#ff6b6b' : '#ffb05a' });
-    for (const pl of this.planets) marks.push({ name: pl.data.name, d: pl.pos.distanceTo(p.pos) - pl.radius, s: this.project(pl.pos), c: '#9fd8ff' });
+    for (const pl of this.planets) {
+      const local = this.game.player.missions.some(m => m.type === 'local' && m.sysId === this.sysId && m.planetId === pl.data.id);
+      const open = pl.ports.some(id => !hostileToPlayer(this.U, this.game.player, id));
+      marks.push({ name: pl.data.name + (baseAt(this.game.player,this.sys,pl.data) ? ' · Base' : '') + (local ? ' ◆ Job' : open ? ' · Settlement' : ''), d: pl.pos.distanceTo(p.pos) - pl.radius,
+        s: this.project(pl.pos), c: local ? '#ffd34d' : '#9fd8ff' });
+    }
     for (const st of this.stations) marks.push({ name: st.data.name, d: st.pos.distanceTo(p.pos), s: this.project(st.pos), c: '#' + new THREE.Color(this.U.factions[st.data.faction].color).getHexString(), station: true });
     for (const s of this.ships) if (s.missionId && s.alive) marks.push({ name: '◆ ' + s.name, d: s.pos.distanceTo(p.pos), s: this.project(s.pos), c: '#ffd34d' });
     ui.navMarkers(marks);
@@ -807,5 +911,5 @@ export class SpaceMode {
   }
   snapshot() { return { type: 'resume', pos: this.player.pos.toArray(), quat: this.player.quat.toArray() }; }
   resume() { this.player.refreshPlayerStats(false); this.player.vel.set(0, 0, 0); this.game.ui.setMode('space'); }
-  dispose() { this.proj.clear(); disposeTree(this.scene); }
+  dispose() { this.cockpit?.dispose(); this.proj.clear(); disposeTree(this.scene); }
 }

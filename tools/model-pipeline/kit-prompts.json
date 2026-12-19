@@ -1,0 +1,40 @@
+{
+  "size": 768,
+  "concepts": [
+    {
+      "id": "seam",
+      "seed": 9600,
+      "prompt": "One stylized low-poly sci-fi game asset, a single low wedge of fractured dark basalt ore rock embedded with branching chunky metallic copper ore veins and bright copper-orange blocky mineral nodules, low broad mound, natural broken facets, no machinery or paint. Natural colors and chunky forms, three-quarter view from the front slightly above, entire standalone object centered with margin, flat base integrated into object, soft studio lighting, plain light grey background, no pedestal stand, no ground plane, no text, no people, no room, no shadows."
+    },
+    {
+      "id": "bulkhead",
+      "seed": 9601,
+      "prompt": "One stylized low-poly sci-fi game asset, a single tall narrow vertical ribbed reinforced pressure bulkhead pillar, tapered shoulders, thick inset graphite ribs, white armor and yellow diagonal hazard stripe near its foot, rectangular upright post, flat back and bottom. Chunky industrial spacefaring design, clean broad facets, charcoal and warm light grey panels with restrained teal accents, three-quarter view from the front slightly above, entire standalone object centered with margin, flat base integrated into object, soft studio lighting, plain light grey background, no pedestal stand, no ground plane, no text, no people, no room, no shadows."
+    },
+    {
+      "id": "console",
+      "seed": 9602,
+      "prompt": "One stylized low-poly sci-fi game asset, a compact wide pilot console on a chunky pedestal, angled flight controls, wraparound bank of three tilted dark screens with small turquoise lights and switches facing the viewer, white beveled sides, no chair. Chunky industrial spacefaring design, clean broad facets, charcoal and warm light grey panels with restrained teal accents, three-quarter view from the front slightly above, entire standalone object centered with margin, flat base integrated into object, soft studio lighting, plain light grey background, no pedestal stand, no ground plane, no text, no people, no room, no shadows."
+    },
+    {
+      "id": "cargo",
+      "seed": 9603,
+      "prompt": "One stylized low-poly sci-fi game asset, a square stackable industrial cargo rack holding two rows of three bolted orange rectangular shipping containers, steel corner guards, dark recessed latches and chunky outer white structural frame, flat bottom. Chunky industrial spacefaring design, clean broad facets, charcoal and warm light grey panels with restrained teal accents, three-quarter view from the front slightly above, entire standalone object centered with margin, flat base integrated into object, soft studio lighting, plain light grey background, no pedestal stand, no ground plane, no text, no people, no room, no shadows."
+    },
+    {
+      "id": "fabricator",
+      "seed": 9604,
+      "prompt": "One stylized low-poly sci-fi game asset, a compact freestanding fabrication workbench, wide recessed open printing bay with a hanging mechanical print head, sturdy fold-down tray, two control panels, glowing mint green interior, chunky white cabinet body. Chunky industrial spacefaring design, clean broad facets, charcoal and warm light grey panels with restrained teal accents, three-quarter view from the front slightly above, entire standalone object centered with margin, flat base integrated into object, soft studio lighting, plain light grey background, no pedestal stand, no ground plane, no text, no people, no room, no shadows."
+    },
+    {
+      "id": "reactor",
+      "seed": 9605,
+      "prompt": "One stylized low-poly sci-fi game asset, a tall cylindrical fusion reactor, broad reinforced dark grey base, white shielding ribs and heavy copper conduits, three brilliant blue luminous energy bands glowing around the middle, broad circular cap. Chunky industrial spacefaring design, clean broad facets, charcoal and warm light grey panels with restrained teal accents, three-quarter view from the front slightly above, entire standalone object centered with margin, flat base integrated into object, soft studio lighting, plain light grey background, no pedestal stand, no ground plane, no text, no people, no room, no shadows."
+    },
+    {
+      "id": "locker",
+      "seed": 9606,
+      "prompt": "One stylized low-poly sci-fi game asset, a tall armored equipment locker, two narrow dark inset doors, rugged steel clasps, segmented white side armor, bright orange safety stripes, small cyan access pad on front, flat back and bottom. Chunky industrial spacefaring design, clean broad facets, charcoal and warm light grey panels with restrained teal accents, three-quarter view from the front slightly above, entire standalone object centered with margin, flat base integrated into object, soft studio lighting, plain light grey background, no pedestal stand, no ground plane, no text, no people, no room, no shadows."
+    }
+  ]
+}

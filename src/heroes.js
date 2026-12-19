@@ -6,6 +6,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { combatClips } from './combat.js';
+import { animator, clips, lifeClips, traversalClips } from './motion.js';
+import { wildlifeClips, wildAnimator } from './wildlife.js';
 import { Q } from './quality.js';
 
 const sets = { hulls: {}, stations: {}, creatures: {}, characters: {} };  // set -> key (hull class, station kind) -> [{ geometry, material, size }]
@@ -20,7 +24,15 @@ export function loadHeroes(base = 'models/') {
       let mesh = null; gltf.scene.traverse(o => { if (!mesh && o.isMesh) mesh = o; });
       if (!mesh) return;
       mesh.geometry.computeBoundingBox(); mesh.geometry.userData.shared = true;
-      (sets[set][key] ||= []).push({ geometry: mesh.geometry, material: mesh.material, size: mesh.geometry.boundingBox.getSize(new THREE.Vector3()), file: f });
+      const animal = set === 'creatures' && mesh.isSkinnedMesh;
+      if (animal && (!mesh.skeleton.getBoneByName('body') ||
+          !wildlifeClips(key).every(name=>gltf.animations.some(a=>a.name===name))))
+        throw Error('Incomplete wildlife rig');
+      const animated = set === 'characters' && mesh.isSkinnedMesh;
+      if (animated && (![...clips,...combatClips,...lifeClips,...traversalClips].every(k => gltf.animations.some(a => a.name === k)) ||
+          !['hips','spine','head','hipL','hipR','kneeL','kneeR','bootL','bootR','shL','shR','elL','elR','handL','handR']
+            .every(k => mesh.skeleton.getBoneByName(k)))) throw Error('Incomplete crew rig');
+      (sets[set][key] ||= []).push({ rig: animated || animal ? gltf : null, geometry: mesh.geometry, material: mesh.material, size: mesh.geometry.boundingBox.getSize(new THREE.Vector3()), file: f });
     }).catch(e => console.warn('[heroes] skipped', f, e.message))))),
   )).catch(e => console.warn('[heroes] no hero models', e.message)).then(() => hulls);
   return ready;
@@ -30,27 +42,41 @@ export function heroCount() { return Object.values(sets).flatMap(Object.values).
 
 // One material per (model, hull tone, accent) so ships share programs and textures.
 const matCache = new Map();
-function heroMaterial(base, hullHex, accentHex) {
-  hullHex &= 0xf0f0f0; // nearby hull tones share a material, so the cache stays small over a long session
-  const key = base.uuid + hullHex + '/' + accentHex;
+function heroMaterial(base, hullHex, accentHex, painted = false, specialist = false, hull = false) {
+  if (!painted) hullHex &= 0xf0f0f0; // nearby hull tones share a material, so the cache stays small over a long session
+  const key = base.uuid + hullHex + '/' + accentHex + '/' + painted + '/' + specialist + '/' + hull;
   if (matCache.has(key)) return matCache.get(key);
   const m = new THREE.MeshStandardMaterial({ map: base.map, metalnessMap: base.metalnessMap, roughnessMap: base.roughnessMap, metalness: 0.35, roughness: 1, aoMap: base.aoMap });
   const uHull = { value: new THREE.Color(hullHex) }, uTint = { value: new THREE.Color(accentHex) };
   m.onBeforeCompile = (sh) => {
+    sh.uniforms.uSpecialist = { value: specialist ? 1 : 0 };
+    sh.uniforms.uShip = { value: hull ? 1 : 0 };
+    sh.uniforms.uPaint = { value: painted ? 1 : 0 };
     sh.uniforms.uHull = uHull; sh.uniforms.uTint = uTint;
-    sh.fragmentShader = 'uniform vec3 uHull; uniform vec3 uTint; float vAccentF = 0.0; float vWarmF = 0.0; vec3 vWarmC = vec3(0.0);\n' + sh.fragmentShader
+    sh.fragmentShader = 'uniform float uSpecialist; uniform float uShip; uniform float uPaint; uniform vec3 uHull; uniform vec3 uTint; float vAccentF = 0.0; float vWarmF = 0.0; vec3 vWarmC = vec3(0.0);\n' + sh.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
         { vec3 c = diffuseColor.rgb; float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
           float sat = (mx - mn) / (mx + 1e-4);
           // the concept art paints accents teal/cyan: green and blue well above red
           float acc = smoothstep(0.3, 0.55, sat) * smoothstep(0.02, 0.12, min(c.g, c.b) - c.r);
           vec3 hull = mix(c, c * uHull * 1.8, 0.5 * (1.0 - sat));
+          // Preserve panel shading, bright windows and the separate trim mask.
+          vec3 coat = uHull * (0.08 + mx * 1.55);
+          hull = mix(hull, coat, uPaint * 0.94 * (1.0 - smoothstep(0.45, 0.95, sat)));
+          // Lift shadow detail in field uniforms without changing faction hulls.
+          if (uSpecialist > 0.5) {
+            hull = pow(c, vec3(0.69));
+            acc *= smoothstep(0.68, 0.91, sat);
+          }
           diffuseColor.rgb = mix(hull, uTint * (0.35 + mx), acc);
           vAccentF = acc;
           // bright warm paint (lit windows) glows a little, so stations read at night like the procedural ones
           vWarmF = smoothstep(0.55, 0.8, mx) * smoothstep(0.12, 0.3, c.r - c.b) * step(c.b, c.g);
           vWarmC = c; }`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += uTint * vAccentF * 0.55 + vWarmC * vWarmF * 0.9;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += uTint * vAccentF * 0.55 + vWarmC * vWarmF * 0.9;\n' +
+        // Reflected light on ship panels preserves their colour on
+        // the dark side of a planet. Station and crew materials are shared.
+        '  if (uShip > 0.5) { float edge=pow(max(0.,1.-abs(dot(normal,normalize(vViewPosition)))),3.); totalEmissiveRadiance+=diffuseColor.rgb*.34+vec3(.11,.21,.32)*edge; }');
   };
   m.customProgramCacheKey = () => 'starward-hero';
   m.userData.shared = true;
@@ -60,11 +86,11 @@ function heroMaterial(base, hullHex, accentHex) {
 
 // A hero hull for this class and seed, or null. `fit` is the procedural ship's bounding box,
 // so guns, engines, turrets and the collision radius keep lining up.
-export function heroHull(cls, seed, fit, hullHex, accentHex) {
+export function heroHull(cls, seed, fit, hullHex, accentHex, painted = false) {
   const list = hulls[cls];
   if (!list || !list.length || Q.lambert) return null;
   const h = list[(seed >>> 3) % list.length];
-  const mesh = new THREE.Mesh(h.geometry, heroMaterial(h.material, hullHex, accentHex));
+  const mesh = new THREE.Mesh(h.geometry, heroMaterial(h.material, hullHex, accentHex, painted, false, true));
   const fs = fit.getSize(new THREE.Vector3());
   // match the procedural hull's length, but never let the model get much wider than it
   mesh.scale.setScalar(Math.min(fs.z / h.size.z, 1.15 * fs.x / h.size.x));
@@ -87,6 +113,44 @@ export function heroStation(kind, seed, fit, accentHex) {
   fit.getCenter(mesh.position);
   mesh.userData.heroFile = h.file;
   return mesh;
+}
+
+// Every actor owns its bones and clip clock. The vertex buffers, maps and
+// animation tracks stay shared. Legacy static characters still use heroRig.
+export function heroCharacter(key, seed, root, u, outfit, accent) {
+  if (!heroAvailable('characters', key)) return false;
+  const list = sets.characters[key], h = list[(seed >>> 3) % list.length];
+  if (!h.rig) return false;
+  const model = clone(h.rig.scene);
+  const body = model.getObjectByProperty('isSkinnedMesh', true);
+  body.material = heroMaterial(h.material, outfit, accent, false, key === 'medic' || key === 'ranger');
+  body.frustumCulled = false;
+  model.scale.setScalar(u.height / 2.3);
+  root.add(model);
+  for (const bone of body.skeleton.bones) u[bone.name] = bone;
+  u.hero = h.file;
+  u.release = body.userData.release || 0;
+  u.motion = animator(model, h.rig.animations);
+  return true;
+}
+
+// One independent skeleton per animal. Keep the procedural height/radius
+// for combat and use uniform scaling to preserve the authored proportions.
+export function heroCreature(root, u, seed, color, accent) {
+  if (!heroAvailable('creatures',u.plan)) return false;
+  const list = sets.creatures[u.plan], h = list[(seed>>>3)%list.length];
+  if (!h.rig) return false;
+  const model = clone(h.rig.scene);
+  const mesh = model.getObjectByProperty('isSkinnedMesh',true);
+  const height = u.plan==='flyer' ? .48 : u.plan==='floater' ? .68 : 1;
+  model.scale.setScalar(u.height*height/2.3);
+  mesh.material = heroMaterial(h.material,color,accent);
+  mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0,1.4,0),Math.max(5,h.size.length()));
+  root.add(model);
+  u.wild = wildAnimator(model,h.rig.animations);
+  u.body = mesh.skeleton.getBoneByName('body');
+  u.hero = h.file;
+  return true;
 }
 
 // ---------- Rigged heroes (creatures, characters) ----------
@@ -121,6 +185,7 @@ export function heroRig(set, key, seed, root, hullHex, accentHex, keep = () => f
   const hs = h.size, bs = body.getSize(new THREE.Vector3()), hc = h.geometry.boundingBox.getCenter(new THREE.Vector3()), bc = body.getCenter(new THREE.Vector3());
   const uni = Math.cbrt((bs.x * bs.y * bs.z) / (hs.x * hs.y * hs.z));
   const sc = ['x', 'y', 'z'].map(a => Math.min(uni * 1.25, Math.max(uni * 0.8, bs[a] / hs[a])));
+  if (key === 'ranger' || key === 'medic') sc[1] = bs.y / hs.y;
   const fit = new THREE.Matrix4().makeTranslation(bc.x, bc.y, bc.z).multiply(new THREE.Matrix4().makeScale(...sc)).multiply(new THREE.Matrix4().makeTranslation(-hc.x, -hc.y, -hc.z));
   // skin it: each vertex is weighted to its nearest joint, blended with the next-nearest joint
   // near the seams, so the surface bends at hips and shoulders instead of tearing
@@ -160,7 +225,7 @@ export function heroRig(set, key, seed, root, hullHex, accentHex, keep = () => f
   for (const p of pieces) if (!p.drop) { p.o.parent.remove(p.o); p.o.geometry.dispose(); }
   // one bone per joint, riding on the joint, so the existing animation drives the skin
   const bones = joints.map((j) => { const b = new THREE.Bone(); b.userData.heroBone = true; j.add(b); return b; });
-  const mesh = new THREE.SkinnedMesh(geo, heroMaterial(h.material, hullHex, accentHex));
+  const mesh = new THREE.SkinnedMesh(geo, heroMaterial(h.material, hullHex, accentHex, false, key === 'medic' || key === 'ranger'));
   mesh.userData.noBake = true; // a later bake() leaves it alone
   root.add(mesh); root.updateMatrixWorld(true);
   mesh.bind(new THREE.Skeleton(bones), mesh.matrixWorld);

@@ -1,0 +1,102 @@
+{
+  "sfx_steps": 8,
+  "sfx_cfg": 1,
+  "sfx": [
+    {
+      "id": "oreBreak",
+      "bank": "recovery",
+      "seconds": 1.5,
+      "loop": false,
+      "prompt": "A powered steel extractor bites into iron ore once, a dense crunch with a few small gritty fragments falling away, over within half a second. Isolated game sound effect, immediate onset, clean dry recording, silence after, no music or speech.",
+      "seed": 781240
+    },
+    {
+      "id": "crystalBreak",
+      "bank": "recovery",
+      "seconds": 2.6,
+      "loop": false,
+      "prompt": "A single thick quartz shard fractures with a dry snap and a brief glassy ring, a few tiny chips settling within half a second. Isolated game sound effect, immediate onset, clean dry recording, silence after, no music or speech.",
+      "seed": 781341
+    },
+    {
+      "id": "caseLatch",
+      "bank": "recovery",
+      "seconds": 2.6,
+      "loop": false,
+      "prompt": "Two loud metallic clicks of heavy latches opening followed by a short squeaky hydraulic hiss. Single toolbox opening sound. Single isolated dry sound effect, clear onset, no music, no speech.",
+      "seed": 781442
+    },
+    {
+      "id": "vaultSeal",
+      "bank": "recovery",
+      "seconds": 2.6,
+      "loop": false,
+      "prompt": "Opening of massive ancient mechanical vault. Deep metal locking mechanism engages with a pair of metallic knocks and brief sliding rumble. Single isolated dry sound effect, clear onset, no music, no speech.",
+      "seed": 781443
+    },
+    {
+      "id": "radioCall",
+      "bank": "counterplay",
+      "seconds": 2.6,
+      "loop": false,
+      "prompt": "Walkie talkie activation chirp followed by a short crackle of VHF radio static and squelch closing. Single isolated dry sound effect, clear onset, no music, no speech.",
+      "seed": 781444
+    },
+    {
+      "id": "decoyBurst",
+      "bank": "counterplay",
+      "seconds": 2.6,
+      "loop": false,
+      "prompt": "A short police siren whoop from a portable electronic alarm speaker. Distinct descending electronic bleeps. Single isolated dry sound effect, clear onset, no music, no speech.",
+      "seed": 781445
+    },
+    {
+      "id": "relayDown",
+      "bank": "counterplay",
+      "seconds": 2,
+      "loop": false,
+      "prompt": "A small electrical relay trips with one hard contact click, a brief capacitor sputter and a fast descending motor spin down. Isolated game sound effect, immediate onset, clean dry recording, silence after, no music or speech.",
+      "seed": 781246
+    },
+    {
+      "id": "suitCatch",
+      "bank": "counterplay",
+      "seconds": 2.6,
+      "loop": false,
+      "prompt": "A thick leather jacket rustles and drops with a heavy soft thud. Single isolated dry sound effect, clear onset, no music, no speech.",
+      "seed": 781447
+    },
+    {
+      "id": "lanceCharge",
+      "bank": "counterplay",
+      "seconds": 2.6,
+      "loop": false,
+      "prompt": "A science fiction laser charging up with a steadily rising electric whine, building energy until a sudden stop. Single isolated dry sound effect, clear onset, no music, no speech.",
+      "seed": 781448
+    },
+    {
+      "id": "clamps",
+      "bank": "transit",
+      "seconds": 2.2,
+      "loop": false,
+      "prompt": "A huge docking collar engages once, two closely spaced low steel clunks transmitted through a ship hull followed by a short hydraulic release. Isolated game sound effect, immediate onset, clean dry recording, silence after, no music or speech.",
+      "seed": 781249
+    },
+    {
+      "id": "entryRush",
+      "bank": "transit",
+      "seconds": 2,
+      "loop": false,
+      "prompt": "One brief surge of turbulent air buffeting a spacecraft canopy, textured rushing wind with a low rattling vibration, swelling then cutting away within one second. Isolated game sound effect, immediate onset, clean dry recording, silence after, no music or speech.",
+      "seed": 781250
+    },
+    {
+      "id": "jumpRelease",
+      "bank": "transit",
+      "seconds": 2.3,
+      "loop": false,
+      "prompt": "A starship drive releases one compressed low frequency pulse, a tight synthetic air sweep collapses rapidly into silence within one second, clear midrange transient. Isolated game sound effect, immediate onset, clean dry recording, silence after, no music or speech.",
+      "seed": 781251
+    }
+  ]
+}

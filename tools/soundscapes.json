@@ -1,0 +1,199 @@
+{
+  "sfx_steps": 8,
+  "sfx_cfg": 1,
+  "sfx": [
+    {
+      "id": "desert",
+      "bank": "frontiers",
+      "seconds": 10,
+      "loop": true,
+      "prompt": "Hot, barren desert wind sweeping over sandstone dunes, steady warm airy rush with fine dry grains of sand skittering close to the microphone. Continuous immersive stereo ambience, even level, no music, no speech.",
+      "seed": 679230
+    },
+    {
+      "id": "ice",
+      "bank": "frontiers",
+      "seconds": 10,
+      "loop": true,
+      "prompt": "Bitter Antarctic wind across a frozen glacier, soft distant whistling and tiny brittle crackles of shifting ice in a broad cold open space. Continuous immersive stereo ambience, even level, no music, no speech.",
+      "seed": 679231
+    },
+    {
+      "id": "volcanic",
+      "bank": "frontiers",
+      "seconds": 10,
+      "loop": true,
+      "prompt": "Close lava field, deep distant rumbling with thick bubbling lava and gentle irregular crackling sparks, constant volcanic atmosphere. Continuous immersive stereo ambience, even level, no music, no speech.",
+      "seed": 679232
+    },
+    {
+      "id": "barren",
+      "bank": "frontiers",
+      "seconds": 10,
+      "loop": true,
+      "prompt": "Hollow wind passing through vast empty rocky canyons, very low dusty rumble and occasional tiny stone rattles, lonely sparse ambience. Continuous immersive stereo ambience, even level, no music, no speech.",
+      "seed": 679233
+    },
+    {
+      "id": "jungle",
+      "bank": "wilds",
+      "seconds": 10,
+      "loop": true,
+      "prompt": "Dense alien rainforest, lush continuous insect chorus, broad leaves rustling and scattered distant calls of exotic birds, field recording at dusk. Continuous immersive stereo ambience, even level, no music, no speech.",
+      "seed": 679234
+    },
+    {
+      "id": "ocean",
+      "bank": "wilds",
+      "seconds": 10,
+      "loop": true,
+      "prompt": "Gentle waves washing onto a sandy beach, repeated rolling ocean breakers and soft spray receding over pebbles, close coastal field recording. Continuous immersive stereo ambience, even level, no music, no speech.",
+      "seed": 679235
+    },
+    {
+      "id": "toxic",
+      "bank": "wilds",
+      "seconds": 10,
+      "loop": true,
+      "prompt": "Bubbling pools in a strange swamp, thick liquid gurgling, steamy gas hissing softly from vents, low ominous ambient hiss. Continuous immersive stereo ambience, even level, no music, no speech.",
+      "seed": 679236
+    },
+    {
+      "id": "crystal",
+      "bank": "wilds",
+      "seconds": 10,
+      "loop": true,
+      "prompt": "Soft distant wind chimes, occasional tiny bright glass notes in a quiet breeze with a long echo. Continuous ambience, no voices, no music.",
+      "seed": 679801
+    },
+    {
+      "id": "rain",
+      "bank": "air",
+      "seconds": 8,
+      "loop": true,
+      "prompt": "Steady shower of rain falling on broad leaves, detailed small droplets, soft spray in the distance. Continuous immersive stereo ambience, even level, no music, no speech.",
+      "seed": 679238
+    },
+    {
+      "id": "gust",
+      "bank": "air",
+      "seconds": 10,
+      "loop": true,
+      "prompt": "Field recording of wind rustling across long grass and bushes, natural breeze, slow wide airy hiss. Continuous ambience, no voices, no music.",
+      "seed": 679803
+    },
+    {
+      "id": "port",
+      "bank": "air",
+      "seconds": 9,
+      "loop": true,
+      "prompt": "Busy futuristic outdoor trading port far away, low indistinct crowd murmur blended with industrial ventilation and distant cargo lifts, no intelligible words. Continuous immersive stereo ambience, even level, no music, no speech.",
+      "seed": 679240
+    },
+    {
+      "id": "ruins",
+      "bank": "air",
+      "seconds": 8,
+      "loop": true,
+      "prompt": "Soft air resonating through a derelict stone temple, lonely subtle cavernous echoes and tiny loose grit falling, ancient empty hall. Continuous immersive stereo ambience, even level, no music, no speech.",
+      "seed": 679241
+    },
+    {
+      "id": "idle",
+      "bank": "drives",
+      "seconds": 7,
+      "loop": true,
+      "prompt": "Deep steady sci-fi starship engine at idle, rich warm low frequency rumble with slow mechanical vibration, stable pitch. Continuous immersive stereo ambience, even level, no music, no speech.",
+      "seed": 679242
+    },
+    {
+      "id": "thrust",
+      "bank": "drives",
+      "seconds": 10,
+      "loop": true,
+      "prompt": "Inside the passenger cabin of a jet aircraft in level flight. Continuous turbine engine noise, rich steady midrange fan whir and deep rumbling vibration, constant RPM for the entire recording. Continuous ambience, no voices, no music.",
+      "seed": 679525
+    },
+    {
+      "id": "cruise",
+      "bank": "drives",
+      "seconds": 10,
+      "loop": true,
+      "prompt": "Continuous smooth sound of air rushing past a high speed bullet train window, sustained soft high frequency electrical whine on a deep full wind roar. Constant speed. Continuous ambience, no voices, no music.",
+      "seed": 679526
+    },
+    {
+      "id": "boost",
+      "bank": "drives",
+      "seconds": 2.5,
+      "loop": false,
+      "prompt": "Short powerful sci-fi rocket afterburner ignition, sudden deep thud then a rushing jet blast trailing away. Isolated video game sound effect, immediate attack, no music, no voices.",
+      "seed": 679245
+    },
+    {
+      "id": "gear",
+      "bank": "drives",
+      "seconds": 2,
+      "loop": false,
+      "prompt": "Spacecraft landing gear hydraulic servo extension with a metallic locking clunk at the end, short isolated machinery movement. Isolated video game sound effect, immediate attack, no music, no voices.",
+      "seed": 679246
+    },
+    {
+      "id": "touchdown",
+      "bank": "drives",
+      "seconds": 1.7,
+      "loop": false,
+      "prompt": "Heavy spaceship landing on a metal platform, one deep mechanical thump and brief rattling metal suspension settling. Isolated video game sound effect, immediate attack, no music, no voices.",
+      "seed": 679247
+    },
+    {
+      "id": "vent",
+      "bank": "decks",
+      "seconds": 7,
+      "loop": true,
+      "prompt": "Steady muffled ventilation fan moving air through metal ducts in a quiet spaceship corridor with a subtle cyclic mechanical vibration. Continuous immersive stereo ambience, even level, no music, no speech.",
+      "seed": 679248
+    },
+    {
+      "id": "reactor",
+      "bank": "decks",
+      "seconds": 7,
+      "loop": true,
+      "prompt": "Spaceship engine room, low reactor machinery drone, constant pulsing electric hum with heavy industrial generator rotation, steady pitch. Continuous immersive stereo ambience, even level, no music, no speech.",
+      "seed": 679249
+    },
+    {
+      "id": "bridge",
+      "bank": "decks",
+      "seconds": 10,
+      "loop": true,
+      "prompt": "Server room ambience, computer rack cooling fans blowing, quiet high electronic beeps at intervals. Continuous ambience, no voices, no music.",
+      "seed": 679814
+    },
+    {
+      "id": "workshop",
+      "bank": "decks",
+      "seconds": 10,
+      "loop": true,
+      "prompt": "Factory floor steady rhythmic metallic clanking of a motorized machine rattling and ticking as it works, industrial mechanical loop. Continuous ambience, no voices, no music.",
+      "seed": 679815
+    },
+    {
+      "id": "door",
+      "bank": "decks",
+      "seconds": 1.6,
+      "loop": false,
+      "prompt": "Single futuristic airlock door sliding open, quick pneumatic hiss followed by a heavy mechanical latch click. Isolated video game sound effect, immediate attack, no music, no voices.",
+      "seed": 679252
+    },
+    {
+      "id": "ramp",
+      "bank": "decks",
+      "seconds": 2.3,
+      "loop": false,
+      "prompt": "Heavy hydraulic cargo ramp lowers with an electric motor whirr, short metal chain rattle and metal lock clank. Isolated video game sound effect, immediate attack, no music, no voices.",
+      "seed": 679253,
+      "trim_end": 1.18
+    }
+  ]
+}

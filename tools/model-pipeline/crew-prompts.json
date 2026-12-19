@@ -1,0 +1,24 @@
+{
+  "size": 640,
+  "count": 4,
+  "concepts": [
+    {
+      "id": "ranger",
+      "seed": 12410,
+      "prompt": "A single professional humanoid alien starship trail scout. Slate blue skin with short swept back cranial ridges, two amber eyes, strong expressive face, no hair. Light ivory segmented spacesuit armor with bold teal shoulders and teal chest insets, graphite flexible joints and heavy boots, belt pouches, no helmet. Stylized 3D game character, front view, symmetrical relaxed A-pose with arms straight and angled away from torso, clear gaps between arms and body, empty gloved hands, two legs spaced apart, boots apart. Full figure head to feet centered with margin, sturdy forms, soft studio lighting, plain light grey background, no floor, no shadow, no platform, no weapons, no writing.",
+      "selectedSeed": 12412
+    },
+    {
+      "id": "medic",
+      "seed": 12420,
+      "prompt": "One adult female starship field medic, human, dark brown skin, short cropped silver hair, strong friendly face. Ivory rescue spacesuit, orange rescue stripes on sleeves and thigh, black flexible joints and boots, teal chest plate, compact utility belt and teal medical pouches, no helmet. Stylized 3D game character, front view, symmetrical relaxed A-pose with arms straight and angled away from torso, clear gaps between arms and body, empty gloved hands, two legs spaced apart, boots apart. Full figure head to feet centered with margin, sturdy forms, soft studio lighting, plain light grey background, no floor, no shadow, no platform, no weapons, no writing.",
+      "selectedSeed": 12421
+    },
+    {
+      "id": "fieldpack",
+      "seed": 12430,
+      "prompt": "Stylized 3D game asset of a single compact rugged rectangular sci-fi astronaut backpack seen straight on from the outside, functional segmented armor shell, ivory corner bumpers, graphite metal central plate, chunky twin side cylinders, orange release tabs, narrow turquoise light strips, mounting clips, no straps, no person, no cables. Centered with margin, plain light grey background, soft even studio lighting, no ground, no shadow, no stand, no lettering.",
+      "selectedSeed": 12432
+    }
+  ]
+}

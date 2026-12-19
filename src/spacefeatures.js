@@ -63,7 +63,7 @@ export function updateRocks(mode, dt) {
 const FORMATION = [new THREE.Vector3(-55, 10, 45), new THREE.Vector3(55, 10, 45)];
 export function spawnWingmen(mode, Ship) {
   const P = mode.game.player;
-  const wings = P.crew.filter(c => c.wing && !c.injured).slice(0, 2);
+  const wings = P.crew.filter(c => !c.posting && c.wing && !c.injured).slice(0, 2);
   wings.forEach((c, i) => {
     const def = genShipDef(mode.U, new RNG(c.seed), { faction: null, level: Math.max(P.level, c.level), cls: c.role === 'gunner' || c.role === 'soldier' ? 'gunship' : c.role === 'pilot' ? 'interceptor' : 'fighter' });
     def.name = c.name; def.captain = c;
@@ -155,7 +155,7 @@ export function updateSignals(mode, dt) {
     if (!sig.mesh || p.pos.distanceTo(sig.pos) > 400) { mode.scan = null; g.ui.toast('Scan interrupted — stay close to the anomaly', '#ff7a5a'); }
     else {
       mode.scan.t += dt;
-      if (mode.scan.t >= 5) { finishScan(mode, sig); mode.scan = null; }
+      if (mode.scan.t >= 5) { finishScan(mode, sig); mode.scan = null; g.comms.computer('scanDone'); }
     }
   }
   mode.signals = mode.signals.filter(s => !(s.resolved && !s.mesh && (s.done || !s.watch)));

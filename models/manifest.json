@@ -74,6 +74,12 @@
     ]
   },
   "characters": {
+    "medic": [
+      "character-medic.glb"
+    ],
+    "ranger": [
+      "character-ranger.glb"
+    ],
     "soldier": [
       "character-soldier.glb"
     ],

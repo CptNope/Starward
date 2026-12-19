@@ -1,11 +1,20 @@
 import * as THREE from 'three';
+import { discovery, leaveDeck } from './exploration.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { genUniverse, getSystem, dist } from './gen/universe.js';
 import { genItem } from './gen/items.js';
-import { newPlayer, xpForLevel, shipStats, changeRep, cargoUsed, SHIP_SLOTS, PERSONAL_SLOTS, slotAccepts } from './player.js';
+import { newPlayer, gainXP, shipStats, changeRep, cargoUsed, SHIP_SLOTS, PERSONAL_SLOTS, slotAccepts } from './player.js';
+import { Comms } from './comms.js';
+import { announcePromotion } from './away.js';
+import { restoreStanding } from './supplier.js';
+import { tickRoutes } from './routes.js';
+import { prepareRewards } from './rewards.js';
+import { recover } from './crew.js';
+import { advance } from './career.js';
+import { previewHull, transferHull } from './refit.js';
 import { HULL_CLASSES, TIERS } from './data.js';
 import { COMMODITIES } from './gen/items.js';
 import { Input } from './input.js';
@@ -14,6 +23,7 @@ import { Audio } from './audio.js';
 import { Music } from './music.js';
 import { SpaceMode } from './space.js';
 import { OnFootMode } from './onfoot.js';
+import { makeCabin, cabinBlock } from './cabin.js';
 import { makeGroundEnv } from './ground.js';
 import { makeInteriorEnv } from './interior.js';
 import { planetTexture, nebulaTexture, starfield, glowSprite, litMat, texJobs } from './models.js';
@@ -38,26 +48,41 @@ class Game {
     let tier = this.settings.quality === 'auto' ? detectTier(this.renderer) : +this.settings.quality;
     if (this.settings.quality === 'auto' && this.settings.autoTier !== undefined) tier = Math.min(tier, this.settings.autoTier);
     this.tier = tier; applyPreset(tier);
-    if (!Q.lambert) loadHeroes(); // hero models load in the background (not on Low, which never shows them); things built before they arrive stay procedural
+    if (!Q.lambert) loadHeroes(); // hero models load in the background (not on Low, which never shows them); crew can switch rigs after spawn
     this.composer = new EffectComposer(this.renderer);
     this.renderPass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera());
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.75, 0.5, 0.82);
     const bloomSize = this.bloom.setSize.bind(this.bloom);
     this.bloom.setSize = (w, h) => bloomSize(Math.max(64, Math.round(w * Q.bloomRes * 2)), Math.max(64, Math.round(h * Q.bloomRes * 2)));
-    this.composer.addPass(this.renderPass); this.composer.addPass(this.bloom); this.composer.addPass(new OutputPass());
+    this.composer.addPass(this.renderPass); this.composer.addPass(this.bloom);
+    // The bloom pass changes targets. Bind its result before clearing depth.
+    this.helmPass = {
+      enabled: false, needsSwap: false, setSize() {},
+      render: (renderer, write, read) => {
+        renderer.setRenderTarget(read);
+        this.drawHelm();
+      },
+    };
+    this.composer.addPass(this.helmPass);
+    this.composer.addPass(new OutputPass());
     this.governor = new FrameGovernor(this);
     this.applyResolution();
+    this.modes = [];
     this.input = new Input(this.canvas);
+    this.input.canLock = () => !!this.mode && !this.mode.death && !this.ui.modal && !this.touch.active;
     this.touch = new Touch(this); this.input.touchSource = this.touch;
     // Esc (or alt-tab) frees the mouse without a key event reaching the page: pause instead of
     // letting the cursor take over steering.
     this.input.onLockLost = () => { if (this.mode && !this.ui.modal && !this.jumping && !this.touch.active) { this.lockLostAt = performance.now(); this.ui.pause(); } };
     this.input.onKey = () => { if (this.touch.active) { this.touch.active = false; this.input.touchActive = false; document.body.classList.remove('is-touch'); this.touch.refreshVisible(); } };
     this.audio = new Audio();
+    this.comms = new Comms(this);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { this.audio.ambience?.update(null,0); this.comms.stop(); }
+    });
     this.music = new Music(this);
     if (this.settings.sfxVol !== undefined) this.audio.vol = 0.35 * this.settings.sfxVol;
     this.ui = new UI(this);
-    this.modes = [];
     this.clock = new THREE.Clock();
     addEventListener('resize', () => this.resize());
     // Browsers only allow sound after a user gesture: any click, key or tap unlocks music and effects.
@@ -75,28 +100,57 @@ class Game {
   get mode() { return this.modes[this.modes.length - 1]; }
   applyResolution() {
     const dpr = Math.max(0.5, Math.min(devicePixelRatio || 1, Q.maxDpr) * this.governor.scale);
-    this.renderer.setPixelRatio(dpr); this.renderer.setSize(innerWidth, innerHeight);
-    this.composer.setPixelRatio(dpr); this.composer.setSize(innerWidth, innerHeight);
+    const width=Math.floor(innerWidth*dpr), height=Math.floor(innerHeight*dpr);
+    if (this.resWidth===innerWidth && this.resHeight===innerHeight && this.resDpr===dpr && this.resTier===this.tier) return;
+    this.resWidth=innerWidth; this.resHeight=innerHeight; this.resDpr=dpr; this.resTier=this.tier;
+    // CSS sizes the canvas. Resize the back buffer once and give the
+    // compositor physical pixels at its original 1:1 pixel ratio.
+    this.renderer.setDrawingBufferSize(innerWidth,innerHeight,dpr);
+    this.composer.setSize(width,height);
   }
   setTier(t, auto) {
     if (t === this.tier) return;
     this.tier = t; applyPreset(t);
+    for (const mode of this.modes) mode.syncVisuals();
     if (!Q.lambert) loadHeroes(); // raised from Low: fetch the hero models now (no-op if already loaded)
     if (auto) { this.settings.autoTier = t; this.ui.toast(`Graphics set to ${PRESETS[t].name} to keep things smooth`, '#9fd8ff'); }
     this.persistSettings();
     this.applyResolution();
   }
   persistSettings() { try { localStorage.setItem('starward-settings', JSON.stringify(this.settings)); } catch (e) {} }
+  drawHelm() {
+    const { scene, camera } = this.mode.cockpit, r = this.renderer;
+    const auto = r.autoClear;
+    r.autoClear = false;
+    try { r.clearDepth(); r.render(scene, camera); }
+    finally { r.autoClear = auto; }
+  }
   renderFrame(scene, camera) {
+    const info=this.renderer.info, measure=this.settings.showFps && info.autoReset;
+    if (measure) { info.autoReset=false; info.reset(); }
+    const surface=this.mode?.scene===scene && this.mode.env?.daylight;
+    if (surface) surface.prepare(this.renderer,camera);
+    else this.renderer.shadowMap.enabled=false;
+    this.helmPass.enabled = !!this.mode?.prepareCockpit?.(camera);
+    this.ui.hud.classList.toggle('seated', this.helmPass.enabled);
     if (this.mode && this.mode.proj) this.mode.proj.setCamera(camera, this.renderer), this.mode.proj.fxBudget = Q.fx;
     const useBloom = this.settings.bloom && Q.bloom;
-    if (useBloom) { this.renderPass.scene = scene; this.renderPass.camera = camera; this.composer.render(); }
-    else this.renderer.render(scene, camera);
+    this.bloom.strength = this.mode?.env?.home ? 0.19 : 0.75;
+    try {
+      if (useBloom) { this.renderPass.scene = scene; this.renderPass.camera = camera; this.composer.render(); }
+      else { this.renderer.render(scene, camera); if (this.helmPass.enabled) this.drawHelm(); }
+    } finally {
+      if (measure) info.autoReset=true;
+    }
   }
   resize() {
     this.applyResolution();
     for (const m of this.modes) { m.camera.aspect = innerWidth / innerHeight; m.camera.updateProjectionMatrix(); }
     if (this.title) { this.title.camera.aspect = innerWidth / innerHeight; this.title.camera.updateProjectionMatrix(); }
+    if (this.ui.draft) {
+      const c = this.ui.draft.camera;
+      c.aspect = innerWidth/innerHeight; c.updateProjectionMatrix();
+    }
     if (this.ui.modal === 'menu' && this.ui.tab === 'galaxy') this.ui.drawMap();
   }
   buildTitleScene() {
@@ -118,25 +172,29 @@ class Game {
     this.player.lastDock = { sysId: this.U.startSystem, stationId: 0 };
     this.stockCache = {}; this.boardCache = {}; this.barCache = {};
     this.startSpace(this.U.startSystem, { type: 'undock', stationId: 0 });
-    setTimeout(() => { const t = this.touch.active; this.ui.toast(t ? 'Welcome, captain. Left thumb steers, right thumb drags for throttle and roll.' : 'Welcome, captain. Click the view to capture the mouse. Press I for inventory, M for the galaxy map.', '#ffd34d'); this.ui.toast(t ? 'Fly close to the station and tap USE to dock for contracts, gear and crew.' : 'Dock at the station (fly close, press E) to find contracts, gear and crew.', '#9fd8ff'); }, 600);
+    this.welcome = setTimeout(() => { const t = this.touch.active; this.ui.toast(t ? 'Welcome, captain. Left thumb steers, right thumb drags for throttle and roll.' : 'Welcome, captain. Click the view to capture the mouse. Press I for inventory, M for the galaxy map.', '#ffd34d'); this.ui.toast(t ? 'Fly close to the station and tap USE to dock for contracts, gear and crew.' : 'Dock at the station (fly close, press E) to find contracts, gear and crew.', '#9fd8ff'); }, 600);
     this.save(false);
   }
   hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
-  save(announce) {
+  save(announce, patch) {
     if (!this.player) return;
     const m = this.mode;
     if (m && m.kind === 'space') m.savePlayerShip();
     if (m && m.savePlayer) m.savePlayer();
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ seed: this.U.seed, player: this.player }));
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ seed: this.U.seed, player: patch ? { ...this.player, ...patch } : this.player }));
       this.persistSettings();
       if (announce) this.ui.toast('Game saved', '#7ee08a');
-    } catch (e) { if (announce) this.ui.toast('Could not save in this browser', '#ff7a5a'); }
+      return true;
+    } catch (e) { if (announce) this.ui.toast('Could not save in this browser', '#ff7a5a'); return false; }
   }
   loadGame() {
     try {
       const d = JSON.parse(localStorage.getItem(SAVE_KEY));
       this.U = genUniverse(d.seed); this.player = d.player;
+      restoreStanding(this.U,this.player);
+      this.player.surveyLens ??= false;
+      this.player.mineralFilter ??= false;
       this.ui.modal = null; this.ui.overlay.style.display = 'none';
       this.stockCache = {}; this.boardCache = {}; this.barCache = {};
       const ld = this.player.lastDock || { sysId: this.player.systemId, stationId: 0 };
@@ -153,7 +211,7 @@ class Game {
     this.U.systems[sysId].visited = true;
     texJobs.clear();
     const s = new SpaceMode(this, sysId, arrival);
-    this.modes.push(s); s.init(); this.ui.setMode('space');
+    this.modes.push(s); this.ui.setMode('space'); s.init();
   }
 
   // ---------------- Transitions ----------------
@@ -167,6 +225,7 @@ class Game {
       if (m.jumpSpool) return;
       if (this.ui.modal) this.ui.close();
       m.jumpSpool = { sysId, t: JUMP_SPOOL };
+      this.comms.computer('spool');
       return this.ui.toast(`Hostiles close — emergency jump in ${JUMP_SPOOL} seconds. Hold on!`, '#ffd34d');
     }
     this.doJump(sysId);
@@ -176,11 +235,14 @@ class Game {
     if (!m || m.kind !== 'space') return;
     if (this.ui.modal) this.ui.close();
     m.savePlayerShip();
-    this.ui.warpFx(true); this.audio.warp();
+    this.ui.warpFx(true);
+    if (!this.audio.ambience?.start('jumpRelease',{gain:.52,effect:true,carry:'jump'})) this.audio.warp();
+    this.comms.computer('jump');
     this.jumping = true;
     setTimeout(() => {
       this.startSpace(sysId, { type: 'warp' });
       this.player.time += 60;
+      tickRoutes(this);
       this.ui.warpFx(false); this.jumping = false;
       this.save(false);
     }, 1300);
@@ -190,33 +252,105 @@ class Game {
     this.player.lastDock = { sysId: this.player.systemId, stationId: station.id };
     for (const m of this.player.missions) if (!m.done && m.type === 'delivery' && m.sysId === this.player.systemId && m.stationId === station.id) this.completeMission(m);
     space.player.vel.set(0, 0, 0); space.player.throttle = 0;
-    let healed = 0; for (const c of this.player.crew) if (c.injured) { c.injured = false; healed++; }
-    if (healed) this.ui.toast(`${healed} wingm${healed > 1 ? 'en' : 'an'} patched up and ready`, '#7ee08a');
+    let healed = 0, relaunch = false;
+    for (const c of this.player.crew) if (c.injured || c.condition < 1) {
+      if (c.wing && c.injured) relaunch = true;
+      recover(c); healed++;
+    }
+    if (relaunch) this.wingmenChanged();
+    if (healed) this.ui.toast(healed + ' crew treated at the station', '#7ee08a');
     this.ui.sel = null;
     this.ui.openStation(station, space, 'market');
+    if (!this.audio.ambience?.start('clamps',{gain:.42,effect:true,carry:'station'})) {
+      this.audio.voice(125,50,.23,.15);
+      this.audio.voice(85,36,.32,.13,'sine',0,.18);
+    }
+    this.comms.computer('dock');
     this.save(false);
   }
   land(space, planet, site = null) {
     space.savePlayerShip();
     this.player.landed++;
+    this.progress('survey', planet.biome);
     const sys = getSystem(this.U, this.player.systemId);
     for (const m of this.player.missions) if (!m.done && m.type === 'survey' && m.sysId === sys.id && m.planetId === planet.id) this.completeMission(m);
     this.landedPlanet = planet;
     const env = makeGroundEnv(this, sys, planet, site);
     this.pushFoot(env);
+    this.mode.trackBase = !!site?.home;
     setTimeout(() => this.ui.entryFx(false), 250);
-    this.addXP(this.player.landed <= 50 ? 10 : 2, null);
+    if (discovery(this.player,sys,planet)) {
+      this.addXP(Object.keys(this.player.explored).length<=50 ? 10 : 2,null);
+    }
+  }
+  enterCabin() {
+    const m = this.mode, ui = this.ui;
+    const dock = ui.modal === 'station' && ui.stationMode === m;
+    if ((ui.modal && !dock) || !m || this.jumping) return;
+    const denied = cabinBlock(m, dock);
+    if (denied) return ui.toast(denied, '#ffb05a');
+    const origin = dock ? { station: ui.station, tab: ui.stab } : {};
+    if (dock) ui.close();
+    if (m.kind === 'ground') m.savePlayer();
+    else {
+      m.savePlayerShip();
+      m.player.vel.set(0, 0, 0); m.player.throttle = 0;
+      m.player.boosting = m.cruiseOn = false; m.cruise = 0;
+      m.aimDir = null; m.stickPitch = m.stickYaw = m.stickRoll = 0;
+    }
+    this.pushFoot(makeCabin(this, m, origin));
+    this.fadeSeat();
+  }
+  fadeSeat() {
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      this.canvas.animate([{ opacity: 0.18 }, { opacity: 1 }], { duration: 230, easing: 'ease-out' });
+  }
+  leaveCabin(f, helm) {
+    if (this.mode !== f || !f.env.home) return;
+    const { station, tab } = f.env.origin;
+    this.fadeSeat();
+    const parent = this.popFoot(f);
+    if (parent.kind === 'ground') {
+      if (!helm) return;
+      return parent.startLaunch(()=>{
+        this.leaveSurface(parent);
+        this.returnToHelm(this.mode,true);
+      });
+    }
+    if (station && !helm) {
+      this.ui.sel = null;
+      this.ui.openStation(station, parent, tab);
+      return;
+    }
+    this.returnToHelm(parent,helm);
+  }
+  returnToHelm(parent,helm) {
+    if (helm) {
+      parent.viewMode = this.settings.spaceView = 1;
+      this.persistSettings();
+    }
+    parent.player.throttle = 0; parent.player.vel.set(0, 0, 0);
+    parent.aimDir = null;
+    this.input.vc.x = this.input.vc.y = 0;
+    parent.updateCamera(0);
+    if (helm) this.comms.computer('helm');
+    this.ui.toast('Helm controls online', '#7ee08a');
   }
   board(space, ship, peaceful) {
     space.savePlayerShip();
     this.boardingShip = ship;
     const env = makeInteriorEnv(this, space, ship, peaceful);
     this.pushFoot(env);
+    if (!this.audio.ambience?.start('door',{gain:.31,rate:.8,effect:true,carry:this.mode})) {
+      this.audio.voice(1900,420,.44,.15,'noise');
+    }
+    this.comms.computer('interior');
   }
   pushFoot(env) {
     const f = new OnFootMode(this, env);
     this.modes.push(f); f.init();
-    this.input.requestLock();
+    if (!this.touch.active && !this.input.padActive) this.input.requestLock();
+    f.updateCamera(0);
   }
   popFoot(f) {
     f.savePlayer();
@@ -232,37 +366,43 @@ class Game {
     s.player.mesh.lookAt(pl.pos.clone().addScaledVector(out, pl.radius * 4)); s.player.quat.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI));
     s.player.mesh.lookAt(s.player.pos.clone().addScaledVector(out, 10)); s.player.mesh.rotateY(Math.PI);
     s.camPos.copy(s.player.pos).addScaledVector(out, -40);
+    this.save(false);
     this.ui.toast(`Launched from ${this.landedPlanet.name}`, '#9fd8ff');
   }
   leaveInterior(f) {
     const ship = this.boardingShip, env = f.env;
     const hostiles = f.actors.filter(a => a.alive && a.team === 'h').length;
     const btns = [];
+    let preview = '';
     if (!env.peaceful && hostiles === 0) {
-      btns.push({ label: `Claim the ${ship.def.clsName} as your ship`, fn: () => { this.ui.close(); this.finishBoarding(f, 'claim'); } });
+      const plan = previewHull(this.player, ship.def.cls, ship.def.loadout.weapons || []);
+      preview = this.ui.hullSummary(plan, true);
+      btns.push({ label: `Claim the ${ship.def.clsName} as your ship`, disabled: !!plan.issues.length, fn: () => this.finishBoarding(f, 'claim') });
       btns.push({ label: 'Strip it for salvage and scuttle', fn: () => { this.ui.close(); this.finishBoarding(f, 'scuttle'); } });
     }
     btns.push({ label: 'Leave', fn: () => { this.ui.close(); this.finishBoarding(f, 'leave'); } });
     btns.push({ label: 'Stay aboard', fn: () => this.ui.close() });
     const text = env.peaceful ? 'Return to your ship?' : hostiles ? `${hostiles} hostile crew still aboard. Leave anyway?` : 'The ship is yours. What now?';
-    this.ui.interiorExit({ text, buttons: btns });
+    this.ui.interiorExit({ text: text + preview, buttons: btns });
   }
   finishBoarding(f, how) {
-    const ship = this.boardingShip, env = f.env;
-    if (!env.peaceful) this.player.boarded++;
-    const s = this.popFoot(f);
+    if (this.mode !== f || f.kind !== 'interior') return;
+    const ship = this.boardingShip, env = f.env, P = this.player, old = P.ship.cls;
     if (how === 'claim') {
-      const P = this.player, old = P.ship.cls;
-      P.ship = { cls: ship.def.cls, name: ship.def.name, hull: 0.35, shield: 0, energy: 1, missiles: 0 };
-      this.fitGearToHull();
-      if (ship.def.loadout.weapons) for (const w of ship.def.loadout.weapons) if (P.inventory.length < 40) P.inventory.push(w);
+      if (env.peaceful || f.actors.some(a => a.alive && a.team === 'h')) return;
+      if (!transferHull(P, ship.def.cls, ship.def)) return this.leaveInterior(f);
+      this.ui.close();
+    }
+    if (how==='leave') leaveDeck(f);
+    if (!env.peaceful && !ship.countedBoarding) {
+      ship.countedBoarding=true;
+      P.boarded++;
+    }
+    const s = this.popFoot(f);
+    this.boardingShip = null;
+    if (how === 'claim') {
       s.removeShip(ship);
-      // rebuild player ship model
-      const pos = s.player.pos.clone(), q = s.player.quat.clone();
-      s.scene.remove(s.player.mesh);
-      s.ships = s.ships.filter(x => x !== s.player);
-      s.player = new (s.player.constructor)(s, { name: P.ship.name, cls: P.ship.cls, faction: null, level: P.level, seed: hashName(P.ship.name + P.ship.cls), loadout: {} }, { player: true });
-      s.player.pos.copy(pos); s.player.quat.copy(q); s.scene.add(s.player.mesh); s.ships.push(s.player);
+      s.replacePlayerHull();
       this.addXP(60 + ship.level * 20, `Captured the ${ship.def.name}`);
       this.ui.toast(`Your old ${HULL_CLASSES.find(h => h.id === old).name} was left adrift. Repair your new ship at a station.`, '#ffd34d');
       if (ship.faction !== null) changeRep(this.U, P, ship.faction, -5);
@@ -275,26 +415,13 @@ class Game {
     }
     this.save(false);
   }
-  fitGearToHull() {
-    const P = this.player, hc = HULL_CLASSES.find(h => h.id === P.ship.cls);
-    for (let i = hc.slots + 1; i <= 4; i++) { const k = 'weapon' + i; if (P.equip[k]) { P.inventory.push(P.equip[k]); delete P.equip[k]; } }
-    while (P.crew.length > hc.crew + Math.floor((P.skills.leadership || 0) / 2)) { const c = P.crew.pop(); this.ui.toast(`${c.name} left — not enough bunks`, '#ff7a5a'); }
-  }
   buyShip(id) {
-    const P = this.player, cur = HULL_CLASSES.find(h => h.id === P.ship.cls), h = HULL_CLASSES.find(x => x.id === id);
-    const cost = Math.max(0, h.price - Math.round(cur.price * 0.45));
-    if (P.credits < cost) return;
-    this.addCredits(-cost);
-    P.ship.cls = id; P.ship.hull = 1; P.ship.shield = 1;
-    this.fitGearToHull();
-    const s = this.modes[0];
-    if (s && s.kind === 'space') {
-      const pos = s.player.pos.clone(), q = s.player.quat.clone();
-      s.scene.remove(s.player.mesh); s.ships = s.ships.filter(x => x !== s.player);
-      s.player = new (s.player.constructor)(s, { name: P.ship.name, cls: P.ship.cls, faction: null, level: P.level, seed: hashName(P.ship.name + P.ship.cls), loadout: {} }, { player: true });
-      s.player.pos.copy(pos); s.player.quat.copy(q); s.scene.add(s.player.mesh); s.ships.push(s.player);
-    }
-    this.ui.toast(`Purchased a ${h.name}!`, '#ffd34d');
+    const s = this.mode;
+    if (s?.kind !== 'space' || !transferHull(this.player, id)) return false;
+    s.replacePlayerHull();
+    this.save(false);
+    this.ui.toast('Purchased a ' + s.player.hc.name + '!', '#ffd34d');
+    return true;
   }
   onPlayerDeath(where) {
     this.input.releaseLock();
@@ -314,25 +441,29 @@ class Game {
     for (const w of s.ships.filter(x => x.ally)) s.removeShip(w);
     s.ships = s.ships.filter(x => x.alive);
     s.spawnWingmenNow();
+    this.mode.env?.syncCrew?.();
   }
   afterMenu() { if (this.mode && !this.ui.modal && !this.touch.active && this.input.lastDevice === 'kbm' && (this.mode.kind !== 'space' || this.settings.flight !== 'classic')) this.input.requestLock(); }
 
   // ---------------- Progression ----------------
   addXP(n, why) {
-    const P = this.player; P.xp += n;
-    if (why) this.ui.toast(`${why} · +${n} XP`, '#b8e0ff');
-    while (P.xp >= xpForLevel(P.level)) {
-      P.xp -= xpForLevel(P.level); P.level++;
-      const pts = 1 + (P.level % 5 === 0 ? 1 : 0); P.skillPoints += pts;
-      this.ui.toast(`LEVEL ${P.level}! +${pts} skill point${pts > 1 ? 's' : ''} (press K)`, '#ffd34d'); this.audio.level();
+    const before = this.player.level;
+    gainXP(this.player,n);
+    this.announceXP(n,why,before);
+  }
+  announceXP(n,why,before) {
+    if (why) this.ui.toast(`${why} · +${n} XP`, '#b8e0ff', {reward:{xp:n}});
+    for (let level=before+1; level<=this.player.level; level++) {
+      const pts = 1 + (level % 5 === 0 ? 1 : 0);
+      this.ui.toast(`LEVEL ${level}! +${pts} skill point${pts > 1 ? 's' : ''} (press K)`, '#ffd34d', {milestone:true}); this.audio.level();
     }
   }
-  addCredits(n, why) { this.player.credits = Math.max(0, this.player.credits + n); if (why && n > 0) this.ui.toast(`+${Math.round(n)} cr (${why})`, '#ffd34d'); }
-  giveItem(item, quiet) {
+  addCredits(n, why) { this.player.credits = Math.max(0, this.player.credits + n); if (why && n > 0) this.ui.toast(`+${Math.round(n)} cr (${why})`, '#ffd34d', {reward:{credits:Math.round(n)}}); }
+  giveItem(item, quiet, chime = true) {
     const P = this.player;
     if (P.inventory.length >= 40) { this.ui.toast('Inventory full! Sell or discard items (I)', '#ff7a5a'); return false; }
     P.inventory.push(item);
-    if (!quiet) { this.ui.toast(`Looted: ${item.name}`, TIERS[item.tier].color); this.audio.loot(item.tier); }
+    if (!quiet) { this.ui.toast(`Looted: ${item.name}`, TIERS[item.tier].color, {reward:{items:1}}); if (chime) this.audio.loot(item.tier); }
     return true;
   }
   addCargo(id, n) {
@@ -371,21 +502,37 @@ class Game {
       else s.player.refreshPlayerStats(false);
     }
     const f = this.mode; if (f && f.refreshStats) f.refreshStats();
+    // A landed ship can be visible again immediately after leaving the bench.
+    if (f?.env?.home) this.modes.at(-2).syncVisuals();
   }
   missionProgress(id, ev) {
     const m = this.player.missions.find(x => x.id === id); if (!m || m.done) return;
     if ((m.type === 'bounty' || m.type === 'raid') && ev === 'kill') this.completeMission(m);
     if (m.type === 'derelict' && ev === 'loot') this.completeMission(m);
   }
-  completeMission(m) {
-    const P = this.player;
-    m.done = true;
-    const mult = 1 + (P.skills.bounty || 0) * 0.1;
-    this.addCredits(Math.round(m.reward.credits * mult), 'contract');
-    this.addXP(m.reward.xp, `Contract complete: ${m.title}`);
-    changeRep(this.U, P, m.giver, m.reward.rep);
+  progress(track, biome) {
+    const award = advance(this.player, track, biome);
+    if (!award) return;
+    this.statsChanged();
+    this.ui.toast(award, '#ffd34d', {milestone:true});
+  }
+  completeMission(m,local) {
+    const p = this.player, level = p.level;
+    const result = prepareRewards(this.U,p,m,local);
+    if (!result) return;
+    if (local && !this.save(false,result.patch)) return this.ui.toast('Could not save · payment cancelled','#ff7a5a');
+    result.commit();
+    if (m.job === 'resupply') this.mode.env.base = result.base;
+    if (result.milestone) {
+      this.statsChanged();
+      this.ui.toast(result.milestone,'#ffd34d',{milestone:true});
+    }
+    for (const c of result.promotions) announcePromotion(this,c,this.mode.party?.find(a=>a.npc===c));
+    if (result.standing) this.ui.toast(result.standing,'#7eedd3');
+    if (local?.bonus) this.ui.toast('Specialist bonus · +1 part','#96ffbf');
+    this.ui.toast(m.title+' · +'+result.credits+' cr','#ffd34d',{milestone:true});
+    this.announceXP(m.reward.xp,'Contract complete: '+m.title,level);
     if (m.reward.item) { const r = new RNG(Date.now()); this.giveItem(genItem(r, { level: m.level + 1, luck: 0.35 })); }
-    P.missions = P.missions.filter(x => !x.done);
     this.audio.level();
   }
 
@@ -394,17 +541,30 @@ class Game {
     requestAnimationFrame(() => this.loop());
     const raw = this.clock.getDelta(), dt = Math.min(0.05, raw);
     const inp = this.input, ui = this.ui;
-    this.governor.sample(raw);
+    this.governor.sample(raw,!!this.mode && !ui.modal && !this.jumping && !document.hidden);
     texJobs.run(Q.tier === 0 ? 3 : 5);
     this.touch.refreshVisible();
-    if (this.settings.showFps) { this.fpsT = (this.fpsT || 0) - raw; if (this.fpsT <= 0) { this.fpsT = 0.5; this.fpsEl.style.display = ''; this.fpsEl.textContent = `${this.governor.fps} fps · ${PRESETS[this.tier].name} · ${Math.round(this.renderer.getPixelRatio() * 100) / 100}x`; } } else if (this.fpsEl.style.display !== 'none') this.fpsEl.style.display = 'none';
+    if (this.settings.showFps) {
+      this.fpsT=(this.fpsT||0)-raw;
+      if (this.fpsT<=0) {
+        this.fpsT=.5;
+        const {render,memory}=this.renderer.info;
+        this.fpsEl.style.display='';
+        this.fpsEl.textContent=[this.governor.fps+' fps',PRESETS[this.tier].name,
+          this.renderer.getPixelRatio().toFixed(2)+'×',render.calls+' draws',
+          Math.round(render.triangles/1000)+'k tris',memory.textures+' tex'].join(' · ');
+      }
+    } else if (this.fpsEl.style.display!=='none') this.fpsEl.style.display='none';
     inp.pollGamepad();
     if (ui.modal) ui.gamepadNav(inp, raw);
     ui.refreshHint();
-    if (this.mode && !this.jumping) {
+    if (this.mode?.death) {
+      if (!ui.modal) this.mode.updateDeath(Math.min(.1,raw));
+      this.renderFrame(this.mode.scene,this.mode.camera);
+    } else if (this.mode && !this.jumping) {
       // global hotkeys
       if (!ui.modal || ['menu'].includes(ui.modal)) {
-        const map = { KeyI: 'inventory', Tab: 'inventory', KeyK: 'skills', KeyM: 'galaxy', KeyJ: 'missions', KeyG: 'guide' };
+        const map = { KeyN: 'bases', KeyI: 'inventory', Tab: 'inventory', KeyK: 'skills', KeyM: 'galaxy', KeyJ: 'missions', KeyG: 'guide' };
         for (const [k, tab] of Object.entries(map)) if (inp.pressed(k)) { if (ui.modal === 'menu' && ui.tab === tab) ui.close(); else { ui.sel = null; ui.openMenu(tab); } }
         if (inp.gpPressed(8)) ui.modal === 'menu' ? ui.close() : ui.openMenu('inventory');
       }
@@ -414,20 +574,29 @@ class Game {
       // on the landing map, the same keys that opened it confirm the marked spot
       else if (ui.modal === 'landing' && (inp.pressed('Enter') || inp.pressed('KeyL') || inp.pressed('KeyE'))) ui.handlers.landgo.call(ui, 'sel');
       if (!ui.modal) {
-        this.mode.update(dt);
+        const current = this.mode;
+        if ((inp.pressed('KeyB') || inp.gpPressed(12)) && (current.kind === 'space' || current.kind === 'ground')) this.enterCabin();
+        if (current === this.mode) current.update(dt);
+        const second = Math.floor(this.player.time);
         this.player.time += dt;
+        if (Math.floor(this.player.time)!==second && !this.jumping && !ui.modal) tickRoutes(this);
         this.saveTimer -= dt; if (this.saveTimer <= 0) { this.saveTimer = 90; this.save(false); }
       }
-      this.renderFrame(this.mode.scene, this.mode.camera);
+      if (ui.crewView) ui.crewView.draw(dt);
+      else this.renderFrame(this.mode.scene, ui.draft?.camera || this.mode.camera);
     } else if (this.title && !this.mode) {
       const t = performance.now() * 0.00003; this.title.pl.rotation.y += dt * 0.03;
       this.title.camera.position.set(Math.sin(t) * 300, 100, 1200); this.title.camera.lookAt(this.title.pl.position);
       this.renderFrame(this.title.scene, this.title.camera);
     } else if (this.mode) this.renderFrame(this.mode.scene, this.mode.camera);
+    const quiet = document.hidden || this.jumping || ui.modal || !this.audio.vol;
+    const transfer=document.hidden || !this.audio.vol ? undefined :
+      this.jumping ? 'jump' : ui.modal==='station' ? 'station' : undefined;
+    this.audio.ambience?.update(quiet ? null : this.mode, this.settings.ambienceVol ?? 1,transfer);
+    this.comms.update();
     this.music.update(raw > 0.25 ? 0.05 : raw);
     inp.endFrame();
   }
 }
-function hashName(s) { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 
 window.addEventListener('DOMContentLoaded', () => { window.game = new Game(); });

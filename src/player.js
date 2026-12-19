@@ -1,5 +1,6 @@
 import { SKILLS, HULL_CLASSES, NPC_ROLES } from './data.js';
 import { genItem, genMedkit } from './gen/items.js';
+import { rank } from './career.js';
 import { RNG } from './rng.js';
 
 export const SHIP_SLOTS = ['weapon1', 'weapon2', 'weapon3', 'weapon4', 'missile', 'shield', 'engine', 'reactor', 'plating'];
@@ -12,7 +13,7 @@ export function newPlayer(U, name = 'Captain') {
   const p = {
     name, level: 1, xp: 0, skillPoints: 2, skills: {}, credits: 2500, rep: {}, inventory: [], equip: {}, pequip: {},
     ship: { cls: 'fighter', name: 'Wayfarer', hull: 1, shield: 1, energy: 1, missiles: null },
-    ownedShips: [], crew: [], cargo: {}, missions: [], systemId: U.startSystem, discovered: [U.startSystem],
+    ownedShips: [], crew: [], cargo: {}, standings: {}, surveyLens: false, mineralFilter: false, missions: [], systemId: U.startSystem, discovered: [U.startSystem],
     kills: 0, boarded: 0, landed: 0, hp: 1, pshield: 1, medkits: 2, time: 0, version: 1,
   };
   for (const f of U.factions) p.rep[f.id] = f.baseRep;
@@ -32,6 +33,15 @@ export function newPlayer(U, name = 'Captain') {
   return p;
 }
 
+export function gainXP(p,n) {
+  p.xp += n;
+  while (p.xp >= xpForLevel(p.level)) {
+    p.xp -= xpForLevel(p.level);
+    p.level++;
+    p.skillPoints += 1 + (p.level % 5 === 0 ? 1 : 0);
+  }
+}
+
 export function xpForLevel(l) { return Math.round(120 * Math.pow(l, 1.55)); }
 
 export function skillMods(p) {
@@ -43,6 +53,7 @@ export function skillMods(p) {
   }
   const crewMult = 1 + (m.crewPct || 0);
   for (const c of p.crew) {
+    if (c.posting) continue;
     const role = NPC_ROLES.find(r => r.id === c.role);
     if (!role) continue;
     m[role.crew.stat] = (m[role.crew.stat] || 0) + role.crew.v * (1 + c.level * 0.04) * crewMult;
@@ -78,6 +89,9 @@ export function shipStats(p) {
   s.boostDrain = 26 * (1 + (m.boostDrain || 0));
   s.cruise = 14 * (1 + (m.cruisePct || 0));
   s.jumpRange += m.jumpRange || 0;
+  if (rank(p, 'survey') === 3) s.jumpRange++;
+  if (rank(p, 'craft') === 3) s.energyRegen *= 1.1;
+  if (rank(p, 'jobs') === 3) s.cargo += 2;
   s.hullRegen = m.hullRegen || 0;
   s.regenDelay = Math.max(0.8, 3 + (m.regenDelay || 0));
   s.luck += m.luck || 0;

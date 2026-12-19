@@ -1,0 +1,102 @@
+{
+  "sfx_steps": 8,
+  "sfx_cfg": 1,
+  "sfx": [
+    {
+      "id": "exchange",
+      "bank": "plaza",
+      "seconds": 10,
+      "loop": true,
+      "prompt": "A busy outdoor street market, many distant overlapping shoppers talking indistinctly, footsteps, soft movement of crates and stalls. Spacious crowd murmur, no clear words. Continuous environmental field recording, even level, no music or narration.",
+      "seed": 758410
+    },
+    {
+      "id": "outpost",
+      "bank": "plaza",
+      "seconds": 10,
+      "loop": true,
+      "prompt": "Interior of a clean scientific research lab, quiet equipment chirps and burbling sample incubators over steady circulating air, restrained and calm. Continuous environmental field recording, even level, no music or narration.",
+      "seed": 758411
+    },
+    {
+      "id": "quarry",
+      "bank": "plaza",
+      "seconds": 10,
+      "loop": true,
+      "prompt": "Distant open pit mine, rhythmic industrial rock crushing machines and heavy conveyor chains moving gravel in the distance, constant low rumble. Continuous environmental field recording, even level, no music or narration.",
+      "seed": 758412
+    },
+    {
+      "id": "bazaar",
+      "bank": "plaza",
+      "seconds": 8,
+      "loop": true,
+      "prompt": "Close up market stall, a shopkeeper sorting small metal tools in wooden boxes, rustling goods, clinking coins, muted distant footsteps. Continuous environmental field recording, even level, no music or narration.",
+      "seed": 758413
+    },
+    {
+      "id": "infirmary",
+      "bank": "services",
+      "seconds": 8,
+      "loop": true,
+      "prompt": "A small hospital ward, quiet ventilation with soft short electronic vital monitoring beeps spaced out over time. Continuous environmental field recording, even level, no music or narration.",
+      "seed": 758414
+    },
+    {
+      "id": "fabrication",
+      "bank": "services",
+      "seconds": 8,
+      "loop": true,
+      "prompt": "Inside an industrial machine shop, pneumatic wrench ratchets and the hiss of a hydraulic press, an occasional hammer on steel. Continuous environmental field recording, even level, no music or narration.",
+      "seed": 758415
+    },
+    {
+      "id": "antenna",
+      "bank": "services",
+      "seconds": 8,
+      "loop": true,
+      "prompt": "Old shortwave radio scanning through frequencies, quiet thin electronic chirps, a gentle soft crackle of static, no intelligible voices. Continuous environmental field recording, even level, no music or narration.",
+      "seed": 758416
+    },
+    {
+      "id": "freight",
+      "bank": "services",
+      "seconds": 8,
+      "loop": true,
+      "prompt": "Warehouse cargo docks ambience, motor of a small forklift, distant metal cargo crates sliding and clanking, slow wheels on concrete. Continuous environmental field recording, even level, no music or narration.",
+      "seed": 758417
+    },
+    {
+      "id": "openChannel",
+      "bank": "services",
+      "seconds": 1.2,
+      "loop": false,
+      "prompt": "Very short walkie talkie opening squelch, radio click and a brief crackle, then silence. Isolated sound effect, no music, no voice.",
+      "seed": 758418
+    },
+    {
+      "id": "computerChime",
+      "bank": "services",
+      "seconds": 1.4,
+      "loop": false,
+      "prompt": "Very short soft clear futuristic intercom notification chime, two gentle rising glassy sine tones, then silence. Isolated sound effect, no music, no voice.",
+      "seed": 758419
+    },
+    {
+      "id": "alertChime",
+      "bank": "services",
+      "seconds": 1.1,
+      "loop": false,
+      "prompt": "Two short urgent spaceship warning beeps, clean low electronic pulse, then silence. Isolated sound effect, no music, no voice.",
+      "seed": 758420
+    },
+    {
+      "id": "localComm",
+      "bank": "services",
+      "seconds": 1.1,
+      "loop": false,
+      "prompt": "Quick short friendly high pitched electronic communication chirp with a subtle button click, then silence. Isolated sound effect, no music, no voice.",
+      "seed": 758421
+    }
+  ]
+}

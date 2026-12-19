@@ -40,6 +40,9 @@ export class Input {
     document.addEventListener('pointerlockchange', () => {
       const was = this.locked;
       this.locked = document.pointerLockElement === canvas;
+      // A request may complete after a screen change. Give the cursor back
+      // to the menu even when it opened before pointerlockchange fired.
+      if (this.locked && this.canLock && !this.canLock()) return this.releaseLock();
       if (was && !this.locked && !this.selfRelease && this.onLockLost) this.onLockLost();
       this.selfRelease = false;
     });

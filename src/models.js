@@ -4,7 +4,11 @@ import { BIOMES } from './data.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Q } from './quality.js';
 import { PROFILES, loft, wing } from './geo.js';
-import { heroRig } from './heroes.js';
+import { combatPose } from './combat.js';
+import { plantFeet, handhold, braceWeapon } from './contacts.js';
+import { playMotion } from './motion.js';
+import { fieldHead, rebindHead } from './headgear.js';
+import { heroCharacter, heroRig, heroAvailable } from './heroes.js';
 
 const texCache = {};
 export function glowTexture(inner = 'rgba(255,255,255,1)', key = 'glow') {
@@ -102,13 +106,39 @@ const HAIR = [0x1c1612, 0x3a2716, 0x6b4a2a, 0xb08a4a, 0x8a8f96, 0x7a2f22, 0x2f5f
 const _vl = (secs, prof = 'oct') => loft(secs.map(([y, w, d, z = 0]) => [y, w, d, -z]), PROFILES[prof === 'oct' && Q.tier === 0 ? 'box' : prof]).rotateX(-Math.PI / 2);
 const _m = (geo, m, x = 0, y = 0, z = 0) => { if (x || y || z) geo.translate(x, y, z); return new THREE.Mesh(geo, m); };
 
+function attachGun(ud, opts, w, dm, lm) {
+  // Gun lies along the hand's -Y (down the forearm), so a raised arm points it forward.
+  const gun = new THREE.Group(); ud.handR.add(gun); gun.position.set(0, 0, -0.07 * w);
+  const gm = mat(0x2a2f36, { metal: 0.7, rough: 0.35 });
+  gun.add(_box(0.1, 0.5, 0.15, gm, 0, -0.12, 0));                // receiver
+  gun.add(_box(0.06, 0.12, 0.08, dm, 0, 0.17, 0.02));            // stock stub
+  gun.add(_box(0.07, 0.14, 0.12, dm, 0, -0.08, 0.1));            // magazine
+  gun.add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.34, 6).translate(0, -0.53, -0.02), gm)); // barrel
+  gun.add(_box(0.03, 0.16, 0.03, lm, 0, -0.18, -0.085));         // energy strip
+  const muzzle = new THREE.Object3D(); muzzle.position.set(0, -0.72, -0.02); gun.add(muzzle);
+  if (opts.playerGear || opts.unarmed) {
+    for (const part of [...gun.children]) if (part !== muzzle) { gun.remove(part); disposeTree(part); }
+  }
+  if (opts.unarmed) ud.handR.remove(gun);
+  else { ud.gun = gun; ud.muzzle = muzzle; }
+  return gun;
+}
+
 export function buildCharacter(sp, seed, outfit = 0x445566, opts = {}) {
+  const species=sp;
   const r = new RNG(seed);
   const g = new THREE.Group();
   const jointed = opts.jointed ?? Q.tier > 0; // Low preset folds elbows/knees into one segment each
   const skin = new THREE.Color().setHSL(sp.skin[0], sp.skin[1], sp.skin[2] * r.range(0.85, 1.1)).getHex();
   const role = KITS[opts.role] ? opts.role : r.pick(['soldier', 'pilot', 'engineer', 'merchant', 'smuggler', 'scientist']);
   const kit = KITS[role];
+  const specialist = opts.companion && (sp.id === 0
+    ? role === 'medic' && 'medic'
+    : role === 'scientist' && 'ranger');
+  // The ranger has a fixed humanoid silhouette. Including a procedural tail
+  // or horn in the skinning bounds shifts the wrists away from the weapon.
+  if (specialist === 'ranger' && heroAvailable('characters', specialist))
+    sp = { ...sp, head: 'round', tail: false, horns: 0, width: sp.height };
   const oc = new THREE.Color(outfit);
   const sm = mat(skin, { metal: 0.05, rough: 0.8 });
   const om = mat(outfit, { metal: 0.3, rough: 0.6 });                                                           // suit
@@ -121,6 +151,17 @@ export function buildCharacter(sp, seed, outfit = 0x445566, opts = {}) {
   const vm = mat(0x111111, { emissive: kit.white ? 0x7dffb0 : 0x7fd8ff, ei: 1.2 }); // visor glass
   const h = sp.height, w = sp.width;
   const ud = { height: 2.3 * h, radius: 0.5 * w, jointed, role };
+  const heroKey = specialist || { gunner: 'soldier', merchant: 'smuggler', medic: 'scientist' }[role] || role;
+  const tint = specialist ? 0xe3e6eb : outfit;
+  const trim = specialist ? (role === 'medic' ? 0x35e3bd : 0x37c9ee) : accent;
+  if (heroCharacter(heroKey, seed, g, ud, tint, trim)) {
+    attachGun(ud, opts, 1, dm, lm);
+    ud.pose = { aim: 0, kick: 0, breath: r.next() * 6 };
+    g.userData = ud;
+    animateCharacter(g, 0);
+    if (opts.fieldHead) fieldHead(g,species,seed,opts.traits,opts.suit,opts.look);
+    return g;
+  }
   const segs = []; // [group, Set of child joints to skip when baking]
   const variant = r.int(0, 2);
   const fine = Q.tier > 0; // small plates and pouches are skipped on the Low preset
@@ -199,56 +240,60 @@ export function buildCharacter(sp, seed, outfit = 0x445566, opts = {}) {
     if (opts.boss) spine.add(_m(new THREE.ConeGeometry(0.06 * w, 0.26 * h, 4).rotateZ(-s * 0.5), am, x + s * 0.12 * w, y + 0.14 * h, 0));
   }
   spine.add(_m(new THREE.CylinderGeometry(0.1 * w, 0.12 * w, 0.14 * h, 6), sm, 0, 0.9 * h, 0)); // neck
-  const head = _joint(spine, 0, 1.03 * h, 0); ud.head = head; // baked into the spine segment
-  let hm;
-  if (sp.head === 'long') hm = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.35, 3, 8), sm);
-  else if (sp.head === 'flat') hm = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.3, 0.45), sm);
-  else if (sp.head === 'crest') hm = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.7, 7), sm);
-  else if (sp.head === 'dome') { hm = new THREE.Mesh(new THREE.SphereGeometry(0.36, 10, 8), sm); hm.scale.y = 1.25; }
-  else hm = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), sm);
-  head.add(hm);
-  // headgear: helmets only fit rounded heads; other species wear a brow band and ear pieces
-  const [hx, hy, hz] = HEAD_BOX[sp.head] || HEAD_BOX.round;
-  const roundish = sp.head === 'round' || sp.head === 'dome' || !HEAD_BOX[sp.head];
-  let helm = kit.helm; if (helm !== 'none' && !roundish) helm = 'band';
-  const visorDown = helm === 'full' || (helm === 'pilot' && r.chance(0.5));
-  const shell = (sx, sy, sz, m, zo = 0.07, yo = 0.03) => head.add(_m(new THREE.SphereGeometry(1, fine ? 10 : 7, fine ? 7 : 5).scale(hx * sx, hy * sy, hz * sz), m, 0, yo, zo));
-  if (helm === 'full') {
-    shell(1.2, 1.16, 1.22, am, 0, 0.01);
-    head.add(_box(hx * 1.5, hy * 0.3, 0.08, vm, 0, 0.04, -hz * 1.17)); head.add(_box(hx * 0.3, hy * 0.5, 0.08, vm, 0, -hy * 0.3, -hz * 1.13)); // T visor
-    for (const s of [-1, 1]) head.add(_m(new THREE.CylinderGeometry(hx * 0.22, hx * 0.22, 0.06, 7).rotateZ(Math.PI / 2), um, s * hx * 1.18, -hy * 0.1, hz * 0.2));
-    head.add(_m(new THREE.SphereGeometry(1, 8, 5).scale(hx * 0.95, hy * 0.6, hz * 0.6), dm, 0, -hy * 0.5, -hz * 0.74)); // faceplate
-    for (const s of [-1, 1]) head.add(_m(new THREE.CylinderGeometry(hx * 0.16, hx * 0.16, 0.1, 6).rotateX(Math.PI / 2), um, s * hx * 0.42, -hy * 0.62, -hz * 1.12)); // filters
-  } else if (helm === 'pilot') {
-    shell(1.16, 1.14, 1.16, am);
-    head.add(_box(hx * 1.7, hy * 0.36, 0.07, vm, 0, visorDown ? hy * 0.14 : hy * 0.66, visorDown ? -hz * 1.0 : -hz * 0.84));
-    head.add(_box(0.05, hy * 1.2, hz * 1.9, tm, 0, hy * 0.62, 0.07)); // stripe over the crown
-    for (const s of [-1, 1]) head.add(_m(new THREE.CylinderGeometry(hx * 0.2, hx * 0.2, 0.05, 7).rotateZ(Math.PI / 2), um, s * hx * 1.14, 0, 0.1));
-  } else if (helm === 'cap') {
-    head.add(_m(new THREE.SphereGeometry(1, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(hx * 1.14, hy * 0.8, hz * 1.14), kit.white ? am : tm, 0, hy * 0.36, 0));
-    head.add(_box(hx * 1.7, 0.035, hz * 0.9, kit.white ? am : tm, 0, hy * 0.38, -hz * 1.1)); // brim
-    head.add(_box(hx * 1.5, hy * 0.24, 0.05, dm, 0, hy * 0.62, -hz * 1.0)); for (const s of [-1, 1]) head.add(_box(hx * 0.5, hy * 0.2, 0.03, vm, s * hx * 0.38, hy * 0.62, -hz * 1.04)); // goggles
-  } else if (helm === 'hood') {
-    shell(1.2, 1.2, 1.3, um, 0.1, 0.04);
-    head.add(_m(new THREE.TorusGeometry(hx * 0.95, hx * 0.36, 5, 8).rotateX(Math.PI / 2), tm, 0, -hy * 1.05, 0.02)); // scarf
-  } else if (helm === 'band') {
-    head.add(_box(hx * 2.1, 0.07, 0.06, am, 0, hy * 0.5, -hz * 0.98)); head.add(_box(hx * 1.6, hy * 0.9, 0.06, am, 0, 0, hz * 1.02));
-    for (const s of [-1, 1]) head.add(_m(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 7).rotateZ(Math.PI / 2), dm, s * hx * 1.04, 0, 0));
-    head.add(_box(0.05, 0.05, 0.05, lm, hx * 1.04, 0.12, 0));
-  } else if (sp.id === 0 && variant !== 2) { // human hair
-    const hair = mat(r.pick(HAIR), { metal: 0, rough: 0.9 });
-    shell(1.08, 1.06, 1.1, hair, 0.06, 0.05);
-    if (variant === 1) head.add(_m(new THREE.SphereGeometry(hx * 0.42, 6, 5), hair, 0, hy * 0.5, hz * 1.1)); // bun
-  }
-  if (opts.boss && (helm === 'full' || helm === 'pilot')) head.add(_m(wing({ span: hy * 0.75, cr: hz * 1.6, ct: hz * 0.5, sweep: hz * 0.5, t: 0.05 }).rotateZ(Math.PI / 2), lm, 0, hy * 0.95, -hz * 0.1)); // crest
-  const front = { long: 0.21, flat: 0.22, crest: 0.15, dome: 0.34 }[sp.head] ?? 0.26; // eyes sit on the face, not inside it
-  const em = mat(0x111111, { emissive: sp.id === 0 ? 0x000000 : new THREE.Color().setHSL(r.next(), 1, 0.5).getHex(), ei: 1.5 });
-  if (!visorDown) for (let i = 0; i < sp.eyes; i++) {
-    const e = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), em);
-    e.position.set((i - (sp.eyes - 1) / 2) * 0.13, 0.05 + (sp.eyes > 2 && i % 2 ? 0.08 : 0), -front); head.add(e);
-  }
-  for (let i = 0; i < sp.horns; i++) {
-    const hn = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.35, 5), mat(sp.color2)); hn.position.set(sp.horns === 1 ? 0 : (i ? 0.18 : -0.18), hy + 0.06, 0); hn.rotation.z = sp.horns === 1 ? 0 : (i ? -0.4 : 0.4); head.add(hn);
+  const head = _joint(spine, 0, 1.03 * h, 0); ud.head = head; // portrait heads attach after the suit is baked
+  if (opts.portrait || opts.fieldHead) {
+    head.position.y = .82*h; // same 1.87 neck pivot as the Blender armature
+  } else {
+    let hm;
+    if (sp.head === 'long') hm = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.35, 3, 8), sm);
+    else if (sp.head === 'flat') hm = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.3, 0.45), sm);
+    else if (sp.head === 'crest') hm = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.7, 7), sm);
+    else if (sp.head === 'dome') { hm = new THREE.Mesh(new THREE.SphereGeometry(0.36, 10, 8), sm); hm.scale.y = 1.25; }
+    else hm = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), sm);
+    head.add(hm);
+    // headgear: helmets only fit rounded heads; other species wear a brow band and ear pieces
+    const [hx, hy, hz] = HEAD_BOX[sp.head] || HEAD_BOX.round;
+    const roundish = sp.head === 'round' || sp.head === 'dome' || !HEAD_BOX[sp.head];
+    let helm = kit.helm; if (helm !== 'none' && !roundish) helm = 'band';
+    const visorDown = helm === 'full' || (helm === 'pilot' && r.chance(0.5));
+    const shell = (sx, sy, sz, m, zo = 0.07, yo = 0.03) => head.add(_m(new THREE.SphereGeometry(1, fine ? 10 : 7, fine ? 7 : 5).scale(hx * sx, hy * sy, hz * sz), m, 0, yo, zo));
+    if (helm === 'full') {
+      shell(1.2, 1.16, 1.22, am, 0, 0.01);
+      head.add(_box(hx * 1.5, hy * 0.3, 0.08, vm, 0, 0.04, -hz * 1.17)); head.add(_box(hx * 0.3, hy * 0.5, 0.08, vm, 0, -hy * 0.3, -hz * 1.13)); // T visor
+      for (const s of [-1, 1]) head.add(_m(new THREE.CylinderGeometry(hx * 0.22, hx * 0.22, 0.06, 7).rotateZ(Math.PI / 2), um, s * hx * 1.18, -hy * 0.1, hz * 0.2));
+      head.add(_m(new THREE.SphereGeometry(1, 8, 5).scale(hx * 0.95, hy * 0.6, hz * 0.6), dm, 0, -hy * 0.5, -hz * 0.74)); // faceplate
+      for (const s of [-1, 1]) head.add(_m(new THREE.CylinderGeometry(hx * 0.16, hx * 0.16, 0.1, 6).rotateX(Math.PI / 2), um, s * hx * 0.42, -hy * 0.62, -hz * 1.12)); // filters
+    } else if (helm === 'pilot') {
+      shell(1.16, 1.14, 1.16, am);
+      head.add(_box(hx * 1.7, hy * 0.36, 0.07, vm, 0, visorDown ? hy * 0.14 : hy * 0.66, visorDown ? -hz * 1.0 : -hz * 0.84));
+      head.add(_box(0.05, hy * 1.2, hz * 1.9, tm, 0, hy * 0.62, 0.07)); // stripe over the crown
+      for (const s of [-1, 1]) head.add(_m(new THREE.CylinderGeometry(hx * 0.2, hx * 0.2, 0.05, 7).rotateZ(Math.PI / 2), um, s * hx * 1.14, 0, 0.1));
+    } else if (helm === 'cap') {
+      head.add(_m(new THREE.SphereGeometry(1, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(hx * 1.14, hy * 0.8, hz * 1.14), kit.white ? am : tm, 0, hy * 0.36, 0));
+      head.add(_box(hx * 1.7, 0.035, hz * 0.9, kit.white ? am : tm, 0, hy * 0.38, -hz * 1.1)); // brim
+      head.add(_box(hx * 1.5, hy * 0.24, 0.05, dm, 0, hy * 0.62, -hz * 1.0)); for (const s of [-1, 1]) head.add(_box(hx * 0.5, hy * 0.2, 0.03, vm, s * hx * 0.38, hy * 0.62, -hz * 1.04)); // goggles
+    } else if (helm === 'hood') {
+      shell(1.2, 1.2, 1.3, um, 0.1, 0.04);
+      head.add(_m(new THREE.TorusGeometry(hx * 0.95, hx * 0.36, 5, 8).rotateX(Math.PI / 2), tm, 0, -hy * 1.05, 0.02)); // scarf
+    } else if (helm === 'band') {
+      head.add(_box(hx * 2.1, 0.07, 0.06, am, 0, hy * 0.5, -hz * 0.98)); head.add(_box(hx * 1.6, hy * 0.9, 0.06, am, 0, 0, hz * 1.02));
+      for (const s of [-1, 1]) head.add(_m(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 7).rotateZ(Math.PI / 2), dm, s * hx * 1.04, 0, 0));
+      head.add(_box(0.05, 0.05, 0.05, lm, hx * 1.04, 0.12, 0));
+    } else if (sp.id === 0 && variant !== 2) { // human hair
+      const hair = mat(r.pick(HAIR), { metal: 0, rough: 0.9 });
+      shell(1.08, 1.06, 1.1, hair, 0.06, 0.05);
+      if (variant === 1) head.add(_m(new THREE.SphereGeometry(hx * 0.42, 6, 5), hair, 0, hy * 0.5, hz * 1.1)); // bun
+    }
+    if (opts.boss && (helm === 'full' || helm === 'pilot')) head.add(_m(wing({ span: hy * 0.75, cr: hz * 1.6, ct: hz * 0.5, sweep: hz * 0.5, t: 0.05 }).rotateZ(Math.PI / 2), lm, 0, hy * 0.95, -hz * 0.1)); // crest
+    const front = { long: 0.21, flat: 0.22, crest: 0.15, dome: 0.34 }[sp.head] ?? 0.26; // eyes sit on the face, not inside it
+    const em = mat(0x111111, { emissive: sp.id === 0 ? 0x000000 : new THREE.Color().setHSL(r.next(), 1, 0.5).getHex(), ei: 1.5 });
+    if (!visorDown) for (let i = 0; i < sp.eyes; i++) {
+      const e = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), em);
+      e.position.set((i - (sp.eyes - 1) / 2) * 0.13, 0.05 + (sp.eyes > 2 && i % 2 ? 0.08 : 0), -front); head.add(e);
+    }
+    for (let i = 0; i < sp.horns; i++) {
+      const hn = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.35, 5), mat(sp.color2)); hn.position.set(sp.horns === 1 ? 0 : (i ? 0.18 : -0.18), hy + 0.06, 0); hn.rotation.z = sp.horns === 1 ? 0 : (i ? -0.4 : 0.4); head.add(hn);
+    }
   }
   if (sp.tail) { const tg = _joint(hips, 0, 0, 0.2 * w); const tl = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.95, 5).translate(0, -0.47, 0), sm); tg.rotation.x = -1.0; tg.add(tl); ud.tail = tg; segs.push([tg, new Set()]); }
 
@@ -273,46 +318,103 @@ export function buildCharacter(sp, seed, outfit = 0x445566, opts = {}) {
   };
   const AL = arm(-1), AR = arm(1);
   ud.shL = AL.sh; ud.elL = AL.el; ud.handL = AL.hand; ud.shR = AR.sh; ud.elR = AR.el; ud.handR = AR.hand;
-  // Gun lies along the hand's -Y (down the forearm), so a raised arm points it forward.
-  const gun = new THREE.Group(); AR.hand.add(gun); gun.position.set(0, 0, -0.07 * w);
-  const gm = mat(0x2a2f36, { metal: 0.7, rough: 0.35 });
-  gun.add(_box(0.1, 0.5, 0.15, gm, 0, -0.12, 0));                // receiver
-  gun.add(_box(0.06, 0.12, 0.08, dm, 0, 0.17, 0.02));            // stock stub
-  gun.add(_box(0.07, 0.14, 0.12, dm, 0, -0.08, 0.1));            // magazine
-  gun.add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.34, 6).translate(0, -0.53, -0.02), gm)); // barrel
-  gun.add(_box(0.03, 0.16, 0.03, lm, 0, -0.18, -0.085));         // energy strip
-  const muzzle = new THREE.Object3D(); muzzle.position.set(0, -0.72, -0.02); gun.add(muzzle);
-  ud.gun = gun; ud.muzzle = muzzle;
+  const gun = attachGun(ud, opts, w, dm, lm);
   segs.push([spine, new Set([AL.sh, AR.sh])], [hips, new Set([spine, LL.hip, LR.hip, ...(ud.tail ? [ud.tail] : [])])]);
 
   // a ComfyUI-made hero model for this role, when one is loaded, takes over the rig before baking.
-  // The gun stays procedural; the model's own head replaces the blocky species head for every role.
-  const heroKey = { gunner: 'soldier', merchant: 'smuggler', medic: 'scientist' }[role] || role;
+  // Keep held equipment separate from skinning and preserve the hand's muzzle anchor.
   const under = (o, p) => { for (let q = o; q; q = q.parent) if (q === p) return true; return false; };
-  const heroFile = heroRig('characters', heroKey, seed >>> 0, g, outfit, accent, o => under(o, gun));
+  const heroFile = !opts.portrait && !opts.fieldHead && heroRig('characters', heroKey, seed >>> 0, g, tint, trim, o => under(o, gun));
   if (heroFile) ud.hero = heroFile;
+  // Keep attachments separate during background loading. An actor can spawn
+  // before its GLB has decoded and already be carrying gear when it arrives.
+  const pending = !opts.portrait && !heroFile && !Q.lambert;
+  const separateGun=ud.gun && (pending || opts.fieldHead);
+  if (separateGun) { ud.gun.removeFromParent(); bake(ud.gun); }
   for (const [grp, skip] of segs) bake(grp, skip);
+  if (separateGun) ud.handR.add(ud.gun);
+  // Remember the baked base only, never equipment attached later.
+  ud.uniform=segs.flatMap(([group])=>group.children.filter(child=>child.isMesh));
+  if (pending) {
+    const suit = new Set(spine.children), hand = ud.handR, left = ud.handL;
+    ud.tryRig = () => {
+      if (!heroAvailable('characters', heroKey)) return;
+      delete ud.tryRig;
+      if (!heroCharacter(heroKey, seed, g, ud, tint, trim)) return;
+      for (const o of [...hand.children]) ud.handR.add(o);
+      for (const o of [...left.children]) ud.handL.add(o);
+      for (const o of [...spine.children]) if (!suit.has(o)) {
+        o.scale.divideScalar(h);
+        ud.spine.add(o);
+      }
+      if (ud.gun) ud.gun.position.z = -.07;
+      rebindHead(g);
+      delete ud.uniform;
+      ud.rebuildArmor?.();
+      hips.removeFromParent();
+      disposeTree(hips);
+      delete ud.tail;
+    };
+  }
   ud.pose = { aim: 0, kick: 0, breath: r.next() * 6 };
   g.userData = ud;
+  if (opts.fieldHead) fieldHead(g,species,seed,opts.traits,opts.suit,opts.look);
   return g;
 }
 
 const _damp = THREE.MathUtils.damp;
-// Procedural pose: walk cycle (legs, knees, counter-swinging arms, hip bob, torso twist), idle breathing,
-// and a two-handed aim that blends in smoothly. Call once per frame for visible characters.
-//   walkT: walk phase clock, speed: ground speed, aim: 0..1 target weight, pitch: aim pitch (+ = up), dt: frame time
-export function animateCharacter(ch, dt, { walkT = 0, speed = 0, aim = 0, pitch = 0, kick = 0 } = {}) {
+const leanAxis=new THREE.Vector3(1,0,0), counterLean=new THREE.Quaternion();
+// Sample the authored rig or drive the lightweight procedural fallback.
+export function animateCharacter(ch, dt, state = {}) {
+  const { aim = 0, kick = 0 } = state;
   const u = ch.userData; if (!u.hips) return;
+  u.tryRig?.();
   const P = u.pose; dt = Math.min(dt, 0.1);
   P.aim = _damp(P.aim, aim, 9, dt);
   P.kick = Math.max(P.kick + kick, 0) * Math.exp(-dt * 14);
   P.breath += dt;
-  const amp = Math.min(1, speed / 6), ph = walkT * 9, s = Math.sin(ph), c = Math.cos(ph);
+  if (u.motion) playMotion(u, dt, state, ch.rotation.y);
+  else fallbackPose(u, dt, state);
+  const crouch=state.grounded===false || state.climb ? 0 : state.crouch||0;
+  combatPose(u, dt, state);
+  if (state.climb) handhold(ch,state.climb);
+  else {
+    if (crouch) {
+      const lean=.21*crouch;
+      u.spine.rotateX(-lean);
+      u.head.rotateX(lean*.76);
+      // Counter-rotate an aimed weapon so crouching doesn't dip the barrel.
+      counterLean.setFromAxisAngle(leanAxis,lean*P.aim);
+      u.shR.quaternion.premultiply(counterLean);
+      u.shL.quaternion.premultiply(counterLean);
+    }
+    if (state.weapon && u.gun && u.elL) braceWeapon(u,state,.21*crouch);
+    if (state.grounded!==false && (state.terrain || crouch || u.armor?.ankles?.L))
+      plantFeet(ch,state.terrain,crouch);
+  }
+}
+
+function fallbackPose(u, dt, { speed = 0, pitch = 0, forward = 1, right = 0, grounded = true }) {
+  const P = u.pose;
+  P.phase = ((P.phase || 0) + dt * Math.min(16, speed * 3.4)) % (2 * Math.PI);
+  P.stride = _damp(P.stride || 0, grounded ? Math.min(1, speed / 5) : 0, 16, dt);
+  P.jump = _damp(P.jump || 0, grounded ? 0 : 1, 15, dt);
+  const amp = P.stride, ph = P.phase, s = Math.sin(ph), c = Math.cos(ph);
   const a = P.aim;
   // legs: swing from the hip; knee folds on the forward swing, straightens under load
-  u.hipL.rotation.set(0.55 * amp * s, 0, -0.04); u.hipR.rotation.set(-0.55 * amp * s, 0, 0.04);
+  const swing = 0.55 * amp * s;
+  u.hipL.rotation.set(swing * forward + P.jump*.6, 0, -.04 + swing * right);
+  u.hipR.rotation.set(-swing * forward + P.jump*.16, 0, .04 - swing * right);
   if (u.kneeL) { u.kneeL.rotation.x = -amp * (0.08 + 0.85 * Math.max(0, c)); u.kneeR.rotation.x = -amp * (0.08 + 0.85 * Math.max(0, -c)); }
-  u.hips.position.y = 0.95 * (u.height / 2.3) + Math.abs(s) * 0.05 * amp - 0.03 * amp;
+  u.head.rotation.x=0;
+  u.hips.position.x = u.hips.position.z = 0;
+  if (u.kneeL) {
+    u.kneeL.rotation.y = u.kneeL.rotation.z = u.kneeR.rotation.y = u.kneeR.rotation.z = 0;
+    u.elL.rotation.y = u.elL.rotation.z = u.elR.rotation.y = u.elR.rotation.z = 0;
+    u.handL.quaternion.identity();
+    u.handR.quaternion.identity();
+  }
+  u.hips.position.y = 0.95 * (u.height / 2.3) + s * s * 0.05 * amp - 0.03 * amp;
   // spine: twist against the stride, lean into a run, breathe at rest
   u.spine.rotation.set(0.12 * amp + a * 0.06 - a * pitch * 0.25, 0.1 * amp * s * (1 - a) - a * 0.18, 0);
   const br = Math.sin(P.breath * 1.8) * 0.012 * (1 - amp);
@@ -381,7 +483,7 @@ export function planetTexture(planet, res = Q.planetRes) {
     const px = Math.sin(lat) * Math.cos(lon), py = Math.cos(lat), pz = Math.sin(lat) * Math.sin(lon);
     const h = n.fbm3(px * 2.2, py * 2.2, pz * 2.2, detail ? 5 : 3) * 0.5 + 0.5;
     const d = detail ? n.fbm3(px * 9, py * 9, pz * 9, 2) * 0.5 + 0.5 : 0.5;
-    if (water && h < 0.47) tmp.copy(water).multiplyScalar(0.6 + h);
+    if (water && h < (biome.id === 'ocean' ? 0.53 : biome.id === 'jungle' ? 0.415 : 0.45)) tmp.copy(water).multiplyScalar(0.6 + h);
     else if (h < 0.55) tmp.copy(cols[1]).lerp(cols[0], (h - 0.4) * 6);
     else tmp.copy(cols[0]).lerp(cols[2], Math.min(1, (h - 0.55) * 4));
     tmp.multiplyScalar(0.8 + d * 0.4);
@@ -422,6 +524,9 @@ export function starfield(count = Q.stars, radius = 90000) {
 
 export function disposeTree(obj) {
   obj.traverse((o) => {
+    if (o.isGroup && o.userData.helmet) o.userData.retired=true;
+    if (o.isInstancedMesh) o.dispose();
+    if (o.isSkinnedMesh) o.skeleton.dispose();
     if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();
     if (o.material) {
       const ms = Array.isArray(o.material) ? o.material : [o.material];

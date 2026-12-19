@@ -160,7 +160,7 @@ export function genNPC(U, r, { faction = null, role = null, level = 1, speciesId
 }
 
 const GREET = {
-  gruff: ['What do you want?', 'Make it quick.', 'Hm.'],
+  gruff: ['What do you want?', 'Make it quick.', 'Out with it.'],
   cheerful: ['Well hello there, spacer!', 'Good stars to you!', 'Oh, a new face!'],
   paranoid: ['Who sent you?', "Keep your hands where I can see 'em.", 'Did anyone follow you?'],
   curious: ['Where did you fly in from?', 'Your ship — what class is it?', 'Ooh, tell me something new.'],
@@ -182,9 +182,11 @@ export function npcLine(U, npc, r, sysName) {
   const t = npc.traits[0];
   const fac = npc.faction !== null ? U.factions[npc.faction].name : 'nobody';
   const other = U.systems[r.int(0, U.systems.length - 1)].name;
-  const greet = r.pick(GREET[t]).replace('{f}', fac).replace('{s}', sysName);
-  const rumor = r.pick(RUMORS).replace('{sys}', other).replace('{f}', U.factions[r.int(0, U.factions.length - 1)].name).replace('{c}', r.pick(['crystals', 'relics', 'electronics', 'munitions']));
-  return { greet, rumor };
+  const template = r.pick(GREET[t]);
+  const greet = template.replace('{f}', fac).replace('{s}', sysName);
+  const report = r.pick(RUMORS);
+  const rumor = report.replace('{sys}', other).replace('{f}', U.factions[r.int(0, U.factions.length - 1)].name).replace('{c}', r.pick(['crystals', 'relics', 'electronics', 'munitions']));
+  return { greet, rumor, greetKey:t+GREET[t].indexOf(template), rumorKey:'rumor'+RUMORS.indexOf(report) };
 }
 
 // ---- Ships ----

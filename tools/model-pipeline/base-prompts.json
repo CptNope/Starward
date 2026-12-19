@@ -1,0 +1,24 @@
+{
+  "size": 640,
+  "count": 4,
+  "concepts": [
+    {
+      "id": "vault",
+      "seed": 14610,
+      "prompt": "A wide squat sci-fi expedition storage safe. Heavy reinforced rectangular field chest, gunmetal sliding shutter front, oversized orange mechanical clamps, central luminous cyan keypad and heavy armored corner guards. Boxy and practical. Single standalone object, straight front view slightly from above, full object centered with generous margin. Hard surface stylized 3D game asset, rugged white ceramic cladding, graphite metal and bright orange trim, turquoise running lights, soft even studio lighting on plain light grey background, floating, no stand, no ground, no shadow, no lettering, no people.",
+      "selectedSeed": 14612
+    },
+    {
+      "id": "solar",
+      "seed": 14620,
+      "prompt": "Compact science fiction frontier solar generator. One large thick sloped rectangular navy blue photovoltaic panel made of a visible grid of solar cells integrated directly onto a solid chunky industrial battery cabinet with orange corner bumpers and a cyan charge indicator. No dangling cables. Single standalone object, straight front view slightly from above, full object centered with generous margin. Hard surface stylized 3D game asset, rugged white ceramic cladding, graphite metal and bright orange trim, turquoise running lights, soft even studio lighting on plain light grey background, floating, no stand, no ground, no shadow, no lettering, no people.",
+      "selectedSeed": 14622
+    },
+    {
+      "id": "drill",
+      "seed": 14630,
+      "prompt": "One futuristic industrial mining machine. Tall vertical stationary automated mining drill rig. Chunky hydraulics, thick orange and white frame supports flanking a prominent central dark steel helical auger reaching down from an oversized rotary drive head. Heavy wide steel foot pads, no wires. Single standalone object, straight front view slightly from above, full object centered with generous margin. Hard surface stylized 3D game asset, rugged white ceramic cladding, graphite metal and bright orange trim, turquoise running lights, soft even studio lighting on plain light grey background, floating, no stand, no ground, no shadow, no lettering, no people.",
+      "selectedSeed": 14630
+    }
+  ]
+}

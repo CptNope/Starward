@@ -1,0 +1,46 @@
+{
+  "template": "Stylized low-poly 3D sci-fi exploration game prop, single isolated object, SUBJECT. Thick solid connected shapes, bold distinct silhouette, broad clean facets, vivid painted colors, front three-quarter view, entire object in frame with margin, soft even studio lighting, plain light grey background, no landscape, no ground plane, no platform, no stand, no shadows, no text.",
+  "size": 768,
+  "concepts": [
+    {
+      "biome": "desert",
+      "seed": 9300,
+      "subject": "a tall red sandstone hoodoo formed of three eroded flat layered orange boulders, covered at its foot by chunky squat teal ribbed barrel cacti with coral-red flower crowns"
+    },
+    {
+      "biome": "ice",
+      "seed": 9301,
+      "subject": "a fan of three chunky jagged translucent-looking pale turquoise glacial fins fused to dark blue granite, snow caps and small deep blue curled frost succulents at the base, opaque icy facets"
+    },
+    {
+      "biome": "jungle",
+      "seed": 9302,
+      "subject": "a lush alien rain forest tree, stout spiraling dark brown buttress roots gripping a mossy boulder, a thick central trunk, broad overlapping emerald umbrella leaves and hanging orange fruit pods, dense rounded canopy"
+    },
+    {
+      "biome": "volcanic",
+      "seed": 9303,
+      "subject": "a tight cluster of jagged black hexagonal basalt chimney rocks with narrow bright orange lava cracks and clusters of chunky scarlet heat-tolerant fleshy fire lilies growing from the sides"
+    },
+    {
+      "biome": "toxic",
+      "seed": 9304,
+      "subject": "a tiered colony of large bulbous sulfur yellow spotted mushroom caps, thick curved purple stems growing out of dark porous green rock, lime green acid blisters"
+    },
+    {
+      "biome": "barren",
+      "seed": 9305,
+      "subject": "an angular pitted iron meteorite split in two upright shards of dark gunmetal grey with copper veins, only a few small ochre crusts of alien lichen clinging tight to the cracks"
+    },
+    {
+      "biome": "ocean",
+      "seed": 9306,
+      "subject": "a large exotic coastal fan palm with a curved chunky short trunk rooted into a cream limestone outcrop, thick sweeping overlapping jade and turquoise fronds, clusters of peach coral on the rock"
+    },
+    {
+      "biome": "crystal",
+      "seed": 9307,
+      "subject": "a dramatic geode cluster with three tall violet faceted quartz prisms jutting from a dark indigo rock, surrounded by small bright cyan and pink crystalline star-shaped rosette flowers"
+    }
+  ]
+}

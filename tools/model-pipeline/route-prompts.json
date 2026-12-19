@@ -1,0 +1,12 @@
+{
+  "size": 640,
+  "count": 4,
+  "concepts": [
+    {
+      "id": "beacon",
+      "seed": 16810,
+      "prompt": "Stylized hard surface sci-fi 3D game asset of a single compact rooftop radio navigation beacon tower for a frontier cargo station. A luminous turquoise cylindrical beacon lens enclosed by two thick orange metallic vertical protective fins, a ring-shaped graphite cap, chunky sculpted white ceramic armored pedestal with dark grey horizontal vents. Bold silhouette, slightly taller than wide. Single standalone object, straight front view slightly from above. Whole object in frame with generous margin, floating, no stand, no platform, no ground, no lettering or people, no shadow, soft even studio lighting, plain light grey background.",
+      "selectedSeed": 16811
+    }
+  ]
+}

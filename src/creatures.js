@@ -1,14 +1,15 @@
 // Wildlife and ruin guardians. Each seed picks a body plan (four-legged beast, two-legged raptor,
 // six-legged crawler, spider, drifting floater, winged flyer; guardians are stone golems) and then
 // varies proportions, colours, horns, spines and tails inside it. Creatures face -Z.
-// Rigging matches the characters: joints are Groups that pivot at the hip/knee/wing root, and each
-// rigid piece bakes to one draw call.
+// Blender rigs replace these procedural joints once the body plan is loaded.
 import * as THREE from 'three';
 import { RNG } from './rng.js';
-import { mat, bake } from './models.js';
+import { mat, bake, disposeTree } from './models.js';
 import { PROFILES, loft, wing, mirrorX } from './geo.js';
 import { Q } from './quality.js';
-import { heroRig } from './heroes.js';
+import { heroCreature, heroAvailable, heroRig } from './heroes.js';
+import { wildState, contact } from './wildlife.js';
+import { pulse } from './combat.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const _up = V(0, 1, 0);
@@ -21,7 +22,7 @@ const PLANS = ['beast', 'beast', 'raptor', 'crawler', 'spider', 'floater', 'flye
 
 export function buildCreature(seed, level = 1, kind = null) {
   const r = new RNG(seed);
-  const plan = kind === 'guardian' ? 'golem' : r.pick(PLANS);
+  const plan = kind === 'guardian' || kind === 'golem' ? 'golem' : PLANS.includes(kind) ? kind : r.pick(PLANS);
   const jointed = Q.tier > 0; // Low preset keeps knees rigid: one draw per leg
   const g = new THREE.Group(), B = new THREE.Group(); g.add(B); // B carries the whole body so it can bob and lunge
   const s = r.range(0.7, 1.8) * (1 + level * 0.02);
@@ -39,7 +40,7 @@ export function buildCreature(seed, level = 1, kind = null) {
     glow: mat(0x111111, { emissive: accent, ei: 1.5 }),
     eye: mat(0x111111, { emissive: new THREE.Color().setHSL(r.next(), 1, 0.6).getHex(), ei: 1.6 }),
   };
-  const ud = { plan, legs: [], limbs: [], t: r.next() * 10, lunge: 0, s };
+  const ud = { plan, legs: [], limbs: [], t: r.next() * 10, s };
   const segs = [], skipB = new Set();
   const mesh = (geo, m, x = 0, y = 0, z = 0) => { if (x || y || z) geo.translate(x, y, z); return new THREE.Mesh(geo, m); };
   const put = (geo, m, x, y, z) => { const o = mesh(geo, m, x, y, z); B.add(o); return o; };
@@ -218,20 +219,36 @@ export function buildCreature(seed, level = 1, kind = null) {
   for (const [grp, skip] of segs) bake(grp, skip);
   bake(B, skipB);
   ud.body = B;
-  // a ComfyUI-made hero model for this body plan, when one is loaded, takes over the rig
-  const hero = heroRig('creatures', plan, seed >>> 0, g, col(0, -0.2, 0.25), accent);
-  if (hero) ud.hero = hero;
+  ud.pose = { phase:ud.t%1, hit:0 };
+  const color = col(0,-.2,.25);
+  function fit() {
+    if (!heroAvailable('creatures',plan)) return;
+    delete ud.tryRig;
+    if (heroCreature(g,ud,seed,color,accent)) {
+      g.remove(B); disposeTree(B);
+      ud.legs.length = ud.limbs.length = 0;
+      delete ud.tail;
+      wildState(ud,0,{});
+    } else ud.hero = heroRig('creatures',plan,seed>>>0,g,color,accent);
+  }
+  if (!Q.lambert) { ud.tryRig=fit; fit(); }
   g.userData = ud;
   return g;
 }
 
-// Procedural motion for every body plan. Call once per frame for visible creatures.
-//   walkT: walk phase clock, speed: ground speed, lunge: set to 1 on the frame it bites
-export function animateCreature(c, dt, { walkT = 0, speed = 0, lunge = 0 } = {}) {
-  const u = c.userData; if (!u.body) return;
-  dt = Math.min(dt, 0.1); u.t += dt;
-  u.lunge = Math.max(u.lunge * Math.exp(-dt * 7), lunge);
-  const amp = Math.min(1, speed / 5), ph = walkT * 9, B = u.body, t = u.t, s = u.s, k = u.lunge;
+// Keep the same action clock for procedural bodies and late GLB loads.
+export function animateCreature(c, dt, state = {}) {
+  const u = c.userData;
+  u.tryRig?.();
+  dt = Math.min(dt,.1);
+  wildState(u,dt,state);
+  if (u.wild) return;
+  const { action, progress } = u.pose;
+  const eat = action==='Feed' ? Math.sin(Math.PI*progress)**2 : 0;
+  const flinch = action==='Hit' ? pulse(progress,0,.24,1) : 0;
+  const k = action==='Attack' ? pulse(progress,.18,contact,.82)-.29*pulse(progress,0,.2,contact) : -.24*flinch;
+  const amp = Math.min(1,(state.speed||0)/5), ph = u.pose.phase*2*Math.PI;
+  const B = u.body, t = u.t, s = u.s;
   const breathe = Math.sin(t * 1.7) * 0.012;
   B.scale.set(1 + breathe, 1 + breathe, 1);
   if (u.plan === 'beast' || u.plan === 'raptor' || u.plan === 'golem') {
@@ -241,18 +258,18 @@ export function animateCreature(c, dt, { walkT = 0, speed = 0, lunge = 0 } = {})
       l.hip.rotation.x = l.rest[0] + sw * stride * amp;
       if (l.knee) l.knee.rotation.x = l.rest[1] + Math.sign(l.rest[1] || -1) * lift * 0.55 * amp;
     }
-    B.position.y = Math.abs(Math.sin(ph)) * 0.05 * s * amp - 0.04 * s * amp;
+    B.position.y = Math.sin(ph)**2 * 0.05 * s * amp - 0.04 * s * amp;
     B.rotation.set(-k * 0.3 + (u.plan === 'raptor' ? 0.06 * amp : 0), 0, Math.sin(ph) * 0.03 * amp);
     B.position.z = -k * 0.45 * s;
-    if (u.tail) u.tail.rotation.set(Math.sin(t * 1.3) * 0.08 + k * 0.3, Math.sin(ph * 0.5 + t * 0.9) * (0.18 + 0.2 * amp), 0);
+    if (u.tail) u.tail.rotation.set(Math.sin(t * 1.3) * 0.08 + k * 0.3, Math.sin(ph + t * 0.9) * (0.18 + 0.2 * amp), 0);
     if (u.plan === 'golem') for (const l of u.limbs) l.g.rotation.set(-Math.sin(ph + (l.side > 0 ? Math.PI : 0)) * 0.35 * amp - k * 1.1, 0, l.side * (0.06 + Math.sin(t * 1.2 + l.side) * 0.03)); // arms swing, then slam
   } else if (u.plan === 'crawler' || u.plan === 'spider') {
     for (const l of u.limbs) {
-      const sw = Math.sin(ph * 1.3 + l.ph), lift = Math.max(0, Math.cos(ph * 1.3 + l.ph));
+      const sw = Math.sin(ph + l.ph), lift = Math.max(0, Math.cos(ph + l.ph));
       if (l.set) { l.set.position.set(0, lift * 0.1 * s * amp, -sw * 0.16 * s * amp); continue; }
       l.g.rotation.set(0, l.yaw + l.side * sw * 0.32 * amp, l.side * lift * 0.22 * amp + l.side * Math.sin(t * 2 + l.ph) * 0.015);
     }
-    B.position.set(0, Math.sin(ph * 2.6) * 0.02 * s * amp, -k * 0.5 * s);
+    B.position.set(0, Math.sin(ph * 2) * 0.02 * s * amp, -k * 0.5 * s);
     B.rotation.x = -k * 0.18;
     if (u.tail) u.tail.rotation.x = Math.sin(t * 2.1) * 0.08 - k * 0.7; // stinger strikes forward
   } else if (u.plan === 'floater') {
@@ -261,10 +278,13 @@ export function animateCreature(c, dt, { walkT = 0, speed = 0, lunge = 0 } = {})
     B.scale.set(1 + Math.sin(t * 2.8) * 0.04, 1 - Math.sin(t * 2.8) * 0.05, 1 + Math.sin(t * 2.8) * 0.04); // pulse
     for (const l of u.limbs) l.g.rotation.set(Math.sin(t * 1.9 + l.ph) * 0.22 + Math.sin(l.a) * 0.3 * amp, 0, Math.cos(t * 1.6 + l.ph) * 0.22 - Math.cos(l.a) * 0.3 * amp);
   } else if (u.plan === 'flyer') {
-    const flap = Math.sin(t * (7 + 5 * amp));
+    const flap = Math.sin(ph) * (action==='Glide' ? .13 : 1);
     for (const l of u.limbs) l.g.rotation.z = l.side * (0.12 + flap * (0.42 + 0.2 * amp));
     B.position.set(0, -flap * 0.07 * s + Math.sin(t * 0.9) * 0.1 * s, -k * 0.5 * s);
     B.rotation.set(-0.12 * amp - k * 0.5, 0, Math.sin(t * 0.7) * 0.06);
     if (u.tail) u.tail.rotation.x = -flap * 0.12;
   }
+  B.rotation.x += .17*flinch-.23*eat;
+  if (u.plan==='flyer' || u.plan==='floater') B.position.y -= (.52*eat+.39*k)*s;
+  if (action==='Guard') B.rotation.y = .3*Math.sin(progress*2*Math.PI);
 }

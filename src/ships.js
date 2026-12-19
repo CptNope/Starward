@@ -2,19 +2,45 @@
 // distance and a freighter as a hauler. Ships face -Z, +Y is up, and one unit is the `size` passed in.
 // Each ship bakes to two draw calls (lit + glow) plus one Points draw for its engine flares.
 import * as THREE from 'three';
-import { RNG } from './rng.js';
+import { finish, paints } from './career.js';
+import { RNG, hashStr } from './rng.js';
 import { mat, bake, glowPoints } from './models.js';
 import { PROFILES, loft, wing, mirrorX, prim } from './geo.js';
 import { heroHull } from './heroes.js';
 
 const CONTAINER_COLS = [0x8a4b3a, 0x3f6f78, 0x7d7f86, 0xa08a3c, 0x4d6a4a, 0x6a5078];
 
-export function buildShip(seed, size = 1, color = 0x88aaff, cls = 'fighter') {
+export function playerHull(p, size, style = finish(p)) {
+  const { cls, name } = p.ship;
+  const ship = buildShip(hashStr(name + cls), size, paints[style.trim][1] ?? 0x4dd6ff, cls, paints[style.body][1]);
+  ship.userData.paint = style.body + '/' + style.trim;
+  ship.userData.size = size;
+  return ship;
+}
+
+// Centres, lip depth and radius in the decoded GLB's local frame.
+// Rear orthographic views locate the exhausts. Each nonzero X is mirrored.
+const outlets={
+  'scout-a.glb':       [[0,-.09,.98,.17]],
+  'fighter-a.glb':     [[0,.005,.93,.072],[.363,.006,.919,.036]],
+  'fighter-b.glb':     [[.14,-.035,.98,.06]],
+  'interceptor-a.glb': [[0,-.04,.762,.047],[.34,-.2,.835,.081]],
+  'gunship-a.glb':     [[.35,.1,.784,.076],[.1,.04,.859,.06]],
+  'corvette-a.glb':    [[.418,-.12,.999,.07],[.19,-.312,.882,.042]],
+  'freighter-a.glb':   [[.151,.045,.992,.041],[.425,-.04,.696,.04]],
+  'frigate-a.glb':     [[.145,-.096,.98,.053],[0,-.095,.994,.045]],
+  'dreadnought-a.glb': [[.27,-.124,.89,.027],[.226,-.064,.95,.027],[.17,-.051,.982,.027]],
+  'dreadnought-b.glb': [[.17,-.129,.932,.044],[.078,-.18,.98,.041]],
+};
+
+export function buildShip(seed, size = 1, color = 0x88aaff, cls = 'fighter', paint = null) {
   const r = new RNG(seed);
   const g = new THREE.Group(), k = new THREE.Group(); k.scale.setScalar(size); g.add(k);
   // --- palette: a muted hull tone, a darker panel tone, dark machinery, and the faction colour ---
   const hue = r.next(), sat = r.range(0.05, 0.22), lum = r.range(0.44, 0.62);
-  const hcol = (dl = 0, ds = 0) => new THREE.Color().setHSL(hue, Math.max(0, sat + ds), Math.max(0.05, lum + dl)).getHex();
+  const hcol = (dl = 0, ds = 0) => paint === null
+    ? new THREE.Color().setHSL(hue, Math.max(0, sat + ds), Math.max(0.05, lum + dl)).getHex()
+    : new THREE.Color(paint).multiplyScalar(1 + dl * 3).getHex();
   const M = {
     hull: mat(hcol(), { metal: 0.6, rough: 0.4 }),
     hull2: mat(hcol(-0.1), { metal: 0.6, rough: 0.45 }),
@@ -202,19 +228,30 @@ export function buildShip(seed, size = 1, color = 0x88aaff, cls = 'fighter') {
   bake(g); g.remove(k);
   // a ComfyUI-made hero hull, when one is loaded for this class, replaces the baked meshes;
   // engines are pushed back to its stern so the flares sit on its nozzles
-  const hero = heroHull(cls, seed >>> 0, bb, hcol(), color);
+  const hero = heroHull(cls, seed >>> 0, bb, hcol(), color, paint !== null);
   if (hero) {
     for (const o of [...g.children]) { g.remove(o); o.geometry.dispose(); }
     g.add(hero); g.userData.hero = hero.userData.heroFile;
-    const stern = bb.max.z / size - 0.02;
-    for (const f of flares) f.p.z = Math.max(f.p.z, stern);
+    const ports=outlets[g.userData.hero];
+    if (ports) {
+      flares.length=0;
+      for (const [x,y,z,r] of ports) for (const side of x ? [-1,1] : [1]) {
+        const p=new THREE.Vector3(side*x,y,z+.01).multiply(hero.scale).add(hero.position);
+        flares.push({p:p.divideScalar(size),s:r*hero.scale.x/size});
+      }
+    } else {
+      const stern=bb.max.z/size-.02;
+      for (const f of flares) f.p.z=Math.max(f.p.z,stern);
+    }
   }
   const fl = glowPoints(flares.map(f => f.p.clone().multiplyScalar(size)), color, 1.05 * size * (flares.reduce((s, f) => s + f.s, 0) / flares.length / 0.4), 0.75); g.add(fl);
   g.userData.engines = [fl];
+  g.userData.nozzles=flares;
   g.userData.radius = Math.max(sz.z * 0.42, sz.x * 0.48);
   g.userData.muzzles = muzzles.slice(-2).map(m => m.multiplyScalar(size));
   g.userData.turrets = turrets.map(t => t.multiplyScalar(size));
   g.userData.cockpit = new THREE.Vector3(...eye).multiplyScalar(size);
   g.userData.cls = cls;
+  g.userData.hullBounds = hero ? new THREE.Box3().setFromObject(hero) : bb;
   return g;
 }
