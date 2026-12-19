@@ -1,0 +1,344 @@
+{
+  "sfx_steps": 8,
+  "sfx_cfg": 1,
+  "sfx": [
+    {
+      "id": "beastCall",
+      "bank": "calls",
+      "seconds": 3.6,
+      "loop": false,
+      "prompt": "A massive wild alien saber-toothed cat makes one resonant lion roar. Wild animal field recording, a single clear call. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741300
+    },
+    {
+      "id": "beastThreat",
+      "bank": "fangs",
+      "seconds": 1.55,
+      "loop": false,
+      "prompt": "A massive wild alien saber-toothed cat makes one snarling guttural growl. Fast threatening attack sound. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741301
+    },
+    {
+      "id": "beastHurt",
+      "bank": "fangs",
+      "seconds": 1.8,
+      "loop": false,
+      "prompt": "A massive wild alien saber-toothed cat makes one descending hoarse moan. Brief wounded creature sound. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741302
+    },
+    {
+      "id": "raptorCall",
+      "bank": "calls",
+      "seconds": 3.6,
+      "loop": false,
+      "prompt": "A ferocious velociraptor dinosaur makes one long territorial screech. Wild animal field recording, a single clear call. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741303
+    },
+    {
+      "id": "raptorThreat",
+      "bank": "fangs",
+      "seconds": 1.55,
+      "loop": false,
+      "prompt": "A ferocious velociraptor dinosaur makes one rasping high snarl. Fast threatening attack sound. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741304
+    },
+    {
+      "id": "raptorHurt",
+      "bank": "fangs",
+      "seconds": 1.8,
+      "loop": false,
+      "prompt": "A ferocious velociraptor dinosaur makes one sharp distressed yelp. Brief wounded creature sound. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741305
+    },
+    {
+      "id": "crawlerCall",
+      "bank": "calls",
+      "seconds": 3.6,
+      "loop": false,
+      "prompt": "A armored giant reptile makes one low throaty crocodile bellow. Wild animal field recording, a single clear call. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741306
+    },
+    {
+      "id": "crawlerThreat",
+      "bank": "fangs",
+      "seconds": 1.55,
+      "loop": false,
+      "prompt": "A armored giant reptile makes one wet guttural hiss. Fast threatening attack sound. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741307
+    },
+    {
+      "id": "crawlerHurt",
+      "bank": "fangs",
+      "seconds": 1.8,
+      "loop": false,
+      "prompt": "A armored giant reptile makes one hoarse croaking grunt. Brief wounded creature sound. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741308
+    },
+    {
+      "id": "spiderCall",
+      "bank": "calls",
+      "seconds": 3.6,
+      "loop": false,
+      "prompt": "A giant insect makes one rattling cicada chirrup. Wild animal field recording, a single clear call. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741309
+    },
+    {
+      "id": "spiderThreat",
+      "bank": "fangs",
+      "seconds": 1.55,
+      "loop": false,
+      "prompt": "A giant insect makes one fast chattering mandible clicks. Fast threatening attack sound. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741310
+    },
+    {
+      "id": "spiderHurt",
+      "bank": "fangs",
+      "seconds": 1.8,
+      "loop": false,
+      "prompt": "A giant insect makes one squealing chitter. Brief wounded creature sound. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741311,
+      "trim_end": 1.25
+    },
+    {
+      "id": "floaterCall",
+      "bank": "calls",
+      "seconds": 3.6,
+      "loop": false,
+      "prompt": "A alien sky whale makes one melodic haunting whale song call. Wild animal field recording, a single clear call. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741312
+    },
+    {
+      "id": "floaterThreat",
+      "bank": "fangs",
+      "seconds": 1.55,
+      "loop": false,
+      "prompt": "A alien sky whale makes one strange rising underwater squeal. Fast threatening attack sound. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741313
+    },
+    {
+      "id": "floaterHurt",
+      "bank": "fangs",
+      "seconds": 1.8,
+      "loop": false,
+      "prompt": "A alien sky whale makes one low falling whale moan. Brief wounded creature sound. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741314,
+      "trim_end": 1.25
+    },
+    {
+      "id": "flyerCall",
+      "bank": "calls",
+      "seconds": 3.6,
+      "loop": false,
+      "prompt": "A large bird of prey makes one piercing falcon cry. Wild animal field recording, a single clear call. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741315
+    },
+    {
+      "id": "flyerThreat",
+      "bank": "fangs",
+      "seconds": 1.55,
+      "loop": false,
+      "prompt": "A large bird of prey makes one harsh sharp bird squawk. Fast threatening attack sound. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741316
+    },
+    {
+      "id": "flyerHurt",
+      "bank": "fangs",
+      "seconds": 1.8,
+      "loop": false,
+      "prompt": "A large bird of prey makes one fading eagle shriek. Brief wounded creature sound. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741317
+    },
+    {
+      "id": "golemCall",
+      "bank": "calls",
+      "seconds": 3.6,
+      "loop": false,
+      "prompt": "A huge ancient stone golem makes one deep groaning stone rumble. Wild animal field recording, a single clear call. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741318
+    },
+    {
+      "id": "golemThreat",
+      "bank": "fangs",
+      "seconds": 1.55,
+      "loop": false,
+      "prompt": "A huge ancient stone golem makes one short grinding rock growl. Fast threatening attack sound. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741319
+    },
+    {
+      "id": "golemHurt",
+      "bank": "fangs",
+      "seconds": 1.8,
+      "loop": false,
+      "prompt": "A huge ancient stone golem makes one heavy rocks crumbling and collapsing. Brief wounded creature sound. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741320
+    },
+    {
+      "id": "desertA",
+      "bank": "boots",
+      "seconds": 1.25,
+      "loop": false,
+      "prompt": "Foley, one single heavy hiking boot footstep on dry soft sand on a dune. A single firm stomp, no walking sequence. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741321
+    },
+    {
+      "id": "desertB",
+      "bank": "boots",
+      "seconds": 1.25,
+      "loop": false,
+      "prompt": "Foley, one single heavy hiking boot footstep on dry soft sand on a dune. A single heel crunch, no walking sequence. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741322
+    },
+    {
+      "id": "iceA",
+      "bank": "boots",
+      "seconds": 1.25,
+      "loop": false,
+      "prompt": "Foley, one single heavy hiking boot footstep on crunchy packed snow breaking through thin ice. A single firm stomp, no walking sequence. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741323
+    },
+    {
+      "id": "iceB",
+      "bank": "boots",
+      "seconds": 1.25,
+      "loop": false,
+      "prompt": "Foley, one single heavy hiking boot footstep on crunchy packed snow breaking through thin ice. A single heel crunch, no walking sequence. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741324
+    },
+    {
+      "id": "jungleA",
+      "bank": "boots",
+      "seconds": 1.25,
+      "loop": false,
+      "prompt": "Foley, one single heavy hiking boot footstep on dense fallen leaves and rustling ferns. A single firm stomp, no walking sequence. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741325
+    },
+    {
+      "id": "jungleB",
+      "bank": "boots",
+      "seconds": 1.25,
+      "loop": false,
+      "prompt": "Foley, one single heavy hiking boot footstep on dense fallen leaves and rustling ferns. A single heel crunch, no walking sequence. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741326
+    },
+    {
+      "id": "volcanicA",
+      "bank": "boots",
+      "seconds": 1.25,
+      "loop": false,
+      "prompt": "Foley, one single heavy hiking boot footstep on crackling brittle lava rock and ash. A single firm stomp, no walking sequence. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741327
+    },
+    {
+      "id": "volcanicB",
+      "bank": "boots",
+      "seconds": 1.25,
+      "loop": false,
+      "prompt": "Foley, one single heavy hiking boot footstep on crackling brittle lava rock and ash. A single heel crunch, no walking sequence. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741328
+    },
+    {
+      "id": "barrenA",
+      "bank": "boots",
+      "seconds": 1.25,
+      "loop": false,
+      "prompt": "Foley, one single heavy hiking boot footstep on loose gravel and small pebbles. A single firm stomp, no walking sequence. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741329
+    },
+    {
+      "id": "barrenB",
+      "bank": "boots",
+      "seconds": 1.25,
+      "loop": false,
+      "prompt": "Foley, one single heavy hiking boot footstep on loose gravel and small pebbles. A single heel crunch, no walking sequence. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741330
+    },
+    {
+      "id": "oceanA",
+      "bank": "boots",
+      "seconds": 1.25,
+      "loop": false,
+      "prompt": "Foley, one single heavy hiking boot footstep on wet coarse beach sand and shells. A single firm stomp, no walking sequence. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741331
+    },
+    {
+      "id": "oceanB",
+      "bank": "boots",
+      "seconds": 1.25,
+      "loop": false,
+      "prompt": "Foley, one single heavy hiking boot footstep on wet coarse beach sand and shells. A single heel crunch, no walking sequence. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741332
+    },
+    {
+      "id": "toxicA",
+      "bank": "boots",
+      "seconds": 1.6,
+      "loop": false,
+      "prompt": "A very wet squelch, thick slimy mud suction sound with wet bubbles. One short isolated foley, no music.",
+      "seed": 752245
+    },
+    {
+      "id": "toxicB",
+      "bank": "boots",
+      "seconds": 1.6,
+      "loop": false,
+      "prompt": "A very wet squelch, thick slimy mud suction sound with wet bubbles. One short isolated foley, no music.",
+      "seed": 752469
+    },
+    {
+      "id": "crystalA",
+      "bank": "boots",
+      "seconds": 1.6,
+      "loop": false,
+      "prompt": "A little handful of tiny glass beads hitting a stone, a quick bright tinkling glass jingle. One short isolated foley, no music.",
+      "seed": 752244
+    },
+    {
+      "id": "crystalB",
+      "bank": "boots",
+      "seconds": 1.6,
+      "loop": false,
+      "prompt": "A little handful of tiny glass beads hitting a stone, a quick bright tinkling glass jingle. One short isolated foley, no music.",
+      "seed": 752468
+    },
+    {
+      "id": "splashA",
+      "bank": "boots",
+      "seconds": 1.6,
+      "loop": false,
+      "prompt": "A brief vivid water splash, a stone plops into a puddle and water splatters wet drops. One short isolated foley, no music.",
+      "seed": 752243
+    },
+    {
+      "id": "splashB",
+      "bank": "boots",
+      "seconds": 1.6,
+      "loop": false,
+      "prompt": "A brief vivid water splash, a stone plops into a puddle and water splatters wet drops. One short isolated foley, no music.",
+      "seed": 752467
+    },
+    {
+      "id": "swipe",
+      "bank": "fangs",
+      "seconds": 1.1,
+      "loop": false,
+      "prompt": "One fast heavy claw swipe through the air, rushing blunt whoosh. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741339
+    },
+    {
+      "id": "whizz",
+      "bank": "fangs",
+      "seconds": 1.6,
+      "loop": false,
+      "prompt": "One single very fast high pitched bullet whistle passing by the microphone, a science fiction laser zipping past. One short isolated foley, no music.",
+      "seed": 752359
+    },
+    {
+      "id": "ricochet",
+      "bank": "fangs",
+      "seconds": 1.5,
+      "loop": false,
+      "prompt": "A single bullet ricochet off hard steel, a metallic high pitched ping bending downward. Isolated game sound effect, immediate onset, clean and dry, silence after, no music or talking.",
+      "seed": 741341
+    }
+  ]
+}

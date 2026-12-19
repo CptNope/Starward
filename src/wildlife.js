@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { creatureSound } from './field-sound.js';
 
 export const contact = .4; // Blender frame 13 at 30 fps
 const attackSeconds = 1;
@@ -89,7 +90,9 @@ export function hunt(mode, a, target, dt) {
   const swing = a.strike;
   const prev = swing.elapsed;
   swing.elapsed += dt;
-  if (prev<contact && swing.elapsed>=contact && canStrike(a,target,mode.env)) {
+  const crossing=prev<contact && swing.elapsed>=contact;
+  if (crossing) creatureSound(mode,a,'Swipe');
+  if (crossing && canStrike(a,target,mode.env)) {
     const damage = a.bite || 6+a.level*3.2;
     if (target.isPlayer) mode.playerHit(damage,'kinetic',{owner:a});
     else target.hit(damage,'kinetic',{owner:a});

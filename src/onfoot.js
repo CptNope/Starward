@@ -17,6 +17,7 @@ import { buildCharacter, animateCharacter, muzzleWorld, glowSprite, disposeTree 
 import { dockPose, padYaw } from './undercarriage.js';
 import { incline } from './contacts.js';
 import { edgeAt, support, climbPosition, climbDuration } from './climb.js';
+import { creatureSound, distantWildlife, flyby } from './field-sound.js';
 import { hunt } from './wildlife.js';
 import { buildCreature, animateCreature } from './creatures.js';
 
@@ -71,7 +72,10 @@ class Actor {
     this.aggroOn(src);
     if (this.companion) this.npc.condition = Math.max(0, this.hp / this.hpMax);
     if (this.hp <= 0) this.mode.actorDown(this, src);
-    else { react(this.mesh); flinch(this,src,dmg); }
+    else {
+      if (this.kind==='creature') creatureSound(this.mode,this,'Hurt');
+      react(this.mesh); flinch(this,src,dmg);
+    }
   }
   aggroOn(src) {
     const o = src && src.owner;
@@ -135,6 +139,7 @@ export class OnFootMode {
       onHit:(...args)=>registerHit(this,...args),
       onFire:(...args)=>discharge(this,...args),
       onImpact:(...args)=>impact(this,...args),
+      onTravel:p=>flyby(this,p),
       collideWorld: (pos) => this.env.blocksShot(pos),
     });
     for (const a of env.actors) this.addActor(a);
@@ -203,7 +208,7 @@ export class OnFootMode {
     const kind=shield>0 ? (dmg*d.shield>=shield?'break':'shield') : 'body';
     this.me.lastHit=this.time;
     this.game.ui.damageFlash(kind);
-    this.game.audio.contact(kind,1,0);
+    this.game.audio.contact(kind,1,src?.owner?.pos ? .84*Math.sin(direction(this.me.pos,src.owner.pos,this.yaw)) : 0);
     if(src?.owner?.pos) this.incoming={pos:src.owner.pos.clone(),time:this.time,kind};
     if (this.me.shield > 0) { const sd = dmg * d.shield; if (sd <= this.me.shield) { this.me.shield -= sd; return; } dmg = (sd - this.me.shield) / d.shield; this.me.shield = 0; }
     this.me.hp -= dmg * d.hull * (100 / (100 + this.ps.armor * 4));
@@ -249,6 +254,7 @@ export class OnFootMode {
   }
   actorDown(a, src) {
     if (!a.alive) return;
+    if (a.kind==='creature') creatureSound(this,a,'Down');
     a.alive = false;
     if (a.companion) return down(this, a);
     if (a.tell) a.tell.visible = false;
@@ -411,7 +417,7 @@ export class OnFootMode {
               const strike={owner:this.meProxy};
               const kind=registerHit(this,target.proxy,18+2*g.player.level,'kinetic',strike,false);
               this.proj.burst(target.center,new THREE.Vector3(0,1,0),0xffc46c,8,2.6,9);
-              g.audio.contact(kind,1,0);
+              g.audio.contact(kind,1,Math.sin(direction(me.pos,target.pos,this.yaw)));
             }
           }
         }
@@ -458,6 +464,7 @@ export class OnFootMode {
       if (this.death) return;
     }
     this.actors = this.actors.filter(a => a.alive);
+    distantWildlife(this);
     for (const a of this.party) if (a.fall && a.fall.age < a.fall.duration) fallPose(a.fall, dt);
     for (let i=this.fallen.length-1; i>=0; i--) {
       const f = this.fallen[i];
@@ -549,7 +556,9 @@ export class OnFootMode {
     let moveTo = null, speed = a.kind === 'creature' ? (6 + a.level * 0.1) * (a.spd || 1) : 4.5;
     const t = a.target && (a.target.isPlayer ? (me.alive ? me : null) : (a.target.alive ? a.target : null));
     if (a.kind === 'creature') {
+      const before=a.strike;
       moveTo = hunt(this,a,t,dt);
+      if (a.strike && before!==a.strike) creatureSound(this,a,'Threat');
       speed *= t ? 1.25 : .35;
     } else if (t) {
       const d = t.pos.distanceTo(a.pos);
@@ -575,7 +584,7 @@ export class OnFootMode {
       else if (t !== a.aimTgt || d >= w.range) { a.aimTgt = t; a.windMax = WINDUP + Math.random() * WINDUP_JITTER; a.windup = a.windMax; a.aimCue = false; }
       else if (a.windup > 0) {
         a.windup -= dt;
-        if (!a.aimCue && t.isPlayer) { a.aimCue = true; this.game.audio.aimIn(d); }
+        if (!a.aimCue && t.isPlayer) { a.aimCue = true; this.game.audio.aimIn(d,Math.sin(direction(me.pos,a.pos,this.yaw))); }
       }
       if (!a.blocked && !a.stagger && !a.reload && a.cool <= 0 && d < w.range && a.windup <= 0) {
         a.cool = 1 / w.rate * (1.4 + Math.random());

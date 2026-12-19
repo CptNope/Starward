@@ -1,5 +1,6 @@
 import { front, underRoof } from './atmosphere.js';
-import { direction } from './feedback.js';
+import { direction } from './field-sound.js';
+import { wildCues } from './wild-cues.js';
 import { ambienceCues } from './ambience-cues.js';
 
 const clamp = x => Math.min(1, Math.max(0, x));
@@ -74,6 +75,7 @@ export function soundscapeMix(m) {
 export class Soundscapes {
   constructor(ctx,master) {
     this.ctx=ctx;
+    this.master=master;
     this.bus=ctx.createGain();
     this.bus.gain.value=0;
     this.bus.connect(master);
@@ -92,8 +94,8 @@ export class Soundscapes {
       this.banks.set(bank,buffer);
     }).catch(()=>this.banks.set(bank,false));
   }
-  start(id,{gain,rate=1,cutoff=16000,pan=0}) {
-    const [bank,at,length,loop]=ambienceCues[id];
+  start(id,{gain,rate=1,cutoff=16000,pan=0,effect=false}) {
+    const [bank,at,length,loop]=ambienceCues[id] || wildCues[id];
     this.load(bank);
     const buffer=this.banks.get(bank);
     if (!buffer || at+length>buffer.duration || gain<=0) return;
@@ -106,11 +108,12 @@ export class Soundscapes {
     filter.frequency.value=cutoff;
     filter.Q.value=0;
     src.connect(filter).connect(amp);
+    const output=effect ? this.master : this.bus;
     if (stereo) {
       stereo.pan.value=pan;
-      amp.connect(stereo).connect(this.bus);
-    } else amp.connect(this.bus);
-    const voice={src,amp,filter,stereo};
+      amp.connect(stereo).connect(output);
+    } else amp.connect(output);
+    const voice={src,amp,filter,stereo,effect};
     src.onended=()=>{
       this.shots.delete(voice);
       src.disconnect(); filter.disconnect(); amp.disconnect(); stereo?.disconnect();
@@ -166,11 +169,25 @@ export class Soundscapes {
     }
   }
   update(mode,volume) {
-    const m=volume && !mode?.death ? mode : null;
+    // Threats and footsteps stay on the SFX master when ambience is off.
+    const active=mode && !mode.death ? mode : null;
+    const m=volume ? active : null;
+    if (this.active!==active) {
+      for (const shot of this.shots) {
+        this.fade(shot,.08);
+        this.shots.delete(shot);
+      }
+      if (active?.kind==='ground') this.load('boots');
+      if (active?.kind==='ground' || active?.kind==='interior') this.load('fangs');
+      this.active=active;
+    }
+    if (m?.kind==='ground') this.load('calls');
     const t=this.ctx.currentTime;
     if (this.mode!==m) {
-      for (const shot of this.shots) this.fade(shot,.08);
-      this.shots.clear();
+      for (const shot of this.shots) if (!shot.effect) {
+        this.fade(shot,.08);
+        this.shots.delete(shot);
+      }
       this.boost=!!m?.player?.boosting;
       this.boostReady=t;
       // A muted or hidden stretch can span several animation markers.
@@ -186,10 +203,12 @@ export class Soundscapes {
       this.bus.gain.setTargetAtTime(level,t,.04);
       this.level=level;
     }
-    if (!m && !this.loops.size) return;
+    if (!m && !this.loops.size && !this.shots.size) return;
     if (m) this.events(m);
     if (t<this.next) return;
     this.next=t+.05;
+    for (const shot of this.shots) if (active && shot.follow && shot.stereo)
+      shot.stereo.pan.setTargetAtTime(.92*Math.sin(direction(active.me.pos,shot.follow,active.yaw)),t,.05);
     const layers=soundscapeMix(m);
     for (const [id,voice] of this.loops) if (!layers[id]) {
       this.fade(voice,m ? .62:.2);

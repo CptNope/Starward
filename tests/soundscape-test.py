@@ -88,7 +88,7 @@ with sync_playwright() as pw:
       for(const bank of ['air','frontiers','wilds','decks','drives']) A.load(bank);
     }""")
     p.wait_for_function("()=>A.loops.has('bridge') && [...A.banks.values()].every(Boolean)")
-    assert p.evaluate("()=>A.banks.size===5 && [...A.banks.values()].every(x=>x.duration>24)")
+    assert p.evaluate("()=>['air','frontiers','wilds','decks','drives'].every(k=>A.banks.get(k).duration>24)")
     print('Decoded banks',p.evaluate('()=>[...A.banks.keys()]'),p.evaluate("()=>heard"))
     p.evaluate("()=>{game.audio.vol=0}")
     p.wait_for_function("()=>A.loops.size===0 && A.level===0")

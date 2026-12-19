@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Wildlife and spatial combat audio
+
+- Add 42 ComfyUI sounds for seven creature types, eight walking surfaces, shallow water and close combat.
+- Place calls at living creatures, time swipes to attacks and vary injury and death sounds.
+- Pan aiming warnings, incoming fire, nearby impacts and ship battles. Muffle shots through cover and play near misses along the actual projectile path.
+
 ## Unreleased — Environmental audio
 
 - Add 24 local ComfyUI sounds for all eight biomes, weather, landmarks, engines and interior machinery.
@@ -64,6 +70,12 @@
 - Add 72 Blender actions to the eight crew models, with seated meals, bunk rest, console work, repairs, inventory checks and conversation gestures.
 - Bring the same tools and tablets to staffed shelters. Talk to a crew member in an animated close-up while the world stays paused.
 - Add adjustable seats, open occupied berths and a crew mode for the offline animation viewer.
+
+## Unreleased — Wildlife and spatial combat audio
+
+- Add 42 ComfyUI sounds for seven creature types, eight walking surfaces, shallow water and close combat.
+- Place calls at living creatures, time swipes to attacks and vary injury and death sounds.
+- Pan aiming warnings, incoming fire, nearby impacts and ship battles. Muffle shots through cover and play near misses along the actual projectile path.
 
 ## Unreleased — Environmental audio
 

@@ -71,14 +71,19 @@ export class Audio {
     else src.start(t);
     src.stop(t+duration+.003);
   }
-  sample(key,volume,pan=0,rate=1) {
+  sample(key,volume,pan=0,rate=1,cutoff=16000) {
     const ctx=this.ctx;
     if (!ctx || !this.bank || !this.vol || !cues[key] || volume<.001) return false;
     const [at,length]=cues[key],src=ctx.createBufferSource(),amp=ctx.createGain();
     src.buffer=this.bank;
     src.playbackRate.value=rate;
     amp.gain.value=volume;
-    src.connect(amp);
+    if (cutoff<15500) {
+      const filter=ctx.createBiquadFilter();
+      filter.frequency.value=cutoff;
+      filter.Q.value=0;
+      src.connect(filter).connect(amp);
+    } else src.connect(amp);
     if(pan && ctx.createStereoPanner) {
       const stereo=ctx.createStereoPanner();
       stereo.pan.value=Math.max(-1,Math.min(1,pan));
@@ -87,12 +92,12 @@ export class Audio {
     src.start(ctx.currentTime,at,length);
     return true;
   }
-  discharge(dtype,body,volume,pan,local) {
-    if (!local && !this.throttle('distantShot',52))return;
+  discharge(dtype,body,volume,pan,local,cutoff) {
+    if (!local && !this.throttle('distantShot'+Math.round(pan),72))return;
     const key={energy:'beam',ion:'ion',plasma:'plasma',explosive:'heavy'}[dtype] ||
       (body>=1.25?'heavy':body<.95?'sidearm':'rifle');
     const rate=body<.8?1.19:body>1.42?.91:1;
-    if(this.sample(key,volume*.76,pan,rate)){
+    if(this.sample(key,volume*.76,pan,rate,cutoff)){
       this.voice(128/body,45,.19,.12*volume,'sine',pan);
       return;
     }
@@ -104,11 +109,11 @@ export class Audio {
     if(energy) this.voice(f*.52,f*1.5,.19,.056*volume,'sine',pan,.026);
     else this.voice(1350,420,.19*body,.11*volume,'noise',pan,.038);
   }
-  contact(kind,volume,pan) {
+  contact(kind,volume,pan,cutoff) {
     if(!this.throttle('contact-'+kind,58))return;
     const shield=kind==='shield'||kind==='break';
     const key=shield?'shield':kind==='body'?'stone':kind;
-    if(this.sample(key,volume*(kind==='body'?.28:.57),pan,kind==='body'?.8:1)) {
+    if(this.sample(key,volume*(kind==='body'?.28:.57),pan,kind==='body'?.8:1,cutoff)) {
       if(shield)this.voice(990,kind==='break'?115:1400,.29,.125*volume,'sine',pan);
       else if(kind==='body')this.voice(154,53,.19,.17*volume,'sine',pan);
       return;
@@ -126,16 +131,28 @@ export class Audio {
     this.voice(cell?f:2100,cell?f*1.66:350,cell?.145:.085,.11,cell?'sine':'noise');
     this.voice(f*.5,f*.31,.071,.092,'triangle',0,.018);
   }
-  step(surface,weight) {
-    if(surface==='metal' && this.sample('step',weight*.29,0,weight>1?1.13:1))return;
-    const freq={metal:1800,sand:940,snow:2950,water:4400,rock:1380}[surface];
+  step(surface,weight,index=1) {
+    if (!this.ctx || !this.vol) return;
+    const rate=(weight>1 ? 1.08 : 1)+.046*Math.sin(index*2.47);
+    const pan=index%2 ? -.09 : .09;
+    if (surface!=='metal') {
+      const id=surface+(index%2?'A':'B');
+      if (this.ambience.start(id,{gain:.32*weight,rate,pan,effect:true})) {
+        this.voice(117,58,.098,.051*weight,'sine',pan);
+        return;
+      }
+    }
+    if(surface==='metal' && this.sample('step',weight*.29,pan,rate))return;
+    const freq={metal:1800,desert:940,ice:2950,splash:4400,jungle:2120,toxic:640,ocean:1120,crystal:3680}[surface] || 1380;
     this.voice(freq,280,.13,.086*weight,'noise');
     this.voice(surface==='metal'?246:104,65,.108,.062*weight,'sine');
-    if(surface==='water')this.voice(510,920,.13,.052*weight,'sine',0,.039);
+    if(surface==='splash')this.voice(510,920,.13,.052*weight,'sine',0,.039);
   }
   boom(big = false) { if (this.throttle('boom', 80)) { this.noise(big ? 0.9 : 0.4, big ? 0.5 : 0.25); this.tone(80, big ? 0.7 : 0.3, 'sine', 0.3, 0.3); } }
   // Short rising whine when an enemy starts aiming at you, quieter the farther away it is.
-  aimIn(dist) { if (this.throttle('aimIn', 250)) this.tone(420, 0.32, 'sine', 0.07 * Math.max(0.25, 1 - dist / 45), 2.2); }
+  aimIn(dist,pan=0) {
+    if (this.throttle('aimIn',250)) this.voice(420,924,.32,.07*Math.max(.25,1-dist/45),'sine',pan);
+  }
   ui() { this.tone(1200, 0.05, 'sine', 0.05); }
   loot(tier) { this.tone(500 + tier * 120, 0.12, 'triangle', 0.1, 1.6); }
   level() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.18, 'triangle', 0.12), i * 90)); }

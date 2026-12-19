@@ -546,7 +546,7 @@ class Game {
       this.renderFrame(this.title.scene, this.title.camera);
     } else if (this.mode) this.renderFrame(this.mode.scene, this.mode.camera);
     const quiet = document.hidden || this.jumping || ui.modal || !this.audio.vol;
-    this.audio.ambience?.update(this.mode, quiet ? 0 : (this.settings.ambienceVol ?? 1));
+    this.audio.ambience?.update(quiet ? null : this.mode, this.settings.ambienceVol ?? 1);
     this.music.update(raw > 0.25 ? 0.05 : raw);
     inp.endFrame();
   }

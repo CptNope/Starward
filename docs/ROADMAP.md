@@ -54,6 +54,7 @@
 - [x] Exploration polish · Moving foliage, local shadows, mineral extraction and cache feedback
 - [x] Combat polish · Weapon response, cover, impacts, enemy reactions, sound and exploration HUD
 - [x] Sound polish · Eight biome soundscapes, weather, ship engines, landing gear and interior machinery
+- [x] Sound polish · Creature voices, distant wildlife, biome footsteps and spatial combat
 - [ ] 0.20 · Prototype settlement emergencies and time-limited relief contracts
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
@@ -440,6 +441,16 @@ Patrols alternate with feeding and rest. A flyer can glide between wingbeats. On
 **Interiors.** Helm consoles, reactors and fabrication stations blend with ventilation as you walk past them on your own or a visiting ship. Pressure doors respond to player and crew movement. Wrecks retain a slow ventilation sound.
 
 **Review.** The [24 ComfyUI takes](../tools/soundscapes.json) ship in five local banks. [Mix tests](../tests/soundscapes.mjs) cover all eight biomes and hulls, a missing bank and delayed decoding. The [browser test](../tests/soundscape-test.py) checks audible output, settings, cockpit changes, landing, launch and boarding.
+
+### Sound polish · Wildlife and spatial combat
+
+**Wildlife.** Seven body plans have individual calls, attack warnings and injury sounds. Death slows the injury cue and alphas have deeper voices. A swipe follows the attack animation through its contact frame even when the player dodges. Between encounters, living animals 24–235 metres away can call from their actual location. Nearby packs alternate where possible. Turning changes the stereo position during a call.
+
+**Travel.** Each biome has two alternating boot sounds. A shallow crossing switches to splashes. Decks, landing pads, shelter floors and settlement centres retain metallic footsteps. Sprinting changes cadence, pitch and weight.
+
+**Combat.** Hear where enemies are aiming, which side a shot passed and where it hit. Cover muffles reports and impacts. A near miss uses the part of the projectile path actually travelled. Kinetic rounds can ring against hard cover. In flight, nearby fire, shield impacts and blasts follow camera roll, with quieter high frequencies inside the cockpit.
+
+**Review.** The [42 ComfyUI cues](../tools/wild-audio.json) occupy three new banks. [Audio checks](../tests/wild-audio.mjs) exercise surfaces, callers, cover, near misses and ship orientation. The [browser test](../tests/wild-audio-test.py) checks directional calls, attack timing, hits, death, footsteps, fallback sound and pausing.
 
 **Backlog.** Settlement emergencies and relief contracts remain unstarted.
 

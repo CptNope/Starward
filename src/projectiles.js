@@ -45,9 +45,10 @@ const _m4 = new THREE.Matrix4(), _s = new THREE.Vector3(), _col = new THREE.Colo
 // Shared projectile + effects system for space and on-foot modes.
 // Bolts and missiles are two InstancedMeshes; every flash/explosion is one Points draw.
 export class Projectiles {
-  constructor(scene, { scale = 1, canHit, onHit, onImpact, onFire, collideWorld, grace, max = 700 } = {}) {
+  constructor(scene, { scale = 1, canHit, onHit, onImpact, onFire, onTravel, collideWorld, grace, max = 700 } = {}) {
     this.onImpact=onImpact;
     this.onFire=onFire;
+    this.onTravel=onTravel;
     this.scene = scene; this.scale = scale; this.canHit = canHit; this.onHit = onHit; this.collideWorld = collideWorld; this.grace = grace;
     this.list = []; this.pool = []; this.fx = []; this.lines = [];
     this.colors = {};
@@ -80,6 +81,7 @@ export class Projectiles {
     // the mutable simulation position of the first pellet.
     const position=p.pos;
     Object.assign(p, { dmg: 10, dtype: 'energy', range: 1000, life: 0, homing: 0, target: null, crit: 0.05, critDmg: 1.5, aoe: 0, pierce: 0, chain: 0, leech: 0, gravity: 0, missile: false, hitSet: null, overload: 0 }, o);
+    p.passed=false;
     p.pos=position.copy(o.pos); p.prev.copy(o.pos);
     p.vel.copy(o.dir).multiplyScalar(o.speed); if (o.inherit) p.vel.add(o.inherit);
     p.maxLife = o.range / Math.max(1, o.speed) * 1.15;
@@ -131,7 +133,10 @@ export class Projectiles {
       p.prev.copy(p.pos); p.pos.addScaledVector(p.vel, dt);
       if (p.missile && Math.random() < 0.6 * this.fxBudget) this.flash(p.prev, 0xff9955, 1.6 * this.scale, 0.25, 0.5);
       let dead = p.life > p.maxLife;
-      if (!dead && this.collideWorld) dead=this.traceFoot(p,targets);
+      if (!dead && this.collideWorld) {
+        dead=this.traceFoot(p,targets);
+        this.onTravel?.(p);
+      }
       else if (!dead) {
         for (const t of targets) {
           if (!t.alive || t === p.owner || (p.hitSet && p.hitSet.has(t))) continue;

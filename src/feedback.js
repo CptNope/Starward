@@ -1,3 +1,5 @@
+import { direction, spatial, terrainUnderfoot } from './field-sound.js';
+export { direction };
 import * as T from 'three';
 import { DAMAGE_TYPES } from './data.js';
 
@@ -25,22 +27,14 @@ export function handlingStep(m,item,dt,aim,moving) {
   }
 }
 
-export function direction(from,to,yaw) {
-  const dx=to.x-from.x,dz=to.z-from.z;
-  return Math.atan2(dx*Math.cos(yaw)-dz*Math.sin(yaw),-dx*Math.sin(yaw)-dz*Math.cos(yaw));
-}
-
 export function footstep(m,distance,sprint) {
   m.paces=(m.paces||0)+distance;
   const gap=sprint?2.92:2.18;
   if(m.paces<gap)return;
   m.paces%=gap;
-  const {env,me}=m,p=me.pos;
-  const deck=env.type!=='ground' || Math.hypot(p.x-env.pad.x,p.z-env.pad.z)<15 ||
-    env.sheltered?.(p) || env.towns.some(t=>Math.hypot(t.center.x-p.x,t.center.z-p.z)<19);
-  const surface=deck?'metal':env.biome.water && p.y<env.waterY?'water':
-    env.biome.id==='ice'?'snow':['desert','ocean','jungle'].includes(env.biome.id)?'sand':'rock';
-  m.game.audio.step(surface,sprint?1.2:.79);
+  const surface=terrainUnderfoot(m.env,m.me.pos);
+  m.steps=(m.steps||0)+1;
+  m.game.audio.step(surface,sprint?1.2:.79,m.steps);
 }
 
 export function discharge(m,item,origin,owner) {
@@ -52,8 +46,9 @@ export function discharge(m,item,origin,owner) {
     m.recoil=Math.min(.087,m.recoil+kick*(1-.46*m.focus));
     m.gunKick=1;
   }
-  m.game.audio.discharge(item.weapon.dtype,body,local?1:.68/(1+d*.07),
-    local?0:Math.sin(direction(m.me.pos,origin,m.yaw)),local);
+  const mix=local ? null : spatial(m,origin,85);
+  if (local || mix) m.game.audio.discharge(item.weapon.dtype,body,
+    local ? 1 : mix.gain*.73/(1+d*.05),mix?.pan||0,local,mix?.cutoff);
   m.proj.flash(origin,DAMAGE_TYPES[item.weapon.dtype]?.color||0xffca78,
     (local && m.fp ? .25 : .66)*body,.13,1.26);
 }
@@ -85,8 +80,13 @@ export function impact(m,p,target,kind,crit) {
   const color=shield?0x52ddff:crit?0xffdc64:stone?m.env.biome.ground[2]:
     target?DAMAGE_TYPES[p.dtype]?.color||0xffeda1:0xffb264;
   if(!target?.isPlayer) {
-    const pan=Math.sin(direction(m.me.pos,p.pos,m.yaw));
-    m.game.audio.contact(p.aoe?'blast':kind||(stone?'stone':'metal'),1/(1+.042*d),pan);
+    const mix=spatial(m,p.pos,96);
+    if (mix) {
+      const audio=m.game.audio, volume=mix.gain/(1+.035*d);
+      audio.contact(p.aoe?'blast':kind||(stone?'stone':'metal'),volume,mix.pan,mix.cutoff);
+      if (!target && !p.aoe && !stone && p.dtype==='kinetic' && audio.throttle('ricochet',210))
+        audio.ambience?.start('ricochet',{...mix,gain:.21*volume,effect:true});
+    }
     if(!p.aoe) m.proj.flash(p.pos,color,shield?1.8:crit?1.14:.73,.157,1.14,true);
     normal.copy(p.vel).normalize().negate();
     if(stone) normal.y=.9;

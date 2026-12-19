@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { shipSound } from './field-sound.js';
 import { baseAt } from './bases.js';
 import { RNG, hashInts, hashStr, clamp } from './rng.js';
 import { HULL_CLASSES, DAMAGE_TYPES, BIOMES, TIERS } from './data.js';
@@ -172,13 +173,27 @@ export class SpaceMode {
     this.proj = new Projectiles(this.scene, {
       scale: 6, max: 500,
       onFire:(item,pos,owner)=>{
-        if(owner?.isPlayer && this.game.audio.throttle('shipShot',65))
-          this.game.audio.discharge(item.weapon.dtype,item.kind==='missile'?1.6:1.29,.64,0,true);
+        const audio=this.game.audio, body=item.kind==='missile'?1.6:1.29;
+        if (owner?.isPlayer) {
+          if (audio.throttle('shipShot',65)) audio.discharge(item.weapon.dtype,body,.64,0,true);
+        } else {
+          const mix=shipSound(this,pos,920);
+          if (mix) audio.discharge(item.weapon.dtype,body,mix.gain*.49,mix.pan,false,mix.cutoff);
+        }
       },
       canHit: (o, t) => this.canHit(o, t),
       // your own gunfire gets a slightly generous hit box against ships, so near misses on a small fighter count
       grace: (p, t) => p.owner && p.owner.isPlayer && !p.missile && t.hc ? clamp(t.radius * 0.5, 4, 8) : 0,
-      onHit: (t, dmg, dtype, p, crit) => { t.hit(dmg, dtype, p); if (p.leech && p.owner && p.owner.alive) p.owner.hull = Math.min(p.owner.st.hullMax, p.owner.hull + dmg * p.leech); if (p.owner && p.owner.isPlayer) this.game.ui.hitMarker(crit); },
+      onHit: (t,dmg,dtype,p,crit) => {
+        const shield=t.shield;
+        t.hit(dmg,dtype,p);
+        if (p.leech && p.owner?.alive) p.owner.hull=Math.min(p.owner.st.hullMax,p.owner.hull+dmg*p.leech);
+        if (p.owner?.isPlayer) this.game.ui.hitMarker(crit);
+        const mix=shipSound(this,t.isPlayer ? p.owner?.pos || p.pos : t.pos,970);
+        const kind=shield>0 ? (t.shield>0?'shield':'break') : 'metal';
+        if (t.isPlayer) this.game.audio.contact(kind,.76,mix?.pan||0);
+        else if (mix && t.alive) this.game.audio.contact(kind,.53*mix.gain,mix.pan,mix.cutoff);
+      },
     });
     // player
     const pdata = g.player;
@@ -322,7 +337,9 @@ export class SpaceMode {
   shipDown(s, src, ion) {
     if (!s.alive) return;
     const killer = src && src.owner;
-    if(s.pos.distanceTo(this.player.pos)<1100)this.game.audio.contact('blast',.61,0);
+    const mix=shipSound(this,s.pos,1300);
+    const blast=()=>{ if (mix) this.game.audio.contact('blast',.85*mix.gain,mix.pan,mix.cutoff); };
+    if (s.isPlayer || s.ally) blast();
     if (s.isPlayer) { s.alive = false; this.proj.explosion(s.pos.clone(), 80); this.player.mesh.visible = false; this.game.onPlayerDeath('space'); return; }
     if (s.ally) { s.alive = false; this.proj.explosion(s.pos.clone(), 40 * s.hc.size); this.scene.remove(s.mesh); disposeTree(s.mesh); wingmanDown(this, s); return; }
     const byPlayer = killer && (killer.isPlayer || killer.ally);
@@ -333,6 +350,7 @@ export class SpaceMode {
       if (byPlayer) this.rewardKill(s, true);
       return;
     }
+    blast();
     s.alive = false;
     this.proj.explosion(s.pos.clone(), 40 * s.hc.size);
     if (s.turrets) for (let i = 0; i < 6; i++) this.proj.explosion(s.pos.clone().add(_v.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(s.radius * 1.5)), 60 * s.hc.size);
