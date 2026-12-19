@@ -266,7 +266,7 @@ class Game {
       m.savePlayerShip();
       m.player.vel.set(0, 0, 0); m.player.throttle = 0;
       m.player.boosting = m.cruiseOn = false; m.cruise = 0;
-      m.aimDir = null; m.stickPitch = m.stickYaw = 0;
+      m.aimDir = null; m.stickPitch = m.stickYaw = m.stickRoll = 0;
     }
     this.pushFoot(makeCabin(this, m, origin));
     this.fadeSeat();
@@ -279,17 +279,22 @@ class Game {
     if (this.mode !== f || !f.env.home) return;
     const { station, tab } = f.env.origin;
     this.fadeSeat();
-    let parent = this.popFoot(f);
+    const parent = this.popFoot(f);
     if (parent.kind === 'ground') {
       if (!helm) return;
-      this.leaveSurface(parent);
-      parent = this.mode;
+      return parent.startLaunch(()=>{
+        this.leaveSurface(parent);
+        this.returnToHelm(this.mode,true);
+      });
     }
     if (station && !helm) {
       this.ui.sel = null;
       this.ui.openStation(station, parent, tab);
       return;
     }
+    this.returnToHelm(parent,helm);
+  }
+  returnToHelm(parent,helm) {
     if (helm) {
       parent.viewMode = this.settings.spaceView = 1;
       this.persistSettings();

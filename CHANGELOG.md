@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Ship machinery
+
+- Land on three folding struts and walk up the illuminated boarding ramp. Launch from the pad or the helm to see the doors close and the gear fold away.
+- Drive cockpit levers and the roll indicator with flight inputs. Firing moves each equipped gun on its carriage.
+- Open cabin partitions for passing crew, spin the bridge fans and animate the reactor collars on larger ships.
+- Add editable rigid mechanisms and a ship viewer to the Starward Blender workflow.
+
 ## Unreleased — Terrain contacts and climbing
 
 - Climb marked cargo platforms at landing pads, camps and ruins using Jump. The captain stows the weapon, braces on the rim and steps onto the deck.

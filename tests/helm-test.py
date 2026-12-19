@@ -153,6 +153,8 @@ with sync_playwright() as pw:
             Math.abs(f.me.hp/f.ps.hpMax-fraction)>.001 || Math.abs(f.me.shield/f.ps.pShieldMax-.2)>.001)
             throw Error('Surface state lost');
           game.enterCabin(); use(0,-6);
+          if (!f.intro?.done) throw Error('Missing launch');
+          f.endIntro();
           if(game.modes.length!==1 || game.mode!==space || game.player.landed!==1) throw Error('Launch');
         }""")
         print(preset, "station return, landed hatch, vitals and launch passed")

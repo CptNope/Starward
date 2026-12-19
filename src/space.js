@@ -11,7 +11,7 @@ import { buildShip, playerHull } from './ships.js';
 import { buildStation, stationKind } from './stations.js';
 import { Q } from './quality.js';
 import { buildRocks, updateRocks, spawnWingmen, wingTarget, flyFormation, wingmanDown, spawnSignal, updateSignals } from './spacefeatures.js';
-import { syncHull } from './loadout.js';
+import { recoil, syncHull } from './loadout.js';
 import { Cockpit } from './helm.js';
 import { Projectiles, fireWeapon } from './projectiles.js';
 
@@ -375,6 +375,7 @@ export class SpaceMode {
     const g = this.game, inp = g.input, p = this.player, ui = g.ui;
     if (this.descent) this.updateDescent(dt); else if (p.alive) this.controlPlayer(dt, inp);
     if (g.mode !== this) return;
+    recoil(p.mesh,dt);
     if (this.jumpSpool) { const j = this.jumpSpool; j.t -= dt; if (!p.alive) this.jumpSpool = null; else if (j.t <= 0) { this.jumpSpool = null; g.doJump(j.sysId); } }
     for (const s of this.ships) if (!s.isPlayer && s.alive) this.updateAI(s, dt);
     // physics + regen
@@ -460,7 +461,7 @@ export class SpaceMode {
         pitch += clamp(e.pitch * 4, -1, 1) * k * (1 - Math.min(1, Math.abs(pitch)));
       }
     }
-    this.stickYaw = yaw; this.stickPitch = pitch;
+    this.stickYaw = yaw; this.stickPitch = pitch; this.stickRoll = roll;
     const turn = st.turn * (this.cruiseOn ? 0.35 : 1);
     p.steer(yaw * turn, pitch * turn, roll * turn * 1.4, dt);
     // throttle
@@ -536,6 +537,8 @@ export class SpaceMode {
       const cost = w.weapon.energy;
       if (p.energy < cost) return;
       p.energy -= cost;
+      const gun=p.mesh.userData.guns[i];
+      if (gun) gun.elapsed=0;
       p.cool[i] = 1 / (w.weapon.rate * st.weaponMods.rate);
       const o = muz[i % muz.length].clone().applyQuaternion(p.quat).add(p.pos);
       fireWeapon(this.proj, w, o, aim, p, st.weaponMods, p.vel);

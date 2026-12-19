@@ -47,7 +47,7 @@
 - [x] Animation 4 · Animate speaking and listening in a paused crew conversation
 - [x] Animation 5 · Give wildlife distinct gaits, feeding, flight and attack sequences
 - [x] Animation 6 · Add per-foot terrain placement, hand contacts and climbing
-- [ ] Animation 7 · Animate landing gear, ramps, controls and ship machinery
+- [x] Animation 7 · Animate landing gear, ramps, controls and ship machinery
 - [ ] 0.20 · Prototype settlement emergencies and time-limited relief contracts
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
@@ -328,7 +328,19 @@ Patrols alternate with feeding and rest. A flyer can glide between wingbeats. On
 
 **Limits.** Climbing is player-controlled on marked platforms. Other characters navigate around them. Ground wildlife follows the slope as a whole. Low uses simplified joints and rigid legs on distant or non-player models. Very sharp terrain changes, bulky equipment and unusual body proportions can still cause clipping. First person follows the ascent with the weapon stowed.
 
-**Next.** Phase 7 covers landing gear, ramps, controls and ship machinery.
+### Ship machinery · Phase 7
+
+![Wayfarer with the gear loaded, aft hatch open and boarding ramp extended](images/machinery-studio.jpg)
+
+**Landing and departure.** Three folding struts lower their footpads before touchdown. The pistons compress under load, the ramp slides out and lowers, and the aft hatch opens. Walk up the lit treads to board. Launching from the pad or cabin helm reverses the sequence. The existing skip controls work in either direction. The [player guide](PLAYER_GUIDE.md#planets-and-exploration) covers the controls.
+
+**Moving parts.** The throttle, two-axis stick and roll indicator follow flight inputs. A shot moves the firing gun on its slide. Partition doors sense the captain and crew, bridge fans turn and the frigate and dreadnought reactor collars counter-rotate. The [editable Blender project](../tools/starward-blender/assets/machinery.blend) contains the twelve moving links. The [Blender skill](../tools/starward-blender/SKILL.md#ship-machinery) includes the offline viewer.
+
+**Scope.** The eight hulls share one landing assembly. Parked models fit the pad while their flight dimensions, camera anchors and firing points stay intact. Cabin entry still uses the hatch interaction. The visual mechanisms have no effect on combat damage or ship statistics.
+
+**Checks.** [Mechanical checks](../tests/machinery.mjs) sample all eight hulls on three model paths. [Browser checks](../tests/machinery-test.py) exercise control inputs, touchdown, walking up the ramp, boarding, pressure doors, ventilation and takeoff. [Cabin](../tests/cabin-test.py) and [helm](../tests/helm-test.py) tests cover refits, skipping launch and returning to flight.
+
+**Next.** The next roadmap item is settlement emergencies and time-limited relief contracts.
 
 ## Target trip
 

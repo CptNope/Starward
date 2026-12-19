@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mat, bake, disposeTree } from './models.js';
+import { flightControls } from './machinery.js';
 import { fitKit, placement } from './kit.js';
 import { proxy } from './deck-art.js';
 import { TIERS } from './data.js';
@@ -136,14 +137,7 @@ export function dashboard(parent) {
   beam(lens, gold, 0, 0, 0.19, 0.68, 0.12, 0.04, 0, true);
   bake(lens);
   const stick = fixture(root, 'stick', placement(0, 0, 0, 1.28, 2.1, 1));
-  stick.position.set(6.96, -5.05, 1.1);
-  const handle = new THREE.Group(); handle.name = 'throttle'; root.add(handle);
-  beam(handle, steel, 0, 0, 0, 0.44, 1.2, 0.33);
-  beam(handle, rim, 0, 0.58, 0, 1.42, 0.7, 0.52);
-  beam(handle, ink, 0, 0.58, 0.1, 1.28, 0.55, 0.52);
-  for (const s of [-1, 1]) beam(handle, steel, s * 0.67, 0.58, 0.19, 0.12, 0.64, 0.47);
-  beam(handle, gold, 0, 0.62, 0.39, 1, 0.09, 0.06, 0, true);
-  bake(handle);
+  const controls=flightControls(root,stick);
   let previous;
   return { root, update(space) {
     const player = space.game.player;
@@ -159,9 +153,7 @@ export function dashboard(parent) {
     if (lens.visible && d.kind !== 'LOCK') d.kind += space.game.player.mineralFilter ? ' • SCAN II' : ' • SCAN';
     const key = JSON.stringify(d);
     if (previous !== key) { left(d); right(d); previous = key; }
-    handle.position.set(-6.96, -4.77 + space.player.throttle * 0.87, 1);
-    stick.rotation.z = (space.stickYaw || 0) * 0.22;
-    stick.rotation.x = 0.25 + (space.stickPitch || 0) * 0.2;
+    controls(space);
   } };
 }
 

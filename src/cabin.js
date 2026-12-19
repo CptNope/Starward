@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cabinDoors } from './machinery.js';
 import { cabinLighting } from './cabin-light.js';
 import { finish } from './career.js';
 import { cabinPlan } from './cabin-plan.js';
@@ -82,11 +83,12 @@ export function makeCabin(game, parent, origin) {
       }
       game.leaveCabin(mode, it.id === 'helm');
     },
-    update(dt) {
+    update(dt,mode) {
       panel.update(space);
       const used = cargoUsed(P), capacity = space.player.st.cargo;
       bays.update(used, capacity, dt);
       env.watch.update(dt);
+      env.pressure.update(dt,mode?.me?.pos,env.watch.members);
     },
     syncGear() { bays?.syncGear(); },
     setLighting(style) { illumination.set(style); },
@@ -118,6 +120,7 @@ export function makeCabin(game, parent, origin) {
         for (let i = 0; i < 3; i++) block(dark, s * 1.78, 0.01, z + i * 0.16, 0.38, 0.025, 0.07);
       }
     }
+    env.pressure=cabinDoors(scene,plan);
     for (const z of plan.gates) {
       const gap = plan.opening(z), width = 5 - gap;
       for (const s of [-1, 1]) {

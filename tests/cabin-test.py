@@ -145,6 +145,8 @@ with sync_playwright() as pw:
           game.unequip('weapon1');
           if(paused.parent || game.mode.kind!=='cabin')return false;
           useStation('helm');
+          if (!f.intro?.done) throw Error('Missing launch');
+          f.endIntro();
           return game.mode===space && space.seated && game.modes.length===1;
         }""")
         if not tier:

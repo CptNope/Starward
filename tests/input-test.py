@@ -166,13 +166,17 @@ async def test_kbm(p):
     check(G,"V toggles first person on foot", fp!=await st(pg,"()=>game.mode.fp"))
     await pg.evaluate("()=>{ const m=game.mode; m.me.pos.copy(m.exit.pos); }"); await frames(pg,3)
     pr = await st(pg,"()=>document.querySelector('#prompt').textContent"); check(G,"exit prompt names the E key", pr.startswith('E · '), pr)
-    await pg.keyboard.press("KeyE"); await pg.wait_for_timeout(1200); check(G,"E at the ship takes off", await st(pg,"()=>game.mode.kind")=='space')
+    await pg.keyboard.press("KeyE"); await pg.wait_for_function("()=>game.mode.kind==='space'",timeout=20000); check(G,"E at the ship takes off", await st(pg,"()=>game.mode.kind")=='space')
     check(G,"no page errors", not errs, errs[:3]); await b.close()
 
 # ---------------------------------------------------------------- gamepad
 async def pad_btn(pg, i, hold=120):
-    await pg.evaluate(f"()=>{{ window.__pad.buttons[{i}].pressed=true; window.__pad.buttons[{i}].value=1; }}"); await pg.wait_for_timeout(hold)
-    await pg.evaluate(f"()=>{{ window.__pad.buttons[{i}].pressed=false; window.__pad.buttons[{i}].value=0; }}"); await pg.wait_for_timeout(90)
+    # A slow render can otherwise swallow an entire synthetic button press.
+    # Confirm that the game polled both states even on software WebGL.
+    await pg.evaluate(f"()=>{{ window.__pad.buttons[{i}].pressed=true; window.__pad.buttons[{i}].value=1; }}")
+    await asyncio.gather(pg.wait_for_timeout(hold), pg.wait_for_function("i=>game.input.gpPrev[i]",arg=i))
+    await pg.evaluate(f"()=>{{ window.__pad.buttons[{i}].pressed=false; window.__pad.buttons[{i}].value=0; }}")
+    await asyncio.gather(pg.wait_for_timeout(90), pg.wait_for_function("i=>!game.input.gpPrev[i]",arg=i))
 async def pad_axes(pg, ax): await pg.evaluate(f"()=>{{ window.__pad.axes={json.dumps(ax)}; }}")
 async def focused(pg): return await st(pg,"()=>{ const e=document.querySelector('.gpfocus'); return e ? (e.dataset.a||'')+':'+e.textContent.trim().slice(0,20) : null; }")
 async def pad_nav_to(pg, text, dirs=(13,15,12,14), tries=24):
@@ -287,7 +291,7 @@ async def test_pad(p):
     await pad_btn(pg, 13); check(G,"D-pad down uses a medkit", await st(pg,"()=>game.mode.me.hp")>10)
     await pg.evaluate("()=>{ const m=game.mode; m.me.pos.copy(m.exit.pos); }"); await pg.wait_for_timeout(200)
     pr = await st(pg,"()=>document.querySelector('#prompt').textContent"); check(G,"exit prompt shows the B button", pr.startswith('B · '), pr)
-    await pad_btn(pg, 1); await pg.wait_for_timeout(1300); check(G,"B at the ship takes off", await st(pg,"()=>game.mode.kind")=='space')
+    await pad_btn(pg, 1); await pg.wait_for_function("()=>game.mode.kind==='space'",timeout=20000); check(G,"B at the ship takes off", await st(pg,"()=>game.mode.kind")=='space')
     # death screen reachable by pad
     await pg.evaluate("()=>{ const P=game.mode.player; P.hit(1e9,'kinetic',null); }"); await pg.wait_for_timeout(1500)
     if await st(pg,"()=>game.ui.modal")=='death':
@@ -394,7 +398,7 @@ async def test_touch(p):
     await pg.evaluate("()=>{ game.player.inventory.push({id:'mk3', kind:'medkit', name:'Medkit', tier:0, level:1}); game.mode.me.hp = 10; }")
     await hold("[data-b=heal]"); check(G,"HEAL button uses a medkit", await st(pg,"()=>game.mode.me.hp")>10)
     await pg.evaluate("()=>{ const m=game.mode; m.me.pos.copy(m.exit.pos); }"); await pg.wait_for_timeout(200)
-    await hold("[data-b=use]"); await pg.wait_for_timeout(1300); check(G,"USE at the ship takes off", await st(pg,"()=>game.mode.kind")=='space')
+    await hold("[data-b=use]"); await pg.wait_for_function("()=>game.mode.kind==='space'",timeout=20000); check(G,"USE at the ship takes off", await st(pg,"()=>game.mode.kind")=='space')
     # layout: top buttons must not cover the target panel or each other on a phone
     await spawn_enemy(pg); await hold("[data-b=tgt]"); await pg.wait_for_timeout(200)
     ov = await st(pg,"""()=>{ const a=document.querySelector('#ttop').getBoundingClientRect(), t=document.querySelector('#tpanel'); if(!t||getComputedStyle(t).display==='none') return 'no panel'; const b=t.getBoundingClientRect(); return !(a.right<b.left||a.left>b.right||a.bottom<b.top||a.top>b.bottom); }""")

@@ -61,7 +61,7 @@ Danger and loot level rise the farther you travel from your starting system. Unc
 Use **V**, **R3** or **VIEW** to cycle into the cockpit. The left panel shows shield, hull and the nearest planet's biome and range. Lock a ship to replace the planet readout with its name and range. Radar sits in the center. The right panel shows speed, throttle, energy, drive mode and missile count.
 
 - **In space**, turn off cruise, cut throttle (**X**) and wait for a full stop clear of hostiles. Enter with **B**, **D-pad up** or **CABIN**.
-- **On a planet**, use the same controls at your landed hatch. **E**, gamepad **B** or **USE** still launches directly.
+- **On a planet**, use the same controls at your landed hatch. **E**, gamepad **B** or **USE** starts the launch sequence.
 - **At a station**, choose **Cabin**. The aft hatch returns to the same station tab. Elsewhere it returns to your landing site or previous flight view.
 - **Inside**, walk up to a fixture and press **E**, controller **B** or **USE**. The forward chair launches, undocks or resumes cockpit flight. The bunk opens your roster. The locker and cargo shelves open inventory. Saving aboard keeps your gear and upgrades. Loading resumes in space.
 
@@ -215,7 +215,9 @@ A station's shape tells you what it is before you read its name: a **Station** i
 
 ## Planets and exploration
 
-Fly close to a planet (the prompt tells you how far you have to go) and press **L**. A **survey map** of the landing zone opens, with settlements, pirate camps and ruins marked. Click anywhere on it to choose where to set down, or pick a site from the list. Your ship then dives into the atmosphere and you watch it settle onto the pad; any key skips the touchdown. Terrain, props, outposts, wildlife and loot are all generated from the planet's seed.
+Fly close to a planet (the prompt tells you how far you have to go) and press **L**. A **survey map** of the landing zone opens, with settlements, pirate camps and ruins marked. Click anywhere on it to choose where to set down, or pick a site from the list. Your ship then dives into the atmosphere and you watch it settle onto the pad; press Space, E, Enter, click, or use the jump or interaction button to skip after the first moment. Terrain, props, outposts, wildlife and loot are all generated from the planet's seed.
+
+**Board or launch.** Once the struts settle and the ramp opens, walk up the lit treads at the stern. Use **B**, **D-pad up** or **CABIN** to enter. At the ship, **E**, controller **B** or **USE** launches directly. You can also take the helm inside. The hatch closes and the ramp retracts before liftoff. The same skip controls work on departure.
 
 **Climb onto cover.** Look for a waist-high platform with amber stripes and cyan lights near the ship, at pirate camps or among ruins. Stand close to the middle of an edge and face it. When **Climb** appears, press **Space**, **A** on a controller or **JUMP** on touch. Your hands are busy for 1.2 seconds. Walk off the top to drop down. Jump works normally away from a marked edge.
 

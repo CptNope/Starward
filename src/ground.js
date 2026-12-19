@@ -3,6 +3,7 @@ import { RNG, clamp } from './rng.js';
 import { BIOMES } from './data.js';
 import { genNPC, hostileToPlayer } from './gen/universe.js';
 import { mat, glowSprite, starfield, litMat } from './models.js';
+import { padYaw, deckHeight, parkedHeight, rampAt, rampLane } from './undercarriage.js';
 import { playerHull } from './ships.js';
 import { Q } from './quality.js';
 import { HULL_CLASSES } from './data.js';
@@ -35,10 +36,12 @@ export function makeGroundEnv(game, sys, planet, site = null) {
   const height = (x,z) => {
     const dx = x-pad.x, dz = z-pad.z;
     if (dx*dx+dz*dz < 225) {
+      const ramp=rampAt(dx,dz);
+      if (ramp!==null) return padY+deckHeight+ramp;
       const sector = Math.PI/8;
       const a = (Math.floor(Math.atan2(dz,dx)/sector)+.5)*sector;
       const r = (dx*Math.cos(a)+dz*Math.sin(a))/Math.cos(sector/2);
-      return padY + .62 * clamp(15-r, 0, 1);
+      return padY + deckHeight * clamp(15-r, 0, 1);
     }
     return baseFloor(env.base,x,z,terrain(x,z));
   };
@@ -55,6 +58,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
   const addCircle = (x, z, rad) => { const c = { x, z, r: rad }; circles.push(c); const k = `${Math.floor(x / 20)},${Math.floor(z / 20)}`; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(c); };
   const collide = (pos, rad) => {
     for (const b of boxes) {
+      if (b.ship && rampLane(pos,pad)) continue;
       if (pos.y > b.top || (b.ledge && pos.y >= b.top-.001) || b.bottom !== undefined) continue;
       const cx = clamp(pos.x, b.minX, b.maxX), cz = clamp(pos.z, b.minZ, b.maxZ);
       const dx = pos.x - cx, dz = pos.z - cz, d2 = dx * dx + dz * dz;
@@ -91,7 +95,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     if (cover) for (const p of cover) {
       if (pos.y < p.top && (pos.x - p.x) ** 2 + (pos.z - p.z) ** 2 < p.r2) return true;
     }
-    for (const b of boxes) if (pos.y < b.top && (b.bottom === undefined || pos.y >= b.bottom) && pos.x > b.minX && pos.x < b.maxX && pos.z > b.minZ && pos.z < b.maxZ) return true;
+    for (const b of boxes) if ((!b.ship || rampAt(pos.x-pad.x,pos.z-pad.z)===null) && pos.y < b.top && (b.bottom === undefined || pos.y >= b.bottom) && pos.x > b.minX && pos.x < b.maxX && pos.z > b.minZ && pos.z < b.maxZ) return true;
     return Math.abs(pos.x) > SIZE / 2 || Math.abs(pos.z) > SIZE / 2;
   };
 
@@ -99,7 +103,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     surface, base, ledges: [], scenery: [], sheltered: pos => inside(env.base,pos),
     type: 'ground', level, gravity: planet.gravity, hazard: biome.hazard, bound: SIZE / 2 - 30, height, collide, blocksShot,
     title: `${planet.name} — ${biome.name} world · Threat ${planet.hostility}`, actors: [], crates: [], deposits: [], planet, biome,
-    onExit: (mode) => game.leaveSurface(mode),
+    onExit: mode => mode.startLaunch(() => game.leaveSurface(mode)),
     sites, pad, padY, size: SIZE, waterY, arch, resolvePad, profile, zones, formations, trails: surface.trails,
     mineralSites: mineralCatalog(surface.deposits, biome.id, stream('ore-content')),
   };
@@ -169,10 +173,10 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     scene.add(beacons);
     dressLanding(scene, env);
     const hc = HULL_CLASSES.find(h => h.id === P.ship.cls);
-    const ship = playerHull(P, hc.size * 1.4); ship.position.set(pad.x, padY + 3.2, pad.z); ship.rotation.y = 0.6; scene.add(ship);
-    env.shipMesh = ship; env.shipRest = padY + 3.2;
+    const ship = playerHull(P, hc.size * 1.4); ship.position.set(pad.x, padY + parkedHeight, pad.z); ship.rotation.y = padYaw; scene.add(ship);
+    env.shipMesh = ship; env.shipRest = padY + parkedHeight;
     for (const e of ship.userData.engines) e.material.opacity = 0.12; // parked: engines idling
-    boxes.push({ minX: pad.x - 5, maxX: pad.x + 5, minZ: pad.z - 5, maxZ: pad.z + 5, top: padY + 4 });
+    boxes.push({ ship:true, minX: pad.x - 5, maxX: pad.x + 5, minZ: pad.z - 5, maxZ: pad.z + 5, top: padY + 4 });
     // outposts
     const terminals = env.towns.map(town => buildTown(scene, town, env, game, boxes));
     for (const [i, s] of sites.entries()) if (s.kind !== 'faction')

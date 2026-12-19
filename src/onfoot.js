@@ -12,6 +12,7 @@ import { bashDuration, bashImpact, bashTarget, magazine, react, viewCombat } fro
 import { fallPose, startFall } from './falls.js';
 import { face, travel } from './motion.js';
 import { buildCharacter, animateCharacter, muzzleWorld, glowSprite, mat, disposeTree } from './models.js';
+import { dockPose, padYaw } from './undercarriage.js';
 import { incline } from './contacts.js';
 import { edgeAt, support, climbPosition, climbDuration } from './climb.js';
 import { hunt } from './wildlife.js';
@@ -47,7 +48,7 @@ const CREATURES = {
 };
 const ALPHA = { hp: 1.8, dmg: 1.3, size: 1.3 };
 // Seconds the ship takes to settle onto the pad when you arrive on a planet.
-const TOUCHDOWN = 3.4;
+const TOUCHDOWN = 3.4, LAUNCH = 2.65;
 
 class Actor {
   constructor(mode, spec) {
@@ -137,8 +138,8 @@ export class OnFootMode {
     this.camPos = this.me.pos.clone().add(new THREE.Vector3(0, 3, 6));
     // Arriving on a planet: watch the ship come down onto the pad before you step out.
     if (env.type === 'ground' && env.shipMesh && !env.skipTouchdown) {
-      this.intro = { t: 0, ship: env.shipMesh, rest: env.shipRest, from: env.shipRest + 55, a: Math.random() * 6.28 };
-      env.shipMesh.position.y = this.intro.from;
+      this.intro = { t:0, progress:0 };
+      dockPose(env.shipMesh,env.shipRest,0);
     }
     g.ui.setMode('foot');
     g.ui.toast(env.title, '#9fd8ff');
@@ -265,25 +266,43 @@ export class OnFootMode {
 
   // The landing: the ship descends on its thrusters while the camera watches from the edge of the pad.
   // Any key, click or button skips it.
+  startLaunch(done) {
+    if (this.intro || !this.me.alive || this.game.mode!==this) return;
+    this.intro={t:0,progress:1,done};
+    this.updateIntro(0);
+  }
   updateIntro(dt) {
-    const it = this.intro, g = this.game, inp = g.input, ship = it.ship, cam = this.camera;
-    it.t += dt;
-    const skip = it.t > 0.5 && (inp.pressed('Space') || inp.pressed('KeyE') || inp.pressed('Enter') || inp.click(0) || inp.gpPressed(0) || inp.gpPressed(1));
-    const k = Math.min(1, it.t / TOUCHDOWN), e = 1 - Math.pow(1 - k, 3);
-    ship.position.y = it.from + (it.rest - it.from) * e;
-    for (const en of ship.userData.engines) en.material.opacity = 0.12 + (1 - e) * 0.88;
-    const a = it.a + it.t * 0.12, px = this.env.pad.x, pz = this.env.pad.z;
-    cam.position.set(px + Math.cos(a) * 34, this.env.height(px + Math.cos(a) * 34, pz + Math.sin(a) * 34) + 6, pz + Math.sin(a) * 34);
-    cam.lookAt(px, this.env.padY + (ship.position.y - this.env.padY) * 0.55 + 1.5, pz);
-    this.pmesh.visible = false; this.viewGun.visible = false;
-    cam.updateMatrixWorld(); this.updateHud(); g.ui.navMarkers([]);
-    g.ui.prompt(`Landing on ${this.env.planet.name}…`);
-    if (k >= 1 || skip) this.endIntro();
+    const it=this.intro, {game:g,env,camera:cam}=this, inp=g.input, ship=env.shipMesh;
+    it.t+=dt;
+    const skip=it.t>.35 && (inp.pressed('Space') || inp.pressed('KeyE') || inp.pressed('Enter') ||
+      inp.click(0) || inp.gpPressed(0) || inp.gpPressed(1));
+    const k=Math.min(1,it.t/(it.done ? LAUNCH : TOUCHDOWN));
+    const t=it.progress=it.done ? 1-k : k;
+    const kit=dockPose(ship,env.shipRest,t);
+    // Follow the stern down, then move closer to the hatch after contact.
+    const a=padYaw+.97-.46*t, px=env.pad.x, pz=env.pad.z;
+    const distance=kit.span*(1.43-.57*t)+4;
+    const x=px+Math.sin(a)*distance, z=pz+Math.cos(a)*distance;
+    const y=ship.position.y;
+    cam.position.set(x,Math.max(env.height(x,z)+2.8,y+3.8-3.08*t),z);
+    cam.lookAt(px+Math.sin(padYaw)*3*t,y+.9+kit.height*.38*(1-t),pz+Math.cos(padYaw)*3*t);
+    this.pmesh.visible=false; this.viewGun.visible=false;
+    cam.updateMatrixWorld(); g.ui.navMarkers([]); g.ui.worldBars([]);
+    g.ui.prompt((it.done ? 'Launching from ' : 'Landing on ')+env.planet.name+'…');
+    if (k>=1 || skip) this.endIntro();
   }
   endIntro() {
-    const it = this.intro; if (!it) return;
-    it.ship.position.y = it.rest; for (const en of it.ship.userData.engines) en.material.opacity = 0.12;
-    this.intro = null;
+    const it=this.intro;
+    if (!it) return;
+    this.intro=null;
+    this.game.ui.prompt('');
+    if (it.done) {
+      dockPose(this.env.shipMesh,this.env.shipRest,0);
+      it.done();
+    } else {
+      dockPose(this.env.shipMesh,this.env.shipRest,1);
+      this.updateCamera(0);
+    }
   }
   update(dt) {
     if (this.death) return this.updateDeath(dt);
@@ -405,7 +424,7 @@ export class OnFootMode {
       // interact
       this.interact = climbing ? null : this.findInteract();
       if (this.interact && (inp.pressed('KeyE') || inp.gpPressed(1))) this.doInteract(this.interact);
-      if (g.mode !== this) return;
+      if (g.mode !== this || this.intro) return;
     }
     for (const a of this.actors) if (a.alive) {
       if (a.companion) updateCompanion(this, a, dt);
@@ -704,7 +723,10 @@ export class OnFootMode {
   }
   syncVisuals() {
     this.showWeapon(this.ps.weapons[this.wIdx]);
-    if (this.env.shipMesh) syncHull(this.env.shipMesh, this.game.player);
+    if (this.env.shipMesh) {
+      syncHull(this.env.shipMesh, this.game.player);
+      dockPose(this.env.shipMesh,this.env.shipRest,this.intro?.progress ?? 1);
+    }
     this.env.syncGear?.();
   }
   resume() {

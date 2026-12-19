@@ -1,6 +1,6 @@
 ---
 name: starward-blender
-description: Rig Starward humanoid and wildlife GLBs, edit Blender skin weights, locomotion, combat, death, living crew and terrain-aware climbing actions, bake game-ready character files and verify them in Three.js. Use for wildlife, crew, player or NPC animation work on the Starward repository.
+description: Rig Starward humanoid and wildlife GLBs, edit Blender skin weights, locomotion, combat, death, living crew and terrain-aware climbing actions, bake game-ready character files and verify them in Three.js. Use for ship machinery, landing gear, ramps, helm controls, wildlife, crew, player or NPC animation work on the Starward repository.
 ---
 
 # Starward Blender
@@ -74,6 +74,25 @@ Copy the reviewed GLBs to models. Run `node tests/wildlife.mjs` and `node tools/
 - Build the humanoid rigs in a fresh stage. Check the crouch, torso lean, staggered knee lift and recovery in the Action Editor. Preserve the full-body tracks. This action plays once.
 - Review the exported GLBs with `node tools/starward-blender/scripts/preview.mjs --terrain dist/terrain.html`. Inspect both palms from frames 8 through 16, leg clearance around frame 19 and lead boot contact near frame 26. Check the side view and orbit around the backpack. The viewer also samples uphill, downhill and cross-slope movement and three falls.
 - Run `node tests/contacts.mjs` and `node tests/motion.mjs`. Serve the rebuilt game and run `python tests/contacts-test.py`. Verify that stepping off returns to ground movement, a normal jump still works, and the weapon returns after climbing. Keep platform collisions, input and duration identical across presets.
+
+## Ship machinery
+
+Use [machinery.py](scripts/machinery.py) for rigid moving parts. It creates a separate editable scene with named objects, reopens it and samples their local transforms. Use a fresh staging folder. The following PowerShell commands run from the repository root.
+
+```powershell
+& $env:BLENDER -b --factory-startup --python-exit-code 1 -P tools/starward-blender/scripts/machinery.py -- dist/mechanisms
+```
+
+For hand edits, copy the [shipped project](assets/machinery.blend) to a separate stage or inspect the freshly generated machinery.blend there. Frame 1 is stowed and frame 31 is deployed. The gear and ramp each have their own timeline mapped to part of the touchdown in src/undercarriage.js. The stick and roll indicator centre on frame 16. The rotor turns once. Select a link and scrub its Action Editor keys. For hand edits, keep the object names, origins, local axes, parent relationships, convex faces, unit scales and palette slots. Edit location and rotation keys. To resample without replacing the blend, append `--sample` after the stage path.
+
+Copy the reviewed machinery-data.js from the stage to src. It contains the indexed geometry and 31 transform samples per link. Keep the fully deployed shoe, ramp and hinge dimensions synchronized with the ground sampler. Run the following checks.
+
+```sh
+node tests/machinery.mjs
+node tools/starward-blender/scripts/preview.mjs --machinery dist/machinery.html
+```
+
+Inspect Landing, Launch, Struts, Ramp and Helm in the viewer. Check the stern and both sides. Rebuild and serve dist on port 8766. Run `python tests/machinery-test.py`, `python tests/helm-test.py` and `python tests/cabin-test.py` in Chrome with Playwright. Confirm repainting leaves one landing assembly and weapons return to their rest positions after firing.
 
 ## Review in game
 

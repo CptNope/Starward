@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { mat } from './models.js';
+import { link, mount, sample } from './machinery.js';
+import { bake, mat } from './models.js';
 import { fixture } from './helm.js';
 import { placement } from './kit.js';
 import { equipmentRack, retire, gearKey } from './loadout.js';
@@ -13,6 +14,22 @@ export function dressBays(scene, plan, player, { block, light, label, seats }) {
   const { accent } = plan;
   const color = '#' + accent.toString(16).padStart(6, '0');
   const bins = [], charts = [], racks = [], berths = [];
+  const rotors=[], rings=[];
+  let clock=0;
+  // Recessed air circulators flank the bridge. The grilles and their
+  // mounting plates remain fixed when the rotors counter-rotate.
+  for (const s of [-1,1]) {
+    const x=s*3.79,z=-9.28;
+    const housing=mount(scene,x,2.32,z);
+    const plate=new THREE.Mesh(new THREE.CylinderGeometry(.65,.65,.19,16),mat(dark));
+    plate.rotation.x=Math.PI/2; housing.add(plate);
+    const rotor=link(mount(housing,0,0,.12),'Rotor');
+    rotor.scale.setScalar(.53);
+    rotors.push(rotor);
+    const guard=new THREE.Mesh(new THREE.TorusGeometry(.59,.055,6,24),mat(ivory));
+    guard.position.z=.21; housing.add(guard);
+    for (const y of [-.31,0,.31]) block(steel,x,2.32+y,z+.26,1.13,.035,.038);
+  }
   function chart(x, z, height, radius) {
     const globe = new THREE.Group();
     globe.position.set(x, height, z); scene.add(globe); charts.push(globe);
@@ -88,7 +105,19 @@ export function dressBays(scene, plan, player, { block, light, label, seats }) {
       for (let i = 0; i < 3; i++) {
         const ring = new THREE.Mesh(new THREE.TorusGeometry(0.83, 0.035, 6, 36),
           mat(accent, { emissive: accent, ei: 1.6 }));
-        ring.position.set(0, 1.5 + i * 0.5, z); ring.rotation.x = Math.PI / 2; scene.add(ring);
+        const cage=mount(scene,0,1.5+i*.5,z);
+        cage.name='Reactor collar';
+        ring.rotation.x=Math.PI/2;
+        cage.add(ring);
+        for (let j=0;j<4;j++) {
+          const vane=mount(cage,0,0,0,j*Math.PI/2);
+          const clamp=new THREE.Mesh(new THREE.BoxGeometry(.28,.17,.13),mat(steel));
+          clamp.position.z=.83; vane.add(clamp);
+          const lamp=new THREE.Mesh(new THREE.BoxGeometry(.17,.06,.025),mat(j?accent:amber,{emissive:j?accent:amber}));
+          lamp.position.z=.91; vane.add(lamp);
+        }
+        bake(cage);
+        rings.push(cage);
       }
     } else if (island === 'chart') {
       block(steel, 0, 0.73, z, 1.54, 0.96, 1.94);
@@ -138,6 +167,9 @@ export function dressBays(scene, plan, player, { block, light, label, seats }) {
       if (berth.upper) berth.upper.position.y = .32*mix;
     },
     update(used, capacity, dt) {
+      clock=(clock+dt)%60;
+      rotors.forEach((rotor,i)=>sample(rotor,i ? 1-clock%1 : clock%1));
+      rings.forEach((ring,i)=>{ ring.rotation.y=clock*Math.PI*(i===1 ? -.5 : .3)+i*.51; });
       const full = Math.ceil(bins.length * used / capacity);
       bins.forEach((bin, i) => { bin.visible = i < full; });
       for (const globe of charts) globe.rotation.y += dt * 0.34;

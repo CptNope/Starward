@@ -273,6 +273,8 @@ For Starward humanoids, use the [Blender skill](../tools/starward-blender/SKILL.
 
 The [terrain workflow](../tools/starward-blender/SKILL.md#terrain-contacts) keeps the Mantle pose in Blender. In the game, `src/climb.js` moves the actor and `src/contacts.js` sets wrist and foot targets. Keep displacement out of the clip to avoid double travel.
 
+The [ship machinery](../tools/starward-blender/SKILL.md#ship-machinery) uses rigid Blender links. Their indexed faces, palette and local transforms ship in the game bundle. Instances share geometry and have independent pivots. Each parked hull and its equipment sit inside a fitted group above the landing gear. The flight mesh keeps its original scale.
+
 ## How each set fits in
 
 - **Ships:** fitted to the procedural hull's length, never much wider than it. Engine flares move

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { DAMAGE_TYPES, HULL_CLASSES, TIERS } from './data.js';
 import { bake, disposeTree, mat } from './models.js';
+import { link, mount as pivot, sample } from './machinery.js';
 import { fixture, beam } from './helm.js';
 import { placement } from './kit.js';
 import { signs } from './deck-art.js';
@@ -154,6 +155,15 @@ export function syncPersonal(mode) {
   bake(pack); mode.worn.push(pack);
 }
 
+// Move the visual carriage only. Damage and projectile origins are unchanged.
+export function recoil(mesh,dt) {
+  for (const gun of mesh.userData.guns || []) {
+    if (gun.elapsed>=.2) continue;
+    gun.elapsed=Math.min(.2,gun.elapsed+dt);
+    sample(gun.slide,gun.elapsed/.2);
+  }
+}
+
 // Use the hull's local bounds before engine flares and accessories are added.
 // A saddle crosses the spine under the outer guns on narrow hulls.
 export function syncHull(mesh, player, style = finish(player)) {
@@ -171,7 +181,8 @@ export function syncHull(mesh, player, style = finish(player)) {
   data.equipmentKey = token;
   const prior = mesh.getObjectByName('External equipment');
   if (prior) retire(prior);
-  const root = group(mesh, 'External equipment');
+  const root = group(data.parking?.hull || mesh, 'External equipment');
+  data.guns = [];
   const trim = group(root, 'Mounts');
   const bounds = data.hullBounds, size = bounds.getSize(new THREE.Vector3());
   const unit = size.z / 10;
@@ -188,8 +199,9 @@ export function syncHull(mesh, player, style = finish(player)) {
     const x = slots === 1 ? 0 : side * (i < 2 ? Math.min(width * 0.29, 1.75) : 0.51);
     const z = i < 2 ? -1.02 : 0.58;
     const y = top * (i < 2 ? 0.51 : 0.88);
-    const mount = weapon(root, item);
-    mount.position.set(x, y + 0.21, z);
+    const slide = link(pivot(root,x,y+.21,z),'Kick');
+    data.guns.push({slide,elapsed:.2});
+    const mount = weapon(slide, item);
     mount.scale.set(1.72, 2, 2.13);
     beam(trim, alloy, x * 0.5, y * 0.43, z + 0.29, Math.abs(x) + 0.42, 0.18, 0.66);
     beam(trim, ink, x, y * 0.63, z + 0.29, 0.42, y * 0.78, 0.68);
