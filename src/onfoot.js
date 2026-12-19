@@ -3,6 +3,9 @@ import { exposureAt, applyExposure, avoidZones } from './ecology.js';
 import { localInteraction, localTarget, useLocal } from './dispatch.js';
 import { deploy, command, updateCompanion, rewardTeam, down, rescue, scoutMarkers } from './away.js';
 import { duty, orders } from './crew.js';
+import { trail, contactFx } from './fire-effects.js';
+import { regiment, combatStyle, tactics, maneuver, fireInterval } from './opposition.js';
+import { commandLance, cancelCharge, charge } from './commander.js';
 import { dressArmor, showDamage } from './armor.js';
 import { syncPersonal, syncHull } from './loadout.js';
 import { depositModel, yieldLeft } from './deposits.js';
@@ -71,6 +74,7 @@ class Actor {
     if (this.shield > 0) { const sd = dmg * d.shield; if (sd <= this.shield) { this.shield -= sd; this.aggroOn(src); return; } dmg = (sd - this.shield) / d.shield; this.shield = 0; }
     this.hp -= dmg * d.hull * (100 / (100 + (this.armor || 0) * 4));
     showDamage(this.mesh,this.hp/this.hpMax);
+    if (this.lance && this.aimTgt && (!src?.vel || dmg>=this.hpMax*.08)) cancelCharge(this,true);
     this.aggroOn(src);
     if (this.companion) this.npc.condition = Math.max(0, this.hp / this.hpMax);
     if (this.hp <= 0) this.mode.actorDown(this, src);
@@ -140,8 +144,14 @@ export class OnFootMode {
       },
       onHit:(...args)=>registerHit(this,...args),
       onFire:(...args)=>discharge(this,...args),
-      onImpact:(...args)=>impact(this,...args),
-      onTravel:p=>flyby(this,p),
+      onImpact:(p,t,...rest)=>{
+        impact(this,p,t,...rest);
+        if (!t?.isPlayer && p.pos.distanceToSquared(this.me.pos)<64*64) contactFx(this.proj,p);
+      },
+      onTravel:p=>{
+        flyby(this,p);
+        if (p.pos.distanceToSquared(this.me.pos)<64*64) trail(this.proj,p);
+      },
       collideWorld: (pos) => this.env.blocksShot(pos),
     });
     for (const a of env.actors) this.addActor(a);
@@ -160,13 +170,13 @@ export class OnFootMode {
   }
   addActor(spec) {
     let mesh;
-    const guard=spec.npc && !spec.companion && (spec.boss || ['soldier','gunner'].includes(spec.npc.role));
+    const guard=spec.npc && !spec.companion && (spec.team==='h' || spec.boss || ['soldier','gunner'].includes(spec.npc.role));
     if (spec.kind === 'creature') mesh = buildCreature(spec.seed, spec.level, spec.name === 'Ruin Guardian' ? 'guardian' : null);
     else if (spec.companion) {
       const c = spec.npc;
       mesh = buildCharacter(this.U.species[c.species], c.seed, 0x428eaa, { role: c.role, companion: true, playerGear: true, jointed:true, fieldHead:true, traits:c.traits, suit:c.kit?.suit });
     }
-    else { const sp = this.U.species[spec.npc.species]; const fc = spec.npc.faction !== null ? this.U.factions[spec.npc.faction].color : 0x666666; mesh = buildCharacter(sp, spec.npc.seed, new THREE.Color(fc).multiplyScalar(0.6).getHex(), { fieldHead:true, traits:spec.npc.traits, role: spec.captain ? 'captain' : spec.npc.role, boss: !!spec.boss, unarmed: !!spec.townId && spec.stationary, jointed: guard || (spec.townId && spec.stationary) ? true : undefined }); }
+    else { const sp = this.U.species[spec.npc.species]; const fc = spec.npc.faction !== null ? this.U.factions[spec.npc.faction].color : 0x666666; mesh = buildCharacter(sp, spec.npc.seed, new THREE.Color(fc).multiplyScalar(0.6).getHex(), { fieldHead:true, traits:spec.npc.traits, role: spec.captain ? 'captain' : spec.npc.role, boss: !!spec.boss, unarmed: !!spec.townId && spec.stationary, jointed:true }); }
     mesh.position.copy(spec.pos); mesh.position.y = this.env.height(spec.pos.x, spec.pos.z);
     mesh.rotation.y = this.rng.range(0, 6.28);
     if (spec.townId) {
@@ -185,8 +195,11 @@ export class OnFootMode {
       if (al) extra.boss = true;
     }
     const a = new Actor(this, { ...spec, mesh, hp: spec.hp || (spec.npc ? spec.npc.hp : 40 + spec.level * 12), armor: spec.level * 1.5, ...extra });
-    if (guard) dressArmor(mesh,{gear:{suit:{base:spec.boss?'Vanguard Plate':'Combat Armor'}},
-      faction:spec.npc.faction,universe:this.U,pack:false});
+    if (spec.npc && !spec.companion) {
+      a.style=combatStyle(this.U.species[spec.npc.species]);
+      if (guard) dressArmor(mesh,regiment(this.U,spec.npc,spec.boss));
+      if (spec.boss && spec.team==='h') a.lance=commandLance(mesh,a.level);
+    }
     a.proxy = hitProxy(a);
     this.actors.push(a);
     return a;
@@ -254,7 +267,10 @@ export class OnFootMode {
   }
   betray(a) {
     const fac = a.npc && a.npc.faction;
-    for (const o of this.actors) if (o.team === 'p' && !o.companion && o.alive && (o.npc?.faction === fac) && o.pos.distanceTo(a.pos) < 45) { o.team = 'h'; o.proxy.team = 'h'; o.target = this.me; }
+    for (const o of this.actors) if (o.team === 'p' && !o.companion && o.alive && (o.npc?.faction === fac) && o.pos.distanceTo(a.pos) < 45) {
+      o.team='h'; o.proxy.team='h'; o.target=this.me;
+      if (o.npc && o.mesh.userData.gun && !o.mesh.userData.armor) dressArmor(o.mesh,regiment(this.U,o.npc));
+    }
     a.team = 'h'; a.proxy.team = 'h';
     if (fac !== null && fac !== undefined && !this._betrayed) { this._betrayed = true; changeRep(this.U, this.game.player, fac, -8); this.game.ui.toast(`You attacked the ${this.U.factions[fac].name}!`, '#ff7a5a'); }
   }
@@ -264,6 +280,7 @@ export class OnFootMode {
     a.alive = false;
     if (a.companion) return down(this, a);
     if (a.tell) a.tell.visible = false;
+    if (a.lance) cancelCharge(a);
     const source = src?.owner?.pos;
     const behind = source && (source.x-a.pos.x)*Math.sin(a.mesh.rotation.y) +
       (source.z-a.pos.z)*Math.cos(a.mesh.rotation.y) > 0;
@@ -545,7 +562,8 @@ export class OnFootMode {
       crewPose(a.mesh,dt,{terrain:env.height},gesture,a.gestureTime,Math.min(1,a.gestureTime*3));
       return;
     }
-    const reload = a.npc?.weapon ? magazine(a, a.npc.weapon.weapon, dt) : 0;
+    const firearm=a.lance?.item || a.npc?.weapon;
+    const reload=firearm ? magazine(a,firearm.weapon,dt) : 0;
     // pick target
     a.reaction -= dt;
     if (a.reaction <= 0) {
@@ -573,12 +591,7 @@ export class OnFootMode {
     } else if (t) {
       const d = t.pos.distanceTo(a.pos);
       a.mesh.rotation.y = Math.atan2(-(t.pos.x - a.pos.x), -(t.pos.z - a.pos.z));
-      const w = a.npc.weapon.weapon;
-      const pref = Math.min(18, w.range * 0.5);
-      if(!a.stationary) {
-        if(d>pref) moveTo=t.pos;
-        else if(d<pref*.5) moveTo=retreat.copy(a.pos).sub(t.pos).add(a.pos);
-      }
+      const w=firearm.weapon;
       a.cool -= dt;
       // A wall cancels the telegraph. Require a fresh wind-up on reacquisition.
       if(d<w.range && (this.time>=(a.sightAt||0) || t!==a.sightTarget || !a.blocked && a.cool<=0 && a.windup<=0)) {
@@ -586,25 +599,42 @@ export class OnFootMode {
         const start=a.center.clone(), end=t.isPlayer?this.meProxy.pos:t.center;
         a.blocked=coverEntry(start,end,env.blocksShot,.13)<Infinity;
       }
-      if(a.blocked) {
-        a.aimTgt=null;
-        a.windup=0;
-        if(!a.stationary) moveTo=t.pos;
+      if (a.team==='h') {
+        moveTo=maneuver(a,t,this.time,reload>0);
+        speed*=tactics[a.style].pace;
+      } else if (!a.stationary) {
+        const pref=Math.min(18,w.range*.5);
+        if (a.blocked || d>pref) moveTo=t.pos;
+        else if (d<pref*.5) moveTo=retreat.copy(a.pos).sub(t.pos).add(a.pos);
       }
-      else if (t !== a.aimTgt || d >= w.range) { a.aimTgt = t; a.windMax = WINDUP + Math.random() * WINDUP_JITTER; a.windup = a.windMax; a.aimCue = false; }
-      else if (a.windup > 0) {
+      if (a.lance) {
+        charge(this,a,t,dt);
+        if (a.aimTgt || a.kick) moveTo=null;
+      } else if (a.blocked || d>=w.range) {
+        a.aimTgt=null;
+        a.salvo=a.windup=0;
+      } else if (t!==a.aimTgt) {
+        a.aimTgt=t;
+        a.salvo=0;
+        a.windMax=WINDUP+Math.random()*WINDUP_JITTER+(a.team==='h' && a.style==='long' ? .34 : 0);
+        a.windup=a.windMax;
+        a.aimCue=false;
+      } else if (a.windup>0) {
         a.windup -= dt;
         if (!a.aimCue && t.isPlayer) { a.aimCue = true; this.game.audio.aimIn(d,Math.sin(direction(me.pos,a.pos,this.yaw))); }
       }
-      if (!a.blocked && !a.stagger && !a.reload && a.cool <= 0 && d < w.range && a.windup <= 0) {
-        a.cool = 1 / w.rate * (1.4 + Math.random());
+      if (!a.lance && !a.blocked && !a.stagger && !a.reload && a.cool <= 0 && d < w.range && a.windup <= 0) {
+        a.cool=fireInterval(a,w,Math.random());
         const mz = muzzleWorld(a.mesh); const origin = mz ? mz.clone() : a.center.clone().setY(a.center.y + 0.2);
         a.rounds--; a.kick = 1;
         const tgt = t.isPlayer ? this.meProxy.pos.clone() : t.center.clone();
-        tgt.x += (Math.random() - 0.5) * 1.6; tgt.y += (Math.random() - 0.5) * 1.2;
+        const error=a.style==='long' && a.team==='h' ? .65 : 1;
+        tgt.x+=(Math.random()-.5)*1.6*error;
+        tgt.y+=(Math.random()-.5)*1.2*error;
         fireWeapon(this.proj, a.npc.weapon, origin, tgt.sub(origin).normalize(), a, { dmg: 0.5, rate: 1, vel: 1 }, null);
       }
     } else {
+      if (a.lance) cancelCharge(a);
       a.aimTgt=null; a.windup=0;
       a.wanderT -= dt;
       if (a.wanderT <= 0) { a.wanderT = 3 + Math.random() * 5; a.wanderTo.copy(a.home).add(new THREE.Vector3((Math.random() - .5) * 16, 0, (Math.random() - .5) * 16)); }
@@ -638,7 +668,7 @@ export class OnFootMode {
     else {
       let pitch = 0;
       if (t) { const tp = t.isPlayer ? this.meProxy.pos : t.center; pitch = Math.atan2(tp.y - (a.pos.y + a.height * 0.62), Math.hypot(tp.x - a.pos.x, tp.z - a.pos.z)); }
-      animateCharacter(a.mesh, dt, { terrain, ...travel(a.mesh, dt, a.pos.x-oldX, a.pos.z-oldZ), weapon: a.npc?.weapon, reload, aim: t || reload ? 1 : 0, pitch: clamp(pitch, -0.9, 0.9), kick: a.kick || 0 });
+      animateCharacter(a.mesh, dt, { terrain, ...travel(a.mesh, dt, a.pos.x-oldX, a.pos.z-oldZ), weapon: firearm, reload, aim: t || reload ? 1 : 0, pitch: clamp(pitch, -0.9, 0.9), kick: a.kick || 0 });
       this.aimTell(a, t, dt);
       a.kick = 0;
     }
@@ -649,13 +679,16 @@ export class OnFootMode {
     const mz = a.mesh.userData.muzzle; if (!mz) return;
     if (!a.tell) { a.tell = glowSprite(a.team === 'h' ? 0xff5030 : 0x6fdcff, 1, 0); a.tell.visible = false; mz.add(a.tell); }
     const s = a.tell, m = s.material;
+    if (a.lance) m.color.setHex(a.lance.phase==='locked'?0xff321b:0xffb63a);
     let op, sc;
     if (t && a.windup > 0 && a.windMax) {
       const k = 1 - a.windup / a.windMax;
       op = 0.25 + 0.7 * k * (0.85 + 0.15 * Math.sin(this.time * 40));
       sc = 0.35 + 0.95 * k;
     } else if (a.kick) { op = 1; sc = 1.5; }
-    else { op = Math.max(0, m.opacity - dt * 5); sc = s.scale.x; }
+    else { op = Math.max(0, m.opacity - dt * 5); sc = a.flareSize || 1; }
+    a.flareSize=sc;
+    if (a.lance) sc*=.56;
     // keep the tell readable at range: past 15 m it stops shrinking with distance
     if (op > 0.01) sc *= Math.max(1, this.camera.position.distanceTo(a.pos) / 15);
     m.opacity = op; s.scale.setScalar(sc); s.visible = op > 0.01;
@@ -781,12 +814,17 @@ export class OnFootMode {
         a.obscured=coverEntry(this.camera.position,a.center,this.env.blocksShot,.22)<Infinity;
       }
       if (a.obscured || (a.team==='p' && !a.companion && d>13)) continue;
-      bars.push({ x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight, f: a.hp / a.hpMax, hostile: a.team === 'h', name: d < 18 ? (a.npc ? a.npc.name : a.name) + (a.companion ? ' · ' + duty(a.npc) : ` · ${a.level}`) : '' });
+      const commander=!!a.lance;
+      const phase=commander ? ({charging:a.lance.angles.length===3?'Fan charge':'Charging',locked:'Dodge',interrupted:'Interrupted',recovering:'Recovering'})[a.lance.phase] : '';
+      const label=commander ? 'Commander · '+(phase || a.npc.name) :
+        d<18 ? (a.npc?.name || a.name)+(a.companion?' · '+duty(a.npc):
+          a.style && a.team==='h'?' · '+tactics[a.style].name+' '+a.level:' · '+a.level) : '';
+      bars.push({commander, x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight, f: a.hp / a.hpMax, hostile: a.team === 'h', name: label });
     }
     const clear=[];
-    for(const bar of bars.sort((a,b)=>Number(b.hostile)-Number(a.hostile))) {
+    for(const bar of bars.sort((a,b)=>Number(b.commander)-Number(a.commander) || Number(b.hostile)-Number(a.hostile))) {
       if(clear.length>=8) break;
-      if(!clear.some(b=>Math.abs(b.x-bar.x)<87 && Math.abs(b.y-bar.y)<26))clear.push(bar);
+      if(!clear.some(b=>Math.abs(b.x-bar.x)<Math.max(87,3.2*(b.name.length+bar.name.length)+10) && Math.abs(b.y-bar.y)<26))clear.push(bar);
     }
     ui.worldBars(clear);
     if (this.exit) { const v = this.exit.pos.clone(); v.y += 3; v.project(this.camera); ui.navMarkers([...(local?.markers || []), ...scoutMarkers(this), ...(v.z < 1 ? [{ name: this.exit.label.replace(/^.*?· /, ''), d: Math.round(this.exit.pos.distanceTo(me.pos)), s: { x: (v.x * .5 + .5) * innerWidth, y: (-v.y * .5 + .5) * innerHeight }, c: '#9fd8ff' }] : [])]); }

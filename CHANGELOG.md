@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Enemy variety
+
+- Give six faction types distinct chest and shoulder armor. Show the combat style of nearby hostiles.
+- Give aliens five movement patterns, with different firing rhythms and responses to cover.
+- Equip hostile bridge captains and raid leaders with an interruptible Command Lance. Watch the gold health bar and dodge when the targeting beams turn red.
+- Distinguish personal weapons by their trails and impacts. Include Blender fittings, a ComfyUI rifle, an offline viewer and encounter tests.
+
 ## Unreleased — Armor and field equipment
 
 - Add four full-body armor variants, a matching first-person cuff and a modular ComfyUI backpack.

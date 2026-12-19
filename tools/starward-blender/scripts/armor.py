@@ -9,7 +9,9 @@ import json
 args = sys.argv[sys.argv.index('--')+1:]
 stage = Path(args[0]).resolve()
 stage.mkdir(exist_ok=True,parents=True)
-file = stage/'armor.blend'
+regiment = '--regalia' in args
+asset = 'regalia' if regiment else 'armor'
+file = stage/(asset+'.blend')
 C = Matrix(((-1,0,0),(0,0,1),(0,1,0)))
 palette = {'Seal':(.022,.031,.045),'Weave':(.051,.077,.107),'Shell':(.55,.64,.69),
            'Edge':(.23,.296,.33),'Stripe':(.91,.33,.06),'Lamp':(.17,.91,1),'Steel':(.113,.155,.199)}
@@ -18,6 +20,10 @@ origins = {'Chest':(0,1.12,0),'Belt':(0,1.01,0),'Thigh':(.202,1.01,0),
            'Shin':(.202,.555,0),'Boot':(.202,.14,0),'Shoulder':(.413,1.755,0),
            'Sleeve':(.413,1.395,0),'Glove':(.413,1.055,0)}
 kits = ['Base','Flight','Combat','Exo','Vanguard']
+
+
+if regiment:
+    kits = ['mercantile','militarist','pirate','scientific','zealot','isolationist','Commander']
 
 
 def start(bone):
@@ -201,18 +207,87 @@ def kits_mesh():
         finish('Shin',name)
 
 
+def regalia():
+    # The outer shoulder is mirrored by the game. Chest elements are paired here.
+    for name in kits:
+        start('Shoulder')
+        if name=='mercantile':
+            for i in range(3):
+                box(stripe,.193,-.039-.065*i,.054,.076,.043,.384,0,0,-.09)
+            box(edge,.159,.052,.042,.131,.101,.36,-.28)
+        elif name=='militarist':
+            for i in range(3):
+                box(plate,.182+.017*i,.081-.09*i,0,.107,.125,.395,-.25)
+                box(stripe,.148+.017*i,.061-.09*i,-.199,.158,.029,.02,-.22)
+        elif name=='pirate':
+            for i in range(3):
+                x=.071+.075*i
+                loft(stripe if i==1 else edge,[(-.075,.048,.12,0),(.028,.044,.102,0),
+                    (.245-.048*i,.005,.006,.018)],(x,.069-i*.025,0),(0,0,-.35-.32*i))
+            box(steel,.208,-.065,0,.106,.245,.36,-.26)
+            box(lamp,.22,-.117,-.19,.063,.045,.026)
+        elif name=='scientific':
+            box(plate,.156,.036,.058,.119,.183,.283)
+            for i in range(2):
+                box(steel,.142,.148,.022+i*.146,.047,.322-i*.118,.057,.09)
+                box(lamp,.142,.313-i*.059,.038+i*.146,.055,.054,.054)
+            box(stripe,.152,.029,-.091,.067,.105,.016)
+        elif name=='zealot':
+            for i in range(3):
+                box(stripe,.12+i*.061,.131-i*.061,.038,.081,.44-i*.072,.084,-.5)
+                box(lamp,.213+i*.044,.302-i*.093,.036,.075,.042,.092,-.5)
+        elif name=='isolationist':
+            loft(steel,[(-.26,.05,.098,0),(-.095,.119,.21,0),(.067,.122,.183,0),
+                        (.148,.061,.122,0)],(.183,0,0),(0,0,.118))
+            box(plate,.242,-.03,-.053,.134,.292,.312,.135)
+            box(stripe,.246,-.023,-.216,.12,.238,.024,.135)
+        else:
+            box(stripe,.079,.091,.013,.329,.128,.391,-.262)
+            for i in range(4):
+                box(lamp,-.005+.064*i,.066-.016*i,-.191,.037,.063,.018,-.26)
+        finish('Shoulder',name)
+        start('Chest')
+        for s in [-1,1]:
+            if name=='Commander':
+                # High split standard behind the head, visible from the rear too.
+                box(steel,s*.225,.482,.235,.169,.404,.123)
+                box(seal,s*.313,.773,.209,.108,.754,.14,-s*.26)
+                box(stripe,s*.328,.833,.218,.08,.652,.182,-s*.26)
+                box(lamp,s*.399,1.104,.222,.101,.063,.201,-s*.26)
+                box(stripe,s*.192,.558,-.286,.213,.045,.054,-s*.392,-s*.388)
+                box(stripe,s*.168,.263,-.219,.173,.049,.041,s*.29,-s*.43)
+            elif name=='mercantile':
+                box(steel,s*.201,.15,-.16,.134,.131,.092,0,-s*.33)
+                box(stripe,s*.201,.165,-.214,.092,.027,.018,0,-s*.33)
+            elif name=='militarist':
+                box(steel,s*.235,.503,-.258,.094,.203,.061,-s*.144,-s*.44)
+            elif name=='pirate':
+                for i in range(3):
+                    box(stripe,s*(.123+.045*i),.51,-.283,.021,.112,.024,-s*.34,-s*.29)
+            elif name=='scientific':
+                box(lamp,s*.142,.478,-.285,.033,.12,.027,-s*.21)
+            elif name=='zealot':
+                box(stripe,s*.074,.212,-.233,.216,.036,.043,s*.61,-s*.19)
+            elif name=='isolationist':
+                box(steel,s*.246,.468,-.224,.114,.297,.172,-s*.1,-s*.514)
+        finish('Chest',name)
+
+
 if '--sample' not in args:
     if file.exists():
         raise FileExistsError('Use a fresh stage or --sample')
     bpy.ops.wm.read_factory_settings(use_empty=True)
     for key,value in palette.items():
         bpy.data.materials.new(key).diffuse_color=(*value,1)
-    base()
-    kits_mesh()
+    if regiment:
+        regalia()
+    else:
+        base()
+        kits_mesh()
     bpy.ops.wm.save_as_mainfile(filepath=str(file),compress=True)
 
 bpy.ops.wm.open_mainfile(filepath=str(file))
-with (stage/'armor-data.js').open('w',encoding='utf8',newline='\n') as f:
+with (stage/(asset+'-data.js')).open('w',encoding='utf8',newline='\n') as f:
     print('// Blender armor parts in joint-local millimeters. Generated by armor.py.',file=f)
     print('export const parts={',file=f)
     for obj in sorted(bpy.context.scene.objects,key=lambda o:o.name):

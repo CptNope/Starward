@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { parts as regalia } from './regalia-data.js';
 import { parts } from './armor-data.js';
 
 // Plate colour, roughness and metalness. Undersuit seals and flex panels
@@ -28,9 +29,11 @@ export function suitStyle(suit,look,universe,faction) {
 }
 
 const shapes=new Map();
-export function armorGeometry(family,part) {
+export function armorGeometry(family,part,regiment,commander=false) {
   const key=family+'_'+part;
-  if (shapes.has(key)) return shapes.get(key);
+  const trim=regalia[regiment+'_'+part], rank=commander && regalia['Commander_'+part];
+  const variant=[key,trim?regiment:'',rank?'command':''].join('/');
+  if (shapes.has(variant)) return shapes.get(variant);
   const xyz=[], slots=[];
   function append([positions,polys]) {
     for (const [slot,a,...rest] of polys) for (let i=1;i<rest.length;i++) {
@@ -42,12 +45,14 @@ export function armorGeometry(family,part) {
   }
   append(parts['Base_'+part]);
   if (parts[key]) append(parts[key]);
+  if (trim) append(trim);
+  if (rank) append(rank);
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
   geo.setAttribute('panel',new THREE.Float32BufferAttribute(slots,1));
   geo.computeVertexNormals();
   geo.userData.shared=true;
-  shapes.set(key,geo);
+  shapes.set(variant,geo);
   return geo;
 }
 

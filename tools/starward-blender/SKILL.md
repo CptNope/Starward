@@ -77,6 +77,17 @@ Use [armor.py](scripts/armor.py) with a fresh stage. To edit [armor.blend](asset
 
 Copy armor-data.js to src and keep the matching editable scene. Use [the studio](../../docs/MODELS.md#field-armor-and-equipment-packs) to check the cuffs, shoulders, pack mounts and boot soles. Run `node tests/armor.mjs` and the served game's `python tests/appearance-test.py`, `python tests/cabin-test.py` and `python tests/crew-test.py` to check upgrades, late rig attachment, shield damage and healing.
 
+### Faction armor
+
+Generate the faction and commander fittings in a fresh stage with the first command. To adjust the existing [regalia.blend](assets/regalia.blend), copy it to the stage, edit the local mesh in Edit Mode and use the second command. Preserve the object names and slot order. The shoulder is mirrored in the game. Both halves of the chest are authored in Blender.
+
+```powershell
+& $env:BLENDER -b --factory-startup --python-exit-code 1 -P tools/starward-blender/scripts/armor.py -- dist/regalia --regalia
+& $env:BLENDER -b --factory-startup --python-exit-code 1 -P tools/starward-blender/scripts/armor.py -- dist/regalia --regalia --sample
+```
+
+Keep the reviewed scene and src/regalia-data.js together. Rebuild the [offline viewer](../../docs/MODELS.md#faction-armor-and-command-lance) and inspect shoulders, badge clearance, muzzle alignment and the split standard during reload. Run `node tests/opposition.mjs` and, with the game served on port 8766, `python tests/opposition-test.py`.
+
 ## Wildlife
 
 Use the creatures section of models/manifest.json. Start with a fresh stage. Omit the creature names to build all seven.

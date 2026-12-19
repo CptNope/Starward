@@ -6,6 +6,7 @@ import { DAMAGE_TYPES } from './data.js';
 // Camera impulse in radians, recovery rate, sound weight and focused FOV.
 // Rate of fire, base spread and magazine timing still come from the item.
 const feel={
+  'Command Lance':[.039,14,1.49,47],
   Sidearm:[.021,17,.84,56], SMG:[.011,16,.72,58],
   'Assault Rifle':[.019,13,1,51], Scattergun:[.055,8,1.47,59],
   Longrifle:[.053,8,1.32,37], 'Grenade Launcher':[.059,7,1.62,54],
@@ -49,7 +50,7 @@ export function discharge(m,item,origin,owner) {
   const mix=local ? null : spatial(m,origin,85);
   if (local || mix) m.game.audio.discharge(item.weapon.dtype,body,
     local ? 1 : mix.gain*.73/(1+d*.05),mix?.pan||0,local,mix?.cutoff);
-  m.proj.flash(origin,DAMAGE_TYPES[item.weapon.dtype]?.color||0xffca78,
+  m.proj.flash(origin,item.base==='Command Lance'?0xff8c30:DAMAGE_TYPES[item.weapon.dtype]?.color||0xffca78,
     (local && m.fp ? .25 : .66)*body,.13,1.26);
 }
 

@@ -131,7 +131,7 @@ export function dressArmor(actor,spec) {
     state.hidden=skin?[skin]:u.uniform || [];
     for (const o of state.hidden) o.visible=false;
     function piece(group,name,side=1,target,length) {
-      const part=new THREE.Mesh(armorGeometry(style.family,name),material);
+      const part=new THREE.Mesh(armorGeometry(style.family,name,spec.regiment,spec.commander),material);
       part.name='armor-'+name;
       part.scale.set(side*style.width,1,style.width);
       if (target) {

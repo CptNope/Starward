@@ -8,7 +8,7 @@ export function handling(item) {
   return 'Rifle';
 }
 
-export const cellWeapon = item => ['Beam Carbine','Ion Blaster','Plasma Caster'].includes(item?.base);
+export const cellWeapon = item => ['Beam Carbine','Ion Blaster','Plasma Caster','Command Lance'].includes(item?.base);
 export const combatClips = ['AimCompact','AimRifle','AimHeavy','FireCompact','FireRifle','FireHeavy',
   'ReloadMag','ReloadCell','Bash','Hit','DeathBack','DeathFront','Down'];
 

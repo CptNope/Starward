@@ -60,6 +60,7 @@
 - [x] Dialogue polish · Animated close-ups, expressions, lip-sync and conversational gestures
 - [x] Character art · Blender faces, hairstyles, markings and suit-specific helmets
 - [x] Field equipment · Full-body suits, finishes, faction insignias, equipment packs and visible damage
+- [x] Enemy variety · Faction armor, elite commanders, alien tactics and personal weapon effects
 - [ ] 0.20 · Prototype settlement emergencies and time-limited relief contracts
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
@@ -512,6 +513,18 @@ Patrols alternate with feeding and rest. A flyer can glide between wingbeats. On
 ![Critical wear and rear equipment indicators in the offline studio](images/armor-back.jpg)
 
 **Review.** [Production steps](MODELS.md#field-armor-and-equipment-packs) · [Joint and material checks](../tests/armor.mjs) · [Equipment and damage walkthrough](../tests/appearance-test.py)
+
+### Enemy variety · Factions and commanders
+
+![Pirate commander locking three shots on a frigate bridge](images/commander.jpg)
+
+**Recognizing a threat.** Six [Blender armor sets](../tools/starward-blender/assets/regalia.blend) add faction details to the existing suits. Pirate spikes, scientific sensors and isolationist shields help identify a force at a distance. A nearby hostile's nameplate identifies its tactics. Humans hold rifle range. Aliens flank, rush, skirmish, take long shots or hold ground.
+
+**Fighting a commander.** Hostile bridge captains and planetary raid bosses carry the [Command Lance](../models/kit-lance.glb). Amber beams track, red beams lock and a gold health bar calls out the dodge. Break sight or interrupt the wind-up. At half health, watch for three lanes beyond six metres. The usual mission, loot and recruitment rules still apply.
+
+**Weapon effects.** Kinetic rounds spark, energy bolts streak blue, ion shots flicker violet, plasma leaves a green wake and explosives trail embers. The lance has a double trail and a single firing sound per volley.
+
+**Review.** [Offline viewer and model pipeline](MODELS.md#faction-armor-and-command-lance) · [Tactics and geometry](../tests/opposition.mjs) · [Boarding and raid checks](../tests/opposition-test.py)
 
 **Backlog.** Settlement emergencies and relief contracts remain unstarted.
 

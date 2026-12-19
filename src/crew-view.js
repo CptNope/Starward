@@ -5,6 +5,7 @@ import { voiceFor } from './voice-style.js';
 import { performance, lipPose, stresses, accentAt } from './expression.js';
 import { portraitFace } from './portrait-face.js';
 import { syncHelmet } from './headgear.js';
+import { regiment } from './opposition.js';
 import { dressArmor } from './armor.js';
 import { crewPose } from './crew-poses.js';
 
@@ -40,8 +41,8 @@ export function crewView(game, c, hail=false) {
   const u=body.userData, voice=voiceFor(c);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let time=0, idle=0, reply=null, full=false;
-  const outfit=c.kit?.suit || (['soldier','gunner'].includes(c.role) ? {base:'Combat Armor'} : null);
-  if (outfit) dressArmor(body,{gear:{suit:outfit},universe:game.U,faction:c.faction,pack:false,hp:c.condition});
+  if (c.kit?.suit) dressArmor(body,{gear:c.kit,universe:game.U,faction:c.faction,pack:false,hp:c.condition});
+  else if (['soldier','gunner'].includes(c.role)) dressArmor(body,regiment(game.U,c));
   const view = {
     inspect(suit,yaw=.235,options) {
       u.appearance ??= face;

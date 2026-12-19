@@ -82,12 +82,17 @@ export class Projectiles {
     const position=p.pos;
     Object.assign(p, { dmg: 10, dtype: 'energy', range: 1000, life: 0, homing: 0, target: null, crit: 0.05, critDmg: 1.5, aoe: 0, pierce: 0, chain: 0, leech: 0, gravity: 0, missile: false, hitSet: null, overload: 0 }, o);
     p.passed=false;
+    p.signature=o.signature || null;
     p.pos=position.copy(o.pos); p.prev.copy(o.pos);
     p.vel.copy(o.dir).multiplyScalar(o.speed); if (o.inherit) p.vel.add(o.inherit);
     p.maxLife = o.range / Math.max(1, o.speed) * 1.15;
     const s = p.missile ? 1.5 : Math.min(3, 0.7 + Math.sqrt(p.dmg) / (this.scale > 3 ? 4 : 6));
     p.sx = s; p.sz = p.missile ? s : (this.scale > 3 ? 4 + s : 1 + s * 0.4);
     p.color = this.colors[p.dtype] || this.colors.energy;
+    if (p.signature==='lance') { p.color=this.colors.explosive; p.sx*=1.12; p.sz*=1.8; }
+    if (p.signature==='energy') { p.sx*=.51; p.sz*=1.85; }
+    if (p.signature==='plasma') { p.sx*=1.55; p.sz*=.32; }
+    if (p.signature==='kinetic') { p.sx*=.57; p.sz*=.87; }
     if (p.pierce) p.hitSet = new Set();
     this.list.push(p);
     if (p.missile) this.flash(p.pos, 0xffaa55, 3 * this.scale, 0.15);
@@ -263,7 +268,7 @@ export function fireWeapon(proj, item, origin, dir, owner, mods = {}, inherit = 
   let dmg = w.dmg * (mods.dmg || 1);
   if ((w.dtype === 'ion' || w.dtype === 'energy') && mods.ion) dmg *= mods.ion;
   if (item.kind === 'missile' && mods.missile) dmg *= mods.missile;
-  proj.onFire?.(item,origin,owner);
+  if (!mods.silent) proj.onFire?.(item,origin,owner);
   const count = w.count || 1;
   for (let i = 0; i < count; i++) {
     const d = dir.clone();
@@ -271,6 +276,7 @@ export function fireWeapon(proj, item, origin, dir, owner, mods = {}, inherit = 
     if (sp) { d.x += (Math.random() - 0.5) * sp * 2; d.y += (Math.random() - 0.5) * sp * 2; d.z += (Math.random() - 0.5) * sp * 2; d.normalize(); }
     proj.spawn({
       pos: origin, dir: d, speed: w.speed * (mods.vel || 1), inherit, dmg, dtype: w.dtype, range: w.range * (item.kind === 'pweapon' ? 1 : 1.2),
+      signature:mods.signature || (item.kind==='pweapon'?w.dtype:null),
       owner, homing: w.homing, target: w.homing ? target : null, crit: w.crit + (mods.crit || 0), critDmg: w.critDmg, aoe: w.aoe, pierce: w.pierce,
       chain: w.chain, leech: w.leech, gravity: w.gravity, missile: item.kind === 'missile', overload: w.overload,
     });

@@ -315,6 +315,19 @@ node tools/starward-blender/scripts/dialogue-preview.mjs dist/dialogue.html
 
 Open the offline studio and switch suits, finishes, faction, helmet and damage. Check both sides in **Full body** and play a line to inspect elbows and shoulders in motion.
 
+## Faction armor and Command Lance
+
+The [Blender file](../tools/starward-blender/assets/regalia.blend) contains six pairs of chest and shoulder fittings plus a commander's split standard and rank tabs. The game merges them into the corresponding suit geometry and caches each combination. They use the existing suit materials, insignia and wear. See the [Blender workflow](../tools/starward-blender/SKILL.md#faction-armor).
+
+The [Command Lance](../models/kit-lance.glb) uses [Lance 4](../tools/model-pipeline/lance-prompts.json), seed 19873 from four 640 px MOSS-Image concepts. Use the TRELLIS.2 initial shape pass with seed 1, grid 256, 12,000 target faces and a 1024 px texture. The optimized shell has 3,600 triangles and adds 149,056 bytes on demand. The grip, muzzle, light and targeting lanes stay on the actor when Low quality or an unavailable file leaves the fallback rifle in place.
+
+```sh
+node tools/model-pipeline/scripts/game_ready.mjs lance_00001_.glb models/kit-lance.glb --forward +z --tris 3600 --tex 768 --level 0.86
+node tools/starward-blender/scripts/opposition-preview.mjs dist/opposition.html
+```
+
+Open the generated file directly. Rotate the model, select a faction, try the two commander health states and pause at lock. Choose a regular weapon to inspect the other firing rhythms and trails in slow motion. The viewer keeps the shooter in place for inspection. Use a live encounter to evaluate movement.
+
 ## Code
 
 - `src/heroes.js` loads the manifest in the background (`loadHeroes`, skipped on Low), and builds

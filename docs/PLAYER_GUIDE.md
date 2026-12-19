@@ -137,6 +137,21 @@ When you knock out a ship, it sometimes ends up **disabled** (shown in gold) ins
    - **Scuttle it** for two pieces of gear, credits and XP.
    - **Leave** it adrift.
 
+**Spotting enemy tactics.** At close range, read the role beside an enemy's name.
+
+| Role | What to watch for |
+| --- | --- |
+| Rifleman | Holds medium range. Move when the muzzle brightens. |
+| Flanker | Circles the fight. Keep one side protected. |
+| Breacher | Rushes in and shoots faster up close. Leave room to back away. |
+| Skirmisher | Sidesteps and fires in threes with fast weapons. Shoot during the pause. |
+| Marksman | Backs away for a slower, more accurate shot. Break sight during the wind-up. |
+| Sentinel | Holds ground, fires pairs with fast weapons and retreats to reload. |
+
+**Facing a commander.** Look for twin illuminated posts and a gold health bar on hostile bridges and at raid camps. The Command Lance tracks you in amber. When the beams turn red and **Dodge** appears, the aim freezes for just over half a second. Step out of the marked lanes. At half health or below the commander can fire a fan of three shots beyond six metres.
+
+Cover breaks the charge. A melee strike or a heavy hit that gets through the shield can interrupt it. After four discharges the commander has to change cells.
+
 **Reading a gunfight.** An enemy who spots you raises its rifle, and the muzzle starts to glow red. When the glow peaks, about a second later, it fires, so that's your cue to strafe or duck behind cover. Allies show the same glow in blue.
 
 You can also **hail** friendly or neutral ships (**E** when close) to hear rumors, trade, visit aboard peacefully, or demand their cargo. Demanding is piracy: it costs reputation, and they may fight back. Your odds improve with Intimidation and level.

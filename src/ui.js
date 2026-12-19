@@ -335,7 +335,7 @@ export class UI {
   }
   worldBars(list) {
     this.pool(this.barPool, $('#barlayer'), list.length, 'wbar');
-    list.forEach((b, i) => { const d = this.barPool[i]; d.style.transform = `translate(${b.x}px,${b.y}px)`; const t = `<div class="wn" style="color:${b.hostile ? '#ff8a8a' : '#9fe8a8'}">${esc(b.name)}</div><div class="wb"><i style="width:${Math.max(0, b.f) * 100}%;background:${b.hostile ? '#ff4d4d' : '#5be37d'}"></i></div>`; if (d._t !== t) { d.innerHTML = t; d._t = t; } });
+    list.forEach((b, i) => { const d = this.barPool[i]; d.style.transform = `translate(${b.x}px,${b.y}px)`; const t = `<div class="wn" style="color:${b.commander ? '#ffcd79' : b.hostile ? '#ff8a8a' : '#9fe8a8'}">${esc(b.name)}</div><div class="wb"><i style="width:${Math.max(0, b.f) * 100}%;background:${b.commander ? '#ffa632' : b.hostile ? '#ff4d4d' : '#5be37d'}"></i></div>`; if (d._t !== t) { d.innerHTML = t; d._t = t; } });
   }
   hitMarker(crit,kind) { const h = $('#hitmark'); h.className = 'show '+(crit?'crit':kind||''); clearTimeout(this._hm); this._hm = setTimeout(() => h.className = '', 120); }
   damageFlash(kind) { const v = $('#vignette'); v.className=kind||''; v.style.opacity = 0.55; clearTimeout(this._dv); this._dv = setTimeout(() => v.style.opacity = 0, 140); }
