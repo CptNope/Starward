@@ -1,286 +1,253 @@
 # Changelog
 
-## Unreleased — Action sounds
+## 0.9.0 — 2026-12-19 — Living worlds
+
+The biggest update yet: planets you can live on, ships you can walk through, crews with faces and voices, enemies that hunt as squads, and a full soundscape.
+
+- **Planets:** eight reworked biomes with weather, landmarks, hazards and climbable platforms. Visit walkable settlements with contract halls, clinics, bazaars and supplier kiosks, earn standing in each town, build a walk-in base on any planet, post crew there and run courier supply routes.
+- **Ships:** walk all eight player hulls, from the Wayfarer's furnished cockpit, crew deck and fabricator to a dreadnought's reactor hall. Landing gear, ramps and machinery move, and paint, trim and cabin lights can be customized and unlocked through captain careers.
+- **Crew and characters:** Blender-rigged characters with walking, sprinting, climbing, combat and defeat animations, new faces, hair, helmets and armor, and crews that eat, rest, work, talk and join you as an away team.
+- **Combat:** stealth with suspicion meters, silent takedowns, decoys and sabotage; enemy squads that flank, ambush and call reinforcements; commander volleys; faction armor; weapon focus, recoil and bash; wildlife with telegraphed attacks.
+- **Sound:** local ComfyUI sound effects for combat, wildlife, footsteps, biomes, weather, engines and settlements, positional audio with cover muffling, and 386 offline Kokoro voice lines with lip-synced portraits and alien vocal effects.
+
+### Action sounds
 
 - Add 12 ComfyUI effects for mining, caches, stealth, commander attacks, docking, entry and jumps.
 - Follow nearby footsteps and radio calls in stereo. Muffle them behind cover and stop interrupted charges and calls.
 - Time loot chimes to the reward display, weight hard landings and add cockpit warning chimes and a boarding seal.
 
-## Unreleased — Flight visibility and performance
+### Flight visibility and performance
 
 - Give each hull a distinct windscreen, fit the cockpit around touch controls and show urgent flight warnings above the radar.
 - Improve chase framing, match exhaust to engine outlets and reveal hull panels and orbital rings in shadow.
 - Batch distant traffic, refresh instrument screens independently and skip redundant resolution changes. Show draw, triangle and texture counts with FPS.
 - Fix jumping and loading a save when the cockpit is the preferred view.
 
-## Unreleased — Equipment fit and planetary atmosphere
+### Equipment fit and planetary atmosphere
 
 - Keep boots planted while crouching and fit both hands to the equipped weapon. Move the free hand to the belt on reload.
 - Match shot origins to barrel lengths and prevent a protruding muzzle from bypassing cover.
 - Add terrain-aware atmospheric layers across eight biomes, with wind-driven shade, wet ground in rain and clearer stars on barren and crystal worlds.
 
-## Unreleased — Patrols and HUD clarity
+### Patrols and HUD clarity
 
 - Place decoy speakers within earshot of patrol routes and check deck access from the aisle.
 - Send one listener per responding squad. Show when a patrol investigates, a sentry listens or nobody responds.
 - Keep the decoy timer beside the objective so takedowns and exits stay visible. Compact the ship HUD on phones.
 - Group rapid XP, credit and item pickups. Clear outdated travel notices when changing scenes.
 
-## Unreleased — Cover and return visits
+### Cover and return visits
 
 - Block shots, sightlines and third-person cameras with the solid parts of scattered terrain. Leave clearance above low cover.
 - Keep opened surface caches, partial loot, mined seams and first-landing XP in the save. Restore ore and crystals on a later landing after ten game minutes.
 - Retain casualties and unclaimed salvage when returning to the same disabled vessel in the current system.
 - Apply the Hacking bonus once per original hostile ship cache item, with a 10% chance per rank.
 
-## Unreleased — Stealth and sabotage
+### Stealth and sabotage
 
 - Sneak past guards with quieter movement, a lowered stance, a suspicion meter and vision cones on the radar.
 - Let patrols investigate footsteps, landings, shots, blasts and mining. Solid cover muffles noise.
 - Add silent rear takedowns with witness checks, timed decoys and reinforcement relay sabotage.
 - Add keyboard, controller and touch controls, update both guides and test planetary and boarding encounters.
 
-## Unreleased — Enemy squads
+### Enemy squads
 
 - Add local patrols, shared sightings, flanking and timed ambushes on hostile decks and at planetary sites.
 - Give defenders physical cover at raid camps and let them peek from behind barricades, fixtures and buildings.
 - Let the player stop a radio call by hitting the caller or breaking sight. Responders come from the existing garrison.
 - Add tactical warnings, guide entries and tests for squad decisions, deck paths and live encounters.
 
-## Unreleased — Enemy variety
+### Enemy variety
 
 - Give six faction types distinct chest and shoulder armor. Show the combat style of nearby hostiles.
 - Give aliens five movement patterns, with different firing rhythms and responses to cover.
 - Equip hostile bridge captains and raid leaders with an interruptible Command Lance. Watch the gold health bar and dodge when the targeting beams turn red.
 - Distinguish personal weapons by their trails and impacts. Include Blender fittings, a ComfyUI rifle, an offline viewer and encounter tests.
 
-## Unreleased — Armor and field equipment
+### Armor and field equipment
 
 - Add four full-body armor variants, a matching first-person cuff and a modular ComfyUI backpack.
 - Save the captain's material finish and faction insignia under Character → Appearance. Inspect the suit from the front and back.
 - Show health-based scratches, scorching and warning lights on equipped armor. Preserve crew duty markings, stats and existing saves.
 - Include the Blender source, expanded offline studio, equipment checks and roadmap.
 
-## Unreleased — Faces and field helmets
+### Faces and field helmets
 
 - Bring the same character identity to conversations and on-foot scenes with new Blender head meshes, hair, markings and alien features.
 - Add **Character → Appearance** with a saved look and a helmet preview. Equip the player and away team with four suit-specific helmet variants based on ComfyUI concept 3.
 - Fix an empty suit slot breaking first-person glove rendering. Include the editable Blender project, offline studio and equipment checks.
 
-## Unreleased — Animated conversations
+### Animated conversations
 
 - Show expressive species-specific portraits during crew conversations, station bar encounters, ship hails and conversations on foot.
 - Match mouth movements to 264 Kokoro takes and layer stressed gestures over the Blender performances. Keep silent dialogue animated and honor reduced motion.
 - Add a standalone dialogue studio and checks for lip timing, interruptions, hiring and missing audio.
 
-## Unreleased — Kokoro voices
+### Kokoro voices
 
 - Replace the Windows speech banks with 386 offline recordings from a dedicated ComfyUI speech node.
 - Assign voices by personality and seed, vary line delivery and give the computer its own speaker.
 - Add five alien vocal effects based on species anatomy and a separate effect strength control.
 
-## Unreleased — Settlement ambience and voices
+### Settlement ambience and voices
 
 - Add district and building ambience, radio effects and computer tones made in ComfyUI.
 - Voice NPC greetings, news, hails and crew conversations. Ask settlement staff for advice about their work.
 - Add positional conversations, crew order acknowledgements and ship computer announcements. Include 200 offline Windows speech recordings, a voice volume control and playback checks.
 
-## Unreleased — Wildlife and spatial combat audio
+### Wildlife and spatial combat audio
 
 - Add 42 ComfyUI sounds for seven creature types, eight walking surfaces, shallow water and close combat.
 - Place calls at living creatures, time swipes to attacks and vary injury and death sounds.
 - Pan aiming warnings, incoming fire, nearby impacts and ship battles. Muffle shots through cover and play near misses along the actual projectile path.
 
-## Unreleased — Environmental audio
+### Environmental audio
 
 - Add 24 local ComfyUI sounds for all eight biomes, weather, landmarks, engines and interior machinery.
 - Blend drive sounds with throttle, speed and cruise. Muffle exterior noise in the cockpit and under shelter. Time boost, gear, touchdown, ramps and pressure doors to gameplay.
 - Add a saved ambience and engine level under sound effects. Fade out when paused or hidden and load the five audio banks on demand.
 
-## Unreleased — Combat and field HUD
+### Combat and field HUD
 
 - Give each personal weapon its own recoil and focus settings. Add focus controls for mouse, controller and touch.
 - Separate pellets, resolve hits in distance order and check for cover between frames. Add impact sparks, directional reactions and a fresh warning when enemies reacquire you.
 - Mix 12 locally generated ComfyUI effects with Web Audio. Keep sound available while the bank loads.
 - Track the ship on a compass, show reload progress and incoming fire, and reduce overlapping world labels.
 
-## Unreleased — Surface light and loot
+### Surface light and loot
 
 - Cast nearby shadows on Medium and High, bend vegetation with the wind and reduce distant scenery work.
 - Give mineral types distinct silhouettes, show the yield in the prompt and leave a spent rock bed after extraction.
 - Prevent stale mining interactions from removing another seam. Keep closer interactions ahead of distant deposits.
 - Project the next waiting reward above an open case and show the name of the final unclaimed item.
 
-## Unreleased — Terrain, weather and architectural detail
+### Terrain, weather and architectural detail
 
 - Pick out sand ripples, ice seams, raised crater rims and glowing fractures in the terrain. Watch sunlight move across the water.
 - Break up slopes with layered rock, split columns and mineral seams in all eight biomes.
 - Vary the clouds and visibility with passing gusts. Add rain, ash, solar halos and auroras, and screen precipitation under market and service roofs.
 - Refine raider compounds, engrave the vault courts and add details to settlement streets and service bays.
 
-## Unreleased — Planetary landmarks and settlement life
+### Planetary landmarks and settlement life
 
 - Give every biome a distinctive skyline formation and lighting palette. Keep the sky and projected ground shadows aligned.
 - Explore three ruin layouts with different approaches and cover around the original guarded vault.
 - Add shop awnings, district goods, lit windows and street lamps. Watch residents run errands and service staff switch from work to conversation.
 
-## Unreleased — Exploration polish
+### Exploration polish
 
 - Give all eight planetary surfaces distinctive ground detail, vegetation and atmospheric shading. Anchor minerals to their seams.
 - Replace simple ruin pillars with weathered observatories, engraved stone cover and illuminated vaults.
 - Animate field cases and relic seals. Guarantee an Uncommon or better equipment roll for locked caches and a Rare or better one for vaults.
 - Keep items and relics that did not fit available in the open container during the current visit.
 
-## Unreleased — Ship machinery
+### Ship machinery
 
 - Land on three folding struts and walk up the illuminated boarding ramp. Launch from the pad or the helm to see the doors close and the gear fold away.
 - Drive cockpit levers and the roll indicator with flight inputs. Firing moves each equipped gun on its carriage.
 - Open cabin partitions for passing crew, spin the bridge fans and animate the reactor collars on larger ships.
 - Add editable rigid mechanisms and a ship viewer to the Starward Blender workflow.
 
-## Unreleased — Terrain contacts and climbing
+### Terrain contacts and climbing
 
 - Climb marked cargo platforms at landing pads, camps and ruins using Jump. The captain stows the weapon, braces on the rim and steps onto the deck.
 - Adjust jointed legs and boots to the ground under each foot. Align wildlife, falls and companion knockdowns with slopes.
 - Add Mantle to the eight Blender rigs and a terrain mode to the offline animation viewer.
 
-## Unreleased — Wildlife
+### Wildlife
 
 - Give all seven creature types distinct Blender movement cycles, attacks, flinches and deaths. Animals stop to feed, flyers glide and ruin guardians stand watch.
 - Telegraph each strike for 0.4 seconds. Step out of reach, get behind the attacker or take cover to dodge it.
 - Add a wildlife mode to the Blender skill and offline animation viewer.
 
-## Unreleased — Living crew
+### Living crew
 
 - Add 72 Blender actions to the eight crew models, with seated meals, bunk rest, console work, repairs, inventory checks and conversation gestures.
 - Bring the same tools and tablets to staffed shelters. Talk to a crew member in an animated close-up while the world stays paused.
 - Add adjustable seats, open occupied berths and a crew mode for the offline animation viewer.
 
-## Unreleased — Armor and field equipment
-
-- Add four full-body armor variants, a matching first-person cuff and a modular ComfyUI backpack.
-- Save the captain's material finish and faction insignia under Character → Appearance. Inspect the suit from the front and back.
-- Show health-based scratches, scorching and warning lights on equipped armor. Preserve crew duty markings, stats and existing saves.
-- Include the Blender source, expanded offline studio, equipment checks and roadmap.
-
-## Unreleased — Faces and field helmets
-
-- Bring the same character identity to conversations and on-foot scenes with new Blender head meshes, hair, markings and alien features.
-- Add **Character → Appearance** with a saved look and a helmet preview. Equip the player and away team with four suit-specific helmet variants based on ComfyUI concept 3.
-- Fix an empty suit slot breaking first-person glove rendering. Include the editable Blender project, offline studio and equipment checks.
-
-## Unreleased — Animated conversations
-
-- Show expressive species-specific portraits during crew conversations, station bar encounters, ship hails and conversations on foot.
-- Match mouth movements to 264 Kokoro takes and layer stressed gestures over the Blender performances. Keep silent dialogue animated and honor reduced motion.
-- Add a standalone dialogue studio and checks for lip timing, interruptions, hiring and missing audio.
-
-## Unreleased — Kokoro voices
-
-- Replace the Windows speech banks with 386 offline recordings from a dedicated ComfyUI speech node.
-- Assign voices by personality and seed, vary line delivery and give the computer its own speaker.
-- Add five alien vocal effects based on species anatomy and a separate effect strength control.
-
-## Unreleased — Settlement ambience and voices
-
-- Add district and building ambience, radio effects and computer tones made in ComfyUI.
-- Voice NPC greetings, news, hails and crew conversations. Ask settlement staff for advice about their work.
-- Add positional conversations, crew order acknowledgements and ship computer announcements. Include 200 offline Windows speech recordings, a voice volume control and playback checks.
-
-## Unreleased — Wildlife and spatial combat audio
-
-- Add 42 ComfyUI sounds for seven creature types, eight walking surfaces, shallow water and close combat.
-- Place calls at living creatures, time swipes to attacks and vary injury and death sounds.
-- Pan aiming warnings, incoming fire, nearby impacts and ship battles. Muffle shots through cover and play near misses along the actual projectile path.
-
-## Unreleased — Environmental audio
-
-- Add 24 local ComfyUI sounds for all eight biomes, weather, landmarks, engines and interior machinery.
-- Blend drive sounds with throttle, speed and cruise. Muffle exterior noise in the cockpit and under shelter. Time boost, gear, touchdown, ramps and pressure doors to gameplay.
-- Add a saved ambience and engine level under sound effects. Fade out when paused or hidden and load the five audio banks on demand.
-
-## Unreleased — Combat and defeat
+### Combat and defeat
 
 - Add 104 Blender actions across the eight humanoid rigs. Weapons use compact, rifle and heavy grips, distinct recoil and timed magazine or power cell reloads.
 - Bash a nearby hostile with F, RB or BASH. Swapping weapons cancels reloads, and armed enemies and companions now reload.
 - Show hit reactions, forward and backward falls, recoverable crew knockdowns, wildlife collapse and a brief third-person view before respawn.
 
-## Unreleased — Character rigs and movement
+### Character rigs and movement
 
 - Fit Blender armatures to eight crew models and blend eleven movement actions per character.
 - Hold C to walk, release to jog and hold Shift to sprint. Jump, land, sidestep, turn and back up in third person.
 - Match steps to resolved movement, keep gear attached during model loading and walk on the visible landing pad.
 
-## Unreleased — Settlement standing
+### Settlement standing
 
 - Earn Registered, Trusted and Partner standing independently in each town. Track progress in Factions and on landing surveys.
 - Find the supplier kiosk beside the contract hall to claim credits, parts, district supplies, ship servicing and Guild gold paint.
 - Earn better delivery payouts and lower route purchase prices at Partner ports. Import retained work from older saves.
 
-## Unreleased — Recurring supply routes
+### Recurring supply routes
 
 - Schedule a courier at each staffed shelter. Crews use locker stock and drill output, with optional capped purchases to cover shortages.
 - Track the courier and roof beacon, manage routes from space and receive automatic payment and operator XP on arrival.
 - Review the latest 50 deliveries and cancellations by planet and type, including supplier costs and net payments.
 
-## Unreleased — Base crew and resupply
+### Base crew and resupply
 
 - Post a crew member inside a shelter. Choose faster drilling, medical treatment or faster courier flights. Talk to the worker and recall them when you return.
 - Take district resupply orders from friendly settlements. Reserve goods in the local locker, launch a drone and follow its delivery to the issuing hall.
 - Save settlement payments, cargo consumption, reputation, career progress and crew XP together. Abandon a shipment to release supplies.
 
-## Unreleased — Planetary bases
+### Planetary bases
 
 - Open Bases with N to preview, rotate and build one walk-in shelter per planet. Return from the survey map and track your base on foot.
 - Store gear and cargo locally. Upgrade to a 48-slot vault, add rooftop solar for faster shield recovery and collect ore from a powered drill.
 - Save each build and transfer immediately. Recover construction parts by dismantling an empty shelter.
 
-## Unreleased — Planetary settlements
+### Planetary settlements
 
 - Visit trading settlements, research colonies and mining towns. Walk into the contract hall, clinic and workshop or browse gear at the bazaar.
 - Follow markers to reset a relay, survey mineral seams or deliver supplies. Turn in work for credits, XP, faction reputation and a matching companion bonus.
 - Added three ComfyUI settlement models, procedural fallbacks and a guaranteed starter port.
 
-## Unreleased — Living crew and away teams
+### Living crew and away teams
 
 - Talk to crew on watch, check in after missions and track morale, trust and field promotions.
 - Assign up to two recruits to landings and hostile boardings. Give them equipment and orders, then treat injuries in the field or at a station.
 - Added two rigged ComfyUI specialists and a field pack with visible role and rank markings.
 
-## Unreleased — Ship appearance and captain careers
+### Ship appearance and captain careers
 
 - Preview and save separate hull paint, trim, cabin lights and brightness for each of the eight player classes. Rotate the fitted ship and try locked colors before earning them.
 - Track unique biomes, equipment upgrades and completed contracts in Career. Each track unlocks paint, cabin lighting and a permanent ship perk.
 - Landing surveys flag new biomes. Cabin gates use the ComfyUI Prism lamp with a procedural fallback.
 
-## Unreleased — Player hulls and equipment
+### Player hulls and equipment
 
 - Walk eight distinct player layouts, from the fighter’s two work areas to the dreadnought’s command center, reactor hall and supply hangar.
 - Inspect weapons and systems beside the airlock. The racks, cockpit lamps, exterior mounts and parked ship reflect your equipment.
 - Swap weapons on foot to change the model in both camera views. Gear upgrades add colored marks, barrel rings, sights and suit modules.
 - Added three ComfyUI models with procedural alternatives on Low or when model downloads fail.
 
-## Unreleased — Survey filters and hull transfers
+### Survey filters and hull transfers
 
 - Upgrade the cabin survey lens to Scan II for two Void Crystals and four parts. Filter deposits without moving your landing marker.
 - Preview shipyard purchases and captures. Transfers protect your crew, cargo and equipment, and show any captured weapons that will be left behind.
 - Release late mouse capture requests when a menu is open so the controls stay clickable.
 
-## Unreleased — Wayfarer
+### Wayfarer
 
 - Fly from a furnished cockpit with live instruments, radar, moving controls and canopies fitted to light craft, freighters and large bridges.
 - Leave the helm in safe space, at a landed hatch or from the station menu. Visit the flight deck, crew quarters, cargo bay and airlock in either foot camera.
 - Refine ore, fit a portable survey lens, make medkits and upgrade equipped gear through Rare at your own fabricator.
 - Three new ComfyUI meshes add a pilot seat, control stick and bunk. Quick touch inputs now survive between frames.
 
-## Unreleased — Ship interiors and coastal expeditions
+### Ship interiors and coastal expeditions
 
 - Follow marked routes to the Oceanic arch, cross a tidal surge or climb the dry ridge. The landing apron has new approach markings. Partially mined veins retain their ore for the current landing.
 - Visit four ship layouts across eight hull classes. Follow numbered hatches and cyan airlock arrows, use cover, trade with a freighter quartermaster and explore damaged derelicts.
 - Seven local ComfyUI models cover the ore vein, reinforced hatches, bridge consoles, cargo, lockers, reactors and fabricators. Low and offline fallback geometry keeps the same paths open.
 - Contract derelicts now share the wreck behavior of signal derelicts.
 
-## Unreleased — Planetary terrain
+### Planetary terrain
 
 - All eight biomes have distinct terrain, with stable resource, site and encounter placement across graphics settings.
 - Oceanic regions now have beaches, shallow shelves, dry paths to settlements and a mineable ore deposit beside a basalt arch. The detailed ComfyUI model loads on demand on Medium and High.

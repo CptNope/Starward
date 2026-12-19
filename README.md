@@ -24,23 +24,32 @@ Made by **[Jeremy Anderson Tech](https://jeremyanderson.tech/)**
 
 ## What you can do
 
-- **Fly and fight** in arcade 6DOF space combat: mouse-aim flight, gimballed guns that lock onto a lead indicator, chase or cockpit cameras, homing missiles, boost, cruise drive, and five damage types that each hit shields and hulls differently.
+- **Fly and fight** in arcade 6DOF space combat: mouse-aim flight, gimballed guns that lock onto a lead indicator, chase or furnished cockpit views, homing missiles, boost, cruise drive, and five damage types that each hit shields and hulls differently.
 - **Explore a living galaxy.** 140 star systems, seven factions with their own ideologies, territory and wars, and procedural alien species with their own naming languages. Faction fleets patrol, trade, raid and fight each other whether you're there or not.
-- **Leave the ship.** Land on planets with outposts, pirate camps, alien ruins, wildlife, ore to mine and relic vaults. Disable ships, board them, fight the crew, then **claim the ship as your own** or scrap it for salvage.
+- **Land on living worlds.** Eight biomes with their own terrain, weather, landmarks and hazards. Walk into **settlements** with contract halls, clinics, bazaars and supplier kiosks, earn standing in each town, explore ruins and raider compounds, mine seams and open relic vaults.
+- **Build a base.** Put a walk-in shelter on any planet, with storage, rooftop solar and an ore drill. Post a crew member there and run **courier supply routes** to nearby settlements.
+- **Walk your ship.** Every player hull has its own deck, from the Wayfarer's furnished cockpit, crew quarters and fabricator to a dreadnought's reactor hall. Landing gear, ramps and machinery move, and you can paint the hull and light the cabin.
+- **Fight on foot, or don't.** Sneak past guards, take them down silently, plant decoys and sabotage relays. Enemy squads flank, ambush and radio for help, commanders fire telegraphed volleys, and wildlife hunts in packs. Board and **capture ships**, or scrap them for salvage.
+- **Lead a crew.** Hire crew with faces, voices and moods. They eat, rest and work aboard, talk with you, fly as wingmen or join your away team with gear and orders.
 - **Loot endlessly.** Gear comes in seven tiers from Scrap to Mythic, with random bonus stats, procedural names and brands. Legendary weapons roll special effects like twin shots, homing, chain lightning and piercing.
-- **Meet the unexpected.** Signals pop up as you fly: distress calls, pirate ambushes, derelicts to explore, anomalies to scan, and faction battles. **Dreadnought** capital ships with independent turrets prowl the dangerous systems.
-- **Mine, salvage and craft.** Mine asteroid belts for ore, crystals and relics. Salvage spare gear into parts, then use the station **Workshop** to upgrade your favorite items up to Mythic or reforge their bonuses.
-- **Grow your captain.** 35 skills across 7 trees, hireable crew who give role bonuses or **fly as your wingmen**, eight hull classes, shipyards, contracts, a commodity economy and faction reputation.
+- **Grow your captain.** 35 skills across 7 trees, captain careers that unlock paint, cabin lights and ship perks, eight hull classes, shipyards, contracts, a commodity economy and faction reputation.
 - **Play anywhere.** Keyboard and mouse, gamepad, or touch. Quality adapts to the device automatically.
 
 | | |
 |---|---|
-| ![Your captain, crew and a raptor pack at the landing pad](docs/images/planet.jpg) | ![Boarding a ship](docs/images/boarding.jpg) |
-| ![The landing survey map](docs/images/v070-landing-map.jpg) | ![Your ship touching down on a planet](docs/images/v070-touchdown.jpg) |
-| ![A hostile Dreadnought with fighter escorts](docs/images/capital.jpg) | ![Talking to people at a station bar](docs/images/bar.jpg) |
-| ![Docking at a shipyard](docs/images/dock.jpg) | ![Station mission board](docs/images/station.jpg) |
-| ![Upgrading gear in the Workshop](docs/images/workshop.jpg) | ![Galaxy map](docs/images/map.jpg) |
-| ![Touch controls on a phone](docs/images/touch.jpg) | ![The in-game Field Guide](docs/images/guide.jpg) |
+| ![Flying from the Wayfarer's cockpit](docs/images/wayfarer-cockpit.jpg) | ![A misty valley on a grassland world](docs/images/valley-mist.jpg) |
+| ![The market square of a planetary settlement](docs/images/market-square.jpg) | ![A walk-in base with rooftop solar](docs/images/base-outside.jpg) |
+| ![Sneaking past a guard on a hostile deck](docs/images/stealth.jpg) | ![An enemy squad on an icy world](docs/images/squads.jpg) |
+| ![Fighting at a ruined gateway](docs/images/field-combat.jpg) | ![A commander's targeting volley](docs/images/commander.jpg) |
+| ![The Wayfarer's flight deck, crew deck, berth and fabricator](docs/images/wayfarer-cabin.jpg) | ![A crew member on a meal break](docs/images/crew-meal.jpg) |
+| ![Talking with a crew member](docs/images/dialogue.jpg) | ![Painting your ship](docs/images/ship-appearance.jpg) |
+| ![The coastal trail to an ocean arch](docs/images/coast-trails.jpg) | ![A ruined observatory](docs/images/observatory.jpg) |
+| ![A hostile Dreadnought with fighter escorts](docs/images/capital.jpg) | ![Docking at a shipyard](docs/images/dock.jpg) |
+| ![The galaxy map](docs/images/map.jpg) | ![Touch controls on a phone](docs/images/touch.jpg) |
+
+Each biome has its own skyline landmark:
+
+![Landmarks of the eight biomes](docs/images/biome-landmarks.jpg)
 
 Every ship, station, creature and character is built in code, then dressed in a detailed model made with a local [ComfyUI](https://www.comfy.org/) pipeline (MOSS-Image concepts, TRELLIS.2 image-to-3D). The seed still picks the design, colours and gear, and creatures and characters move with the procedural animation. In each pair, the procedural model is on the left and the new model on the right.
 
@@ -53,6 +62,12 @@ From concept art to the game:
 How they were made, with the ComfyUI workflows and every dependency linked: **[docs/MODELS.md](docs/MODELS.md)** and **[tools/model-pipeline](tools/model-pipeline/README.md)** (also usable as a Claude skill). Every new model in one view (the plain procedural models are still in the game on the Low preset):
 
 ![All the new ship, station, creature and character models](docs/images/models.jpg)
+
+### Animation, sound and voices
+
+Characters, crews and wildlife are rigged and animated in **[Blender](https://www.blender.org/)**: walking, sprinting, climbing, combat, knockdowns, meals, rest and conversation, plus the ship's landing gear, ramps and machinery. The scripts and a Claude skill are in **[tools/starward-blender](tools/starward-blender/SKILL.md)**.
+
+The sound effects are generated locally in ComfyUI with Stable Audio 3 Small SFX and packed into banks that load on demand: combat, wildlife, footsteps on eight surfaces, biome weather, engines, machinery and settlements. Dialogue is 386 offline lines voiced with the [Kokoro 82M](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) speech model through a custom ComfyUI node, with lip-synced portraits and alien vocal effects. Prompts, seeds and the packing scripts are in [tools/](tools/), and the steps are in the **[developer guide](docs/DEVELOPMENT.md#action-sound-production)**.
 
 ## Quick start
 
@@ -68,11 +83,11 @@ The full manual is in **[docs/PLAYER_GUIDE.md](docs/PLAYER_GUIDE.md)**, and the 
 |---|---|---|---|
 | Mouse | Steer (click to capture) | WASD · Mouse | Move · look |
 | W / S · X | Throttle · all stop | LMB · R · 1 / 2 | Fire · reload · swap |
-| A / D · Q / E | Yaw · roll | Space · Shift | Jump · sprint |
-| Shift · C | Boost · cruise | E · H | Interact · medkit |
-| LMB / Space · RMB / F | Guns · missile | | |
-| T · R | Cycle targets · target ahead | **Menus** | |
-| E · L | Dock / board / hail · land | I / Tab · K · J | Inventory · skills · missions |
+| A / D · Q / E | Yaw · roll | Space · Shift | Jump or climb · sprint |
+| Shift · C | Boost · cruise | Hold C · F | Sneak · bash or takedown |
+| LMB / Space · RMB / F | Guns · missile | RMB · E · H | Focus aim · interact · medkit |
+| T · R | Cycle targets · target ahead | Q · B | Team orders · enter cabin |
+| E · L · B | Dock / board / hail · land · cabin | **Menus** | I / Tab · N · K · J: inventory · bases · skills · missions |
 | V · M | Camera · galaxy map | G · Esc / P | Guide · pause |
 
 **Touch:** left thumb steers or moves, right thumb drags for throttle and roll (flying) or to look (on foot), and on-screen buttons cover everything else. **Gamepad:** standard layout; see the guide.
@@ -83,7 +98,8 @@ The full manual is in **[docs/PLAYER_GUIDE.md](docs/PLAYER_GUIDE.md)**, and the 
 - Watches the frame rate while you play. It lowers render resolution first and drops a preset only if that isn't enough. You can override it under **Pause → Graphics**, which also has an FPS counter.
 - Planet and nebula textures are generated a few rows per frame, so entering a system never freezes the game.
 - Each ship, station and character is drawn in one or two draw calls, all shots are instanced, and every explosion and flash is a single particle draw.
-- The detailed models (about 11 MB, WebP textures and compressed geometry) load in the background after the title screen. The Low preset keeps the lighter procedural models and never downloads them.
+- The detailed models (WebP textures and compressed geometry) load in the background after the title screen, and settlement, biome and ship-interior models load only when needed on Medium and High. The Low preset keeps the lighter procedural models and never downloads them.
+- Sound banks load on demand, and a missing bank only silences its own sounds.
 
 ## Run it locally
 
