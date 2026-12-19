@@ -13,10 +13,10 @@ export function openLine(env, a, b, radius) {
   return true;
 }
 
-export function route(env, start, end, radius = 0.43, step = 0.5) {
+export function route(env, start, end, radius = 0.43, step = 0.5, limit = 4500) {
   if (openLine(env, start, end, radius)) return [end];
   const queue = [{ x: start.x, z: start.z, i: 0, j: 0 }], seen = new Set([0]);
-  for (let index = 0; index < queue.length && index < 4500; index++) {
+  for (let index = 0; index < queue.length && index < limit; index++) {
     const a = queue[index];
     if (Math.hypot(a.x - end.x, a.z - end.z) < step * 2 && openLine(env, a, end, radius)) {
       const path = [end];

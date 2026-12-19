@@ -3,6 +3,8 @@ import { exposureAt, applyExposure, avoidZones } from './ecology.js';
 import { localInteraction, localTarget, useLocal } from './dispatch.js';
 import { deploy, command, updateCompanion, rewardTeam, down, rescue, scoutMarkers } from './away.js';
 import { duty, orders } from './crew.js';
+import { formSquads, updateSquads, squadHit, holdFire, squadWarning } from './squads.js';
+import { nextStep, safeGround } from './squad-path.js';
 import { trail, contactFx } from './fire-effects.js';
 import { regiment, combatStyle, tactics, maneuver, fireInterval } from './opposition.js';
 import { commandLance, cancelCharge, charge } from './commander.js';
@@ -88,6 +90,7 @@ class Actor {
     if (!o) return;
     if (this.companion) return;
     if (o.isPlayer && this.team === 'p') this.mode.betray(this);
+    if (this.squad) { squadHit(this.mode,this,o); return; }
     this.target = o;
     // Hurt one animal and the rest of its pack comes for you.
     if (this.pack && !this._called) { this._called = true; for (const a of this.mode.actors) if (a !== this && a.alive && a.pack === this.pack && !a.target && a.pos.distanceTo(this.pos) < 45) { a._called = true; a.target = o; } }
@@ -155,6 +158,7 @@ export class OnFootMode {
       collideWorld: (pos) => this.env.blocksShot(pos),
     });
     for (const a of env.actors) this.addActor(a);
+    formSquads(this);
     this.party = deploy(this);
     for (const c of env.crates) this.addCrate(c);
     this.extracting=new Set();
@@ -483,6 +487,7 @@ export class OnFootMode {
       if (this.interact && (inp.pressed('KeyE') || inp.gpPressed(1))) this.doInteract(this.interact);
       if (g.mode !== this || this.intro) return;
     }
+    updateSquads(this);
     for (const a of this.actors) if (a.alive) {
       if (a.companion) updateCompanion(this, a, dt);
       else this.updateActor(a, dt);
@@ -565,8 +570,8 @@ export class OnFootMode {
     const firearm=a.lance?.item || a.npc?.weapon;
     const reload=firearm ? magazine(a,firearm.weapon,dt) : 0;
     // pick target
-    a.reaction -= dt;
-    if (a.reaction <= 0) {
+    if (!a.squad) a.reaction -= dt;
+    if (!a.squad && a.reaction <= 0) {
       a.reaction = 0.5;
       if (a.team === 'h') {
         const distance = me.pos.distanceTo(a.pos);
@@ -600,7 +605,9 @@ export class OnFootMode {
         a.blocked=coverEntry(start,end,env.blocksShot,.13)<Infinity;
       }
       if (a.team==='h') {
-        moveTo=maneuver(a,t,this.time,reload>0);
+        if (a.squad && (a.plan && !a.plan.failed || a.order==='Calling' || a.order==='Ambush' || a.order==='Pin')) {
+          moveTo=nextStep(a);
+        } else moveTo=maneuver(a,t,this.time,reload>0);
         speed*=tactics[a.style].pace;
       } else if (!a.stationary) {
         const pref=Math.min(18,w.range*.5);
@@ -623,7 +630,7 @@ export class OnFootMode {
         a.windup -= dt;
         if (!a.aimCue && t.isPlayer) { a.aimCue = true; this.game.audio.aimIn(d,Math.sin(direction(me.pos,a.pos,this.yaw))); }
       }
-      if (!a.lance && !a.blocked && !a.stagger && !a.reload && a.cool <= 0 && d < w.range && a.windup <= 0) {
+      if (!a.lance && !holdFire(a,this.time) && !a.blocked && !a.stagger && !a.reload && a.cool <= 0 && d < w.range && a.windup <= 0) {
         a.cool=fireInterval(a,w,Math.random());
         const mz = muzzleWorld(a.mesh); const origin = mz ? mz.clone() : a.center.clone().setY(a.center.y + 0.2);
         a.rounds--; a.kick = 1;
@@ -636,17 +643,25 @@ export class OnFootMode {
     } else {
       if (a.lance) cancelCharge(a);
       a.aimTgt=null; a.windup=0;
-      a.wanderT -= dt;
-      if (a.wanderT <= 0) { a.wanderT = 3 + Math.random() * 5; a.wanderTo.copy(a.home).add(new THREE.Vector3((Math.random() - .5) * 16, 0, (Math.random() - .5) * 16)); }
-      if (!a.stationary && a.wanderTo.distanceTo(a.pos) > 1.5) { moveTo = a.wanderTo; speed *= 0.35; }
-      if (a.team === 'p' && me.alive && me.pos.distanceTo(a.pos) < 6) { a.mesh.rotation.y = Math.atan2(-(me.pos.x - a.pos.x), -(me.pos.z - a.pos.z)); moveTo = null; }
+      if (a.squad) {
+        a.cool=Math.max(0,a.cool-dt);
+        moveTo=nextStep(a);
+        if (a.order==='Patrol' || a.order==='Reserve') speed*=.48;
+        if (!moveTo && a.order==='Search') face(a.mesh,Math.sin(this.time*2)*1.5,dt);
+      } else {
+        a.wanderT -= dt;
+        if (a.wanderT <= 0) { a.wanderT = 3 + Math.random() * 5; a.wanderTo.copy(a.home).add(new THREE.Vector3((Math.random() - .5) * 16, 0, (Math.random() - .5) * 16)); }
+        if (!a.stationary && a.wanderTo.distanceTo(a.pos) > 1.5) { moveTo = a.wanderTo; speed *= 0.35; }
+        if (a.team === 'p' && me.alive && me.pos.distanceTo(a.pos) < 6) { a.mesh.rotation.y = Math.atan2(-(me.pos.x - a.pos.x), -(me.pos.z - a.pos.z)); moveTo = null; }
+      }
     }
     const oldX = a.pos.x, oldZ = a.pos.z;
     if (a.stagger) speed*=.28;
+    if (a.stationary && a.squad) moveTo=null;
     if (moveTo) {
       const dir = _v.copy(moveTo).sub(a.pos).setY(0); const l = dir.length();
       if (l > 0.1) {
-        dir.multiplyScalar(speed * dt / l);
+        dir.multiplyScalar(a.squad ? Math.min(1,speed*dt/l) : speed*dt/l);
         avoidZones(env.zones, a.pos, dir);
         a.pos.add(dir);
         if (!t) {
@@ -654,6 +669,7 @@ export class OnFootMode {
           else face(a.mesh, Math.atan2(-dir.x, -dir.z), dt);
         }
         env.collide(a.pos, a.radius);
+        if (a.squad && !safeGround(env,a.pos.x,a.pos.z)) a.pos.set(oldX,a.pos.y,oldZ);
       }
     }
     a.pos.y = env.height(a.pos.x, a.pos.z);
@@ -792,7 +808,7 @@ export class OnFootMode {
     const w = ps.weapons[this.wIdx];
     const local = this.env.towns ? localTarget(this) : null;
     ui.footHud({
-      destination: this.env.sheltered?.(me.pos) ? 'Sheltered' + (this.env.base.solar ? ' · Shield recovery ×2' : '') : local?.hud,
+      destination: squadWarning(this) || (this.env.sheltered?.(me.pos) ? 'Sheltered' + (this.env.base.solar ? ' · Shield recovery ×2' : '') : local?.hud),
       hp: me.hp / ps.hpMax, shield: me.shield / ps.pShieldMax, hpTxt: `${Math.ceil(Math.max(0, me.hp))}/${Math.round(ps.hpMax)}`, shieldTxt: `${Math.ceil(me.shield)}/${Math.round(ps.pShieldMax)}`,
       weapon: this.env.home ? this.env.room(me.pos.z) : w ? w.name : 'Unarmed', tier: w ? w.tier : 0, ammo: w ? (this.reloading > 0 ? 'Reloading…' : `${w._mag ?? w.weapon.mag} / ${w.weapon.mag}`) : '',
       team: this.party.length ? orders[this.order] + ' · ' + this.party.map(a => a.alive ? Math.ceil(100 * a.hp / a.hpMax) + '%' : 'DOWN').join(' / ') : '',
@@ -816,15 +832,21 @@ export class OnFootMode {
       if (a.obscured || (a.team==='p' && !a.companion && d>13)) continue;
       const commander=!!a.lance;
       const phase=commander ? ({charging:a.lance.angles.length===3?'Fan charge':'Charging',locked:'Dodge',interrupted:'Interrupted',recovering:'Recovering'})[a.lance.phase] : '';
-      const label=commander ? 'Commander · '+(phase || a.npc.name) :
+      const action=a.squad?.call?.caller===a?'Calling backup':a.order==='Flank'?'Moving wide':
+        a.order==='Reinforcing'?'Reinforcing':a.order==='Peek'?'Peeking':'';
+      const label=action && !commander ? tactics[a.style].name+' · '+action : commander ? 'Commander · '+(phase || a.npc.name) :
         d<18 ? (a.npc?.name || a.name)+(a.companion?' · '+duty(a.npc):
           a.style && a.team==='h'?' · '+tactics[a.style].name+' '+a.level:' · '+a.level) : '';
-      bars.push({commander, x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight, f: a.hp / a.hpMax, hostile: a.team === 'h', name: label });
+      bars.push({commander,caller:a.squad?.call?.caller===a, x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight, f: a.hp / a.hpMax, hostile: a.team === 'h', name: label });
     }
     const clear=[];
-    for(const bar of bars.sort((a,b)=>Number(b.commander)-Number(a.commander) || Number(b.hostile)-Number(a.hostile))) {
+    for(const bar of bars.sort((a,b)=>Number(b.caller)-Number(a.caller) || Number(b.commander)-Number(a.commander) || Number(b.hostile)-Number(a.hostile))) {
       if(clear.length>=8) break;
-      if(!clear.some(b=>Math.abs(b.x-bar.x)<Math.max(87,3.2*(b.name.length+bar.name.length)+10) && Math.abs(b.y-bar.y)<26))clear.push(bar);
+      const overlaps=b=>Math.abs(b.x-bar.x)<Math.max(87,3.2*(b.name.length+bar.name.length)+10)
+        && Math.abs(b.y-bar.y)<26;
+      const caller=bar.commander && clear.find(b=>b.caller && overlaps(b));
+      if (caller) bar.y=caller.y+(caller.y>60?-30:30);
+      if (!clear.some(overlaps)) clear.push(bar);
     }
     ui.worldBars(clear);
     if (this.exit) { const v = this.exit.pos.clone(); v.y += 3; v.project(this.camera); ui.navMarkers([...(local?.markers || []), ...scoutMarkers(this), ...(v.z < 1 ? [{ name: this.exit.label.replace(/^.*?· /, ''), d: Math.round(this.exit.pos.distanceTo(me.pos)), s: { x: (v.x * .5 + .5) * innerWidth, y: (-v.y * .5 + .5) * innerHeight }, c: '#9fd8ff' }] : [])]); }

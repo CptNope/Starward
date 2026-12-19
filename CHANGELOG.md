@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Enemy squads
+
+- Add local patrols, shared sightings, flanking and timed ambushes on hostile decks and at planetary sites.
+- Give defenders physical cover at raid camps and let them peek from behind barricades, fixtures and buildings.
+- Let the player stop a radio call by hitting the caller or breaking sight. Responders come from the existing garrison.
+- Add tactical warnings, guide entries and tests for squad decisions, deck paths and live encounters.
+
 ## Unreleased — Enemy variety
 
 - Give six faction types distinct chest and shoulder armor. Show the combat style of nearby hostiles.

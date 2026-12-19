@@ -51,7 +51,9 @@ export const GUIDE = [
   { id: 'boarding', title: 'Boarding & capturing ships', html: () => `
     <p>When you knock out a ship it sometimes ends up <b>disabled</b> (shown in gold) instead of destroyed. Ion damage and the <b>Disabling Strikes</b> skill make this much more likely.</p>
     <p>Fly close, slow down, and press <kbd>E</kbd> to board. Inside, fight through the crew to the bridge, where the captain and a locked cache wait.</p>
-    <p><b>Reading a gunfight:</b> an enemy who spots you raises its rifle and the muzzle starts to glow red. When the glow peaks, about a second later, it fires. That's your cue to strafe or duck behind cover. Allies show the same glow in blue.</p>
+    <p><b>Reading a gunfight.</b> A red muzzle warns of enemy fire. Allies glow blue. A commander's amber beams turn red when the aim locks. Sidestep the marked lanes.</p>
+    <p><b>Ambushes.</b> Watch for a defender holding the middle while others move wide. They can delay their first shots to fire together. Break sight and move away from your last position. Expect wounded or reloading enemies to peek around cover.</p>
+    <p><b>Reinforcements.</b> Hit the defender marked <b>Calling backup</b> before the timer expires, or break the caller's line of sight. If the call gets through, watch the next hatch or the camp perimeter. The reserves are already on patrol.</p>
     <p>Read the numbered signs above each hatch. Cyan floor arrows lead back to the airlock. Smaller craft have a service bay, freighters have a quartermaster in the hold, and patrol ships have a second passage for flanking. Follow the reactor gallery through a dreadnought to the command deck. Use racks as cover during combat. Derelicts run on emergency lighting.</p>
     <p>When the ship is clear, head back to the airlock and choose:</p>
     <ul><li><b>Claim it</b> — it becomes your ship (your gear moves over; its guns go to your inventory).</li><li><b>Scuttle it</b> — salvage two pieces of gear, credits and XP.</li><li><b>Leave</b> — it stays adrift.</li></ul>

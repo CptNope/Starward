@@ -61,6 +61,7 @@
 - [x] Character art · Blender faces, hairstyles, markings and suit-specific helmets
 - [x] Field equipment · Full-body suits, finishes, faction insignias, equipment packs and visible damage
 - [x] Enemy variety · Faction armor, elite commanders, alien tactics and personal weapon effects
+- [x] Enemy squads · Patrols, shared sightings, cover, coordinated ambushes and interruptible reinforcements
 - [ ] 0.20 · Prototype settlement emergencies and time-limited relief contracts
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
@@ -525,6 +526,18 @@ Patrols alternate with feeding and rest. A flyer can glide between wingbeats. On
 **Weapon effects.** Kinetic rounds spark, energy bolts streak blue, ion shots flicker violet, plasma leaves a green wake and explosives trail embers. The lance has a double trail and a single firing sound per volley.
 
 **Review.** [Offline viewer and model pipeline](MODELS.md#faction-armor-and-command-lance) · [Tactics and geometry](../tests/opposition.mjs) · [Boarding and raid checks](../tests/opposition-test.py)
+
+### Enemy squads · Patrols and reinforcements
+
+![A defender calling for reinforcements at a frozen raid camp](images/squads.jpg)
+
+**Patrols and contact.** Hostile camps, raids, settlements and ships organize defenders by site or room and faction. Patrols follow short routes between clear points. A sighting gives the squad a shared target, but each shooter needs a clear shot. After losing contact the squad searches the last reported position for six seconds before returning to patrol.
+
+**Ambushes and cover.** A point defender holds the approach while others move wide. Regulars can hold their first shots for 2.25 seconds. A close rush or a hit disrupts the timing. Injured or reloading defenders look for a protected position with a clear firing edge. Raid camps have solid barricades where the terrain allows them.
+
+**Radio calls.** A rising tone, gold caller label and countdown give the player 2.8 seconds to interrupt. A successful call commits existing reserves or sends up to two defenders from an adjacent ship compartment. Each ground squad or ship gets one attempt per visit. The bridge captain stays at the post. Clearing the deck still depends on the original roster.
+
+**Review.** [Tactical decisions and deck paths](../tests/squads.mjs) · [Raid and boarding tests](../tests/squads-test.py) · [Player guide](PLAYER_GUIDE.md#boarding-and-capturing-ships)
 
 **Backlog.** Settlement emergencies and relief contracts remain unstarted.
 

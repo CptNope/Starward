@@ -1,7 +1,7 @@
 import { sceneryWindow } from './scenery-window.js';
 import { surfaceLight } from './surface-light.js';
 import { windField } from './wind.js';
-import { campKit } from './compound.js';
+import { campKit, raidCover } from './compound.js';
 import { outcrop } from './outcrops.js';
 import { specimen, understory } from './understory.js';
 import { groundMaterial, waterSurface, surfaceShadows } from './strata.js';
@@ -110,7 +110,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
   };
 
   const env = {
-    surface, base, ledges: [], scenery: [], sheltered: pos => inside(env.base,pos),
+    surface, base, boxes, ledges: [], scenery: [], sheltered: pos => inside(env.base,pos),
     type: 'ground', level, gravity: planet.gravity, hazard: biome.hazard, bound: SIZE / 2 - 30, height, collide, blocksShot,
     title: `${planet.name} — ${biome.name} world · Threat ${planet.hostility}`, actors: [], crates: [], deposits: [], planet, biome,
     onExit: mode => mode.startLaunch(() => game.leaveSurface(mode)),
@@ -217,6 +217,9 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     buildLedges(scene,env,boxes);
     surfaceShadows(scene,env,terrain);
     env.watch = baseWatch(scene,game,env);
+    const raids = P.missions.filter(m=>!m.done && m.type==='raid' && m.sysId===sys.id && m.planetId===planet.id);
+    const rally = surface.camp || surface.deposits[0];
+    if (raids.length) raidCover(scene,env,rally);
     const permanent = boxes.length;
     env.refreshBase = () => {
       if (env.shelter) retire(env.shelter);
@@ -265,13 +268,14 @@ export function makeGroundEnv(game, sys, planet, site = null) {
       env.crates.push({ pos: new THREE.Vector3(p.x, 0, p.z), locked: loot.chance(0.3) ? Math.min(5, loot.int(1, 2 + Math.floor(sys.danger / 3))) : 0, level });
     }
     // missions targeting this planet
-    for (const m of P.missions) if (!m.done && m.type === 'raid' && m.sysId === sys.id && m.planetId === planet.id) {
+    for (const m of raids) {
       const r = stream('raid-' + m.id);
-      const { x: cx, z: cz } = surface.camp || surface.deposits[0];
+      const { x: cx, z: cz } = rally;
+      const squadId='raid-'+m.id;
       const pir = U.factions.find(f => f.id === m.faction) || U.factions.find(f => f.ideology === 'pirate');
-      for (let k = 0; k < 4; k++) { const npc = genNPC(U, r, { faction: pir.id, role: 'soldier', level: m.level }); env.actors.push({ kind: 'npc', npc, level: npc.level, team: 'h', aggro: 40, pos: new THREE.Vector3(cx + r.range(-10, 10), 0, cz + r.range(-10, 10)) }); }
+      for (let k = 0; k < 4; k++) { const npc = genNPC(U, r, { faction: pir.id, role: 'soldier', level: m.level }); env.actors.push({ kind: 'npc', squadId, npc, level: npc.level, team: 'h', aggro: 40, pos: new THREE.Vector3(cx + r.range(-10, 10), 0, cz + r.range(-10, 10)) }); }
       const boss = genNPC(U, r, { faction: pir.id, role: 'soldier', level: m.level + 2 }); boss.name = m.targetName; boss.hp *= 3;
-      env.actors.push({ kind: 'npc', npc: boss, level: boss.level, team: 'h', aggro: 45, boss: true, missionId: m.id, pos: new THREE.Vector3(cx, 0, cz) });
+      env.actors.push({ kind: 'npc', squadId, npc: boss, level: boss.level, team: 'h', aggro: 45, boss: true, missionId: m.id, pos: new THREE.Vector3(cx, 0, cz) });
     }
     const spawn = new THREE.Vector3(pad.x + 10, height(pad.x+10,pad.z+10), pad.z + 10);
     const landmark = site?.home && base ? base : env.towns.find(t => t.siteIndex === site?.siteIndex)?.board || arch;
@@ -386,7 +390,7 @@ function buildSite(scene, s, env, r, U, P, sys, boxes) {
     for (let i = 0; i < n; i++) {
       const role = i === 0 && !hostile ? 'merchant' : i === 1 && !hostile && r.chance(0.6) ? r.pick(['engineer', 'scientist', 'medic']) : 'soldier';
       const npc = genNPC(U, r, { faction: s.faction, role, level: env.level });
-      env.actors.push({ kind: 'npc', npc, level: npc.level, team: hostile ? 'h' : 'p', aggro: hostile ? 38 : 0, stationary: role === 'merchant', pos: new THREE.Vector3(s.x + r.range(-12, 12), 0, s.z + r.range(-12, 12)) });
+      env.actors.push({ kind: 'npc', squadId:'camp-'+s.x+','+s.z, npc, level: npc.level, team: hostile ? 'h' : 'p', aggro: hostile ? 38 : 0, stationary: role === 'merchant', pos: new THREE.Vector3(s.x + r.range(-12, 12), 0, s.z + r.range(-12, 12)) });
     }
     env.crates.push({ pos: new THREE.Vector3(s.x + r.range(-6, 6), 0, s.z + r.range(-6, 6)), locked: hostile ? 0 : r.int(1, 3), level: env.level + 1 });
   } else {

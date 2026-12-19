@@ -130,3 +130,45 @@ export function campKit(scene,site,color) {
   }
   return {bunker,finish};
 }
+
+// Existing raid clearings are not flat. Sink the base into the low edge
+// and keep the collision top level with the visible cap on each section.
+export function raidCover(scene,env,center) {
+  const root=new T.Group();
+  root.name='Raid barricades';
+  root.position.set(center.x,0,center.z);
+  const iron=mat(0x243341), armor=mat(0x946452), trim=mat(0xb6b8ac);
+  const lamp=mat(0xff983d,{emissive:0xff540c,ei:1.7});
+  for (const s of [-1,1]) for (const turn of [0,1]) {
+    const x=turn?s*8.5:s*3.4, z=turn?-s*3.4:s*8.5;
+    const rx=turn?.73:2.32,rz=turn?2.32:.73;
+    const cx=center.x+x,cz=center.z+z;
+    const corners=[-1,1].flatMap(i=>[-1,1].map(j=>[cx+i*rx,cz+j*rz]));
+    if (corners.some(([u,v])=>!env.surface.dry(u,v) ||
+        Math.hypot(u-env.pad.x,v-env.pad.z)<17 ||
+        env.boxes.some(b=>u>b.minX-1 && u<b.maxX+1 && v>b.minZ-1 && v<b.maxZ+1))) continue;
+    const heights=corners.map(([u,v])=>env.height(u,v));
+    const top=Math.max(...heights)+2.12,low=Math.min(...heights)-.24;
+    if (top-low>4.4) continue;
+    function panel(m,u,v,t,w,h,d,roll=0) {
+      const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);
+      o.position.set(x+(turn?t:u),top+v,z+(turn?-u:t));
+      o.rotation.set(0,turn?Math.PI/2:0,roll,'YXZ');
+      root.add(o);
+    }
+    panel(iron,0,(low-top)/2,0,4.54,top-low,1.17);
+    panel(trim,0,-.09,0,4.64,.18,1.46);
+    for (const i of [-1,1]) {
+      panel(armor,1.01*i,-1.13,0,1.86,1.74,1.31);
+      panel(iron,2.12*i,-1,0,.27,1.97,1.45);
+      panel(lamp,2.12*i,-.38,0,.28,.18,1.47);
+      panel(iron,i,-1.54,0,1.82,.48,1.34);
+      for (let j=0;j<3;j++) {
+        panel(iron,i*(.52+j*.38),-.68,0,.17,.53,1.32);
+        panel(trim,i*(.52+j*.38),-1.53,0,.16,.36,1.36,-i*.55);
+      }
+    }
+    env.boxes.push({minX:cx-rx,maxX:cx+rx,minZ:cz-rz,maxZ:cz+rz,top,barricade:true});
+  }
+  if (root.children.length) scene.add(patina(bake(root)));
+}

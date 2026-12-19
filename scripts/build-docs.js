@@ -118,7 +118,26 @@ When you knock out a ship, it sometimes ends up **disabled** (shown in gold) ins
    - **Scuttle it** for two pieces of gear, credits and XP.
    - **Leave** it adrift.
 
-**Reading a gunfight.** An enemy who spots you raises its rifle, and the muzzle starts to glow red. When the glow peaks, about a second later, it fires, so that's your cue to strafe or duck behind cover. Allies show the same glow in blue.
+**Spotting enemy tactics.** At close range, read the role beside an enemy's name.
+
+| Role | What to watch for |
+| --- | --- |
+| Rifleman | Holds medium range. Move when the muzzle brightens. |
+| Flanker | Circles the fight. Keep one side protected. |
+| Breacher | Rushes in and shoots faster up close. Leave room to back away. |
+| Skirmisher | Sidesteps and fires in threes with fast weapons. Shoot during the pause. |
+| Marksman | Backs away for a slower, more accurate shot. Break sight during the wind-up. |
+| Sentinel | Holds ground, fires pairs with fast weapons and retreats to reload. |
+
+**Facing a commander.** Look for twin illuminated posts and a gold health bar on hostile bridges and at raid camps. The Command Lance tracks you in amber. When the beams turn red and **Dodge** appears, the aim freezes for just over half a second. Step out of the marked lanes. At half health or below the commander can fire a fan of three shots beyond six metres.
+
+Cover breaks the charge. A melee strike or a heavy hit that gets through the shield can interrupt it. After four discharges the commander has to change cells.
+
+**Reading a gunfight.** An enemy's muzzle glows red during the wind-up. Allies glow blue. An ambush can delay the first volley while the wings move into position.
+
+**Breaking an ambush.** Watch for a defender holding the middle while teammates move wide. Hit one of them to disrupt their timing or break sight and relocate. The squad searches the last reported position for about six seconds. Wounded or reloading defenders seek cover and peek around its edge.
+
+**Stopping reinforcements.** Listen for a rising tone and look for the gold **Calling backup** label. Hit the caller or break their line of sight during the 2.8-second countdown. If the call gets through, watch the next hatch or the camp perimeter. Each ship or ground squad has one attempt. Reserves are already in the area and can be intercepted on patrol.
 
 You can also **hail** friendly or neutral ships (**E** when close) to hear rumors, trade, visit aboard peacefully, or demand their cargo. Demanding is piracy: it costs reputation, and they may fight back. Your odds improve with Intimidation and level.
 
