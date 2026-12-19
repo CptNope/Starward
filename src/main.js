@@ -161,7 +161,7 @@ class Game {
     this.player.lastDock = { sysId: this.U.startSystem, stationId: 0 };
     this.stockCache = {}; this.boardCache = {}; this.barCache = {};
     this.startSpace(this.U.startSystem, { type: 'undock', stationId: 0 });
-    setTimeout(() => { const t = this.touch.active; this.ui.toast(t ? 'Welcome, captain. Left thumb steers, right thumb drags for throttle and roll.' : 'Welcome, captain. Click the view to capture the mouse. Press I for inventory, M for the galaxy map.', '#ffd34d'); this.ui.toast(t ? 'Fly close to the station and tap USE to dock for contracts, gear and crew.' : 'Dock at the station (fly close, press E) to find contracts, gear and crew.', '#9fd8ff'); }, 600);
+    this.welcome = setTimeout(() => { const t = this.touch.active; this.ui.toast(t ? 'Welcome, captain. Left thumb steers, right thumb drags for throttle and roll.' : 'Welcome, captain. Click the view to capture the mouse. Press I for inventory, M for the galaxy map.', '#ffd34d'); this.ui.toast(t ? 'Fly close to the station and tap USE to dock for contracts, gear and crew.' : 'Dock at the station (fly close, press E) to find contracts, gear and crew.', '#9fd8ff'); }, 600);
     this.save(false);
   }
   hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
@@ -200,7 +200,7 @@ class Game {
     this.U.systems[sysId].visited = true;
     texJobs.clear();
     const s = new SpaceMode(this, sysId, arrival);
-    this.modes.push(s); s.init(); this.ui.setMode('space');
+    this.modes.push(s); this.ui.setMode('space'); s.init();
   }
 
   // ---------------- Transitions ----------------
@@ -433,18 +433,18 @@ class Game {
     this.announceXP(n,why,before);
   }
   announceXP(n,why,before) {
-    if (why) this.ui.toast(`${why} · +${n} XP`, '#b8e0ff');
+    if (why) this.ui.toast(`${why} · +${n} XP`, '#b8e0ff', {reward:{xp:n}});
     for (let level=before+1; level<=this.player.level; level++) {
       const pts = 1 + (level % 5 === 0 ? 1 : 0);
-      this.ui.toast(`LEVEL ${level}! +${pts} skill point${pts > 1 ? 's' : ''} (press K)`, '#ffd34d'); this.audio.level();
+      this.ui.toast(`LEVEL ${level}! +${pts} skill point${pts > 1 ? 's' : ''} (press K)`, '#ffd34d', {milestone:true}); this.audio.level();
     }
   }
-  addCredits(n, why) { this.player.credits = Math.max(0, this.player.credits + n); if (why && n > 0) this.ui.toast(`+${Math.round(n)} cr (${why})`, '#ffd34d'); }
+  addCredits(n, why) { this.player.credits = Math.max(0, this.player.credits + n); if (why && n > 0) this.ui.toast(`+${Math.round(n)} cr (${why})`, '#ffd34d', {reward:{credits:Math.round(n)}}); }
   giveItem(item, quiet) {
     const P = this.player;
     if (P.inventory.length >= 40) { this.ui.toast('Inventory full! Sell or discard items (I)', '#ff7a5a'); return false; }
     P.inventory.push(item);
-    if (!quiet) { this.ui.toast(`Looted: ${item.name}`, TIERS[item.tier].color); this.audio.loot(item.tier); }
+    if (!quiet) { this.ui.toast(`Looted: ${item.name}`, TIERS[item.tier].color, {reward:{items:1}}); this.audio.loot(item.tier); }
     return true;
   }
   addCargo(id, n) {
@@ -495,7 +495,7 @@ class Game {
     const award = advance(this.player, track, biome);
     if (!award) return;
     this.statsChanged();
-    this.ui.toast(award, '#ffd34d');
+    this.ui.toast(award, '#ffd34d', {milestone:true});
   }
   completeMission(m,local) {
     const p = this.player, level = p.level;
@@ -506,12 +506,12 @@ class Game {
     if (m.job === 'resupply') this.mode.env.base = result.base;
     if (result.milestone) {
       this.statsChanged();
-      this.ui.toast(result.milestone,'#ffd34d');
+      this.ui.toast(result.milestone,'#ffd34d',{milestone:true});
     }
     for (const c of result.promotions) announcePromotion(this,c,this.mode.party?.find(a=>a.npc===c));
     if (result.standing) this.ui.toast(result.standing,'#7eedd3');
     if (local?.bonus) this.ui.toast('Specialist bonus · +1 part','#96ffbf');
-    this.ui.toast('contract · +'+result.credits+' cr','#ffd34d');
+    this.ui.toast(m.title+' · +'+result.credits+' cr','#ffd34d',{milestone:true});
     this.announceXP(m.reward.xp,'Contract complete: '+m.title,level);
     if (m.reward.item) { const r = new RNG(Date.now()); this.giveItem(genItem(r, { level: m.level + 1, luck: 0.35 })); }
     this.audio.level();

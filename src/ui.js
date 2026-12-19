@@ -89,7 +89,7 @@ export class UI {
     this.root = document.getElementById('ui');
     this.root.innerHTML = HUD_HTML;
     this.hud = $('#hud'); this.overlay = $('#overlay'); this.tip = $('#tooltip');
-    this.navPool = []; this.barPool = []; this.toastQ = [];
+    this.navPool = []; this.barPool = []; this.rewards = null;
     this.radarCv = $('#radar'); this.rctx = this.radarCv.getContext('2d');
     this.overlay.addEventListener('click', (e) => this.onClick(e));
     this.overlay.addEventListener('mousemove', (e) => this.onHover(e));
@@ -99,6 +99,12 @@ export class UI {
   }
   // ---------------- HUD ----------------
   setMode(m) {
+    clearTimeout(this.game.welcome);
+    for (const el of document.querySelectorAll('#toasts .toast'))
+      if (m==='menu' || !el.classList.contains('milestone')) el.remove();
+    this.rewards=null;
+    $('#stealth').hidden=true;
+    $('#objective').replaceChildren();
     this.mode = m;
     this.hud.dataset.mode = m;
     this.hud.classList.toggle('surface',m==='foot' && this.game.mode?.env?.type==='ground');
@@ -223,10 +229,40 @@ export class UI {
     if (px < 60 || px > cv.width - 60 || py < 60 || py > cv.height - 60) { V.cx = best.x; V.cy = best.y; }
     this.drawMap();
   }
-  toast(msg, color = '#e6f4ff') {
+  toast(msg, color = '#e6f4ff', {reward,milestone=false}={}) {
     const box = $('#toasts');
+    const field=this.mode==='foot' && !this.modal;
+    // Keep the original description for a single pickup. Rapid pickups
+    // share one receipt without consuming a slot for every item.
+    if (reward && field) {
+      const now=performance.now();
+      if (!this.rewards || now>this.rewards.until || !box.querySelector('.receipt'))
+        this.rewards={xp:0,credits:0,items:0,count:0};
+      const r=this.rewards;
+      r.until=now+1600;
+      r.xp+=reward.xp||0;
+      r.credits+=reward.credits||0;
+      r.items+=reward.items||0;
+      if (++r.count>1) {
+        msg=[r.xp && '+'+r.xp+' XP',r.credits && '+'+r.credits+' cr',
+          r.items && r.items+(r.items===1?' item':' items')].filter(Boolean).join(' · ');
+        color='#93edda';
+      }
+      box.querySelector('.receipt')?.remove();
+    }
+
     const d = document.createElement('div'); d.className = 'toast'; d.style.borderColor = color; d.innerHTML = `<span style="color:${color}">●</span> ${esc(msg)}`;
-    box.prepend(d); while (box.children.length > (innerHeight < 500 ? 3 : 6)) box.lastChild.remove();
+    if (field && reward) d.classList.add('receipt');
+    // A landing can complete a survey before the new scene takes over.
+    // Carry the latest achievement across that switch, above routine loot.
+    const pinned=box.querySelector('.milestone');
+    if (milestone) {
+      pinned?.remove();
+      d.classList.add('milestone');
+    }
+    if (field && pinned && !milestone) pinned.after(d);
+    else box.prepend(d);
+    while (box.children.length > (field ? 2 : innerHeight < 500 ? 3 : 6)) box.lastChild.remove();
     box.classList.toggle('over', !!this.modal); // with a menu open, messages sit above it instead of blurred behind it
     const life = Math.min(9000, 3600 + Math.max(0, String(msg).length - 50) * 55); // long messages stay up longer
     setTimeout(() => d.classList.add('out'), life); setTimeout(() => d.remove(), life + 600);
@@ -297,7 +333,8 @@ export class UI {
         <div class="kitline"><b>${status}</b><span>+ ${d.medkits} MED${d.medkits===1?'':'S'}</span></div>
         ${d.team?'<div class="up">Team · '+esc(d.team)+'</div>':''}
         ${d.warning||d.hazard?'<div class="haz">'+(d.warning?'⚠ '+esc(d.warning):'Exposure · '+d.hazard)+'</div>':''}`);
-      this.set('#objective',esc(d.destination||d.room&&d.room+' · Cyan arrows to airlock'||''));
+      const objective=d.destination||d.room&&d.room+(this.game.touch.active?' · Follow cyan':' · Cyan arrows to airlock')||'';
+      this.set('#objective',esc(objective)+(d.decoy?'<span id="decoy">'+esc(d.decoy)+'</span>':''));
     } else {
       this.set('#objective','');
     this.set('#spd', `${d.destination ? '<div class="gold small">' + esc(d.destination) + '</div>' : ''}${d.room ? '<div class="rl">' + esc(d.room) + ' · Cyan arrows to airlock</div>' : ''}<div class="wpn" style="color:${TIERS[d.tier].color}">${esc(d.weapon)}</div><div class="ammo">${d.ammo}</div>${d.team ? '<div class="up">Team · ' + esc(d.team) + '</div>' : ''}<div class="mis">Medkits ${d.medkits}${d.warning ? `<div class="haz" style="background:#080f1ce6;padding:3px 6px;border-radius:4px">⚠ ${esc(d.warning)}</div>` : d.hazard ? ` · <span class="haz">Hazard ${d.hazard}</span>` : ''}</div>`);

@@ -4,7 +4,7 @@ import { localInteraction, localTarget, useLocal } from './dispatch.js';
 import { deploy, command, updateCompanion, rewardTeam, down, rescue, scoutMarkers } from './away.js';
 import { duty, orders } from './crew.js';
 import { noise, silentTarget, takedown, visionFan } from './stealth.js';
-import { placeDevices, devicePrompt, beginSabotage, updateDevices, deviceStatus, deviceBlips } from './sabotage.js';
+import { placeDevices, devicePrompt, beginSabotage, updateDevices, deviceStatus, decoyStatus, deviceBlips } from './sabotage.js';
 import { formSquads, updateSquads, squadHit, holdFire, squadWarning } from './squads.js';
 import { nextStep, safeGround } from './squad-path.js';
 import { trail, contactFx } from './fire-effects.js';
@@ -843,6 +843,7 @@ export class OnFootMode {
     const w = ps.weapons[this.wIdx];
     const local = this.env.towns ? localTarget(this) : null;
     ui.footHud({
+      decoy: decoyStatus(this),
       destination: squadWarning(this) || (this.env.sheltered?.(me.pos) ? 'Sheltered' + (this.env.base.solar ? ' · Shield recovery ×2' : '') : local?.hud),
       hp: me.hp / ps.hpMax, shield: me.shield / ps.pShieldMax, hpTxt: `${Math.ceil(Math.max(0, me.hp))}/${Math.round(ps.hpMax)}`, shieldTxt: `${Math.ceil(me.shield)}/${Math.round(ps.pShieldMax)}`,
       weapon: this.env.home ? this.env.room(me.pos.z) : w ? w.name : 'Unarmed', tier: w ? w.tier : 0, ammo: w ? (this.reloading > 0 ? 'Reloading…' : `${w._mag ?? w.weapon.mag} / ${w.weapon.mag}`) : '',
@@ -856,7 +857,7 @@ export class OnFootMode {
     const strike=!this.bashTime && silentTarget(this);
     const bash=this.game.touch.active?'BASH':this.game.input.padActive?'RB':'F';
     const device=deviceStatus(this);
-    ui.prompt(device || (strike ? bash+' · Silent takedown' : edge ? jump + ' · Climb' : this.interact ? 'E · ' + (cabin ? 'Launch  /  ' + key + ' · Enter cabin' : this.interact.label) : null));
+    ui.prompt(device || (strike ? bash+' · Silent takedown' : this.interact ? 'E · ' + (cabin ? 'Launch  /  ' + key + ' · Enter cabin' : this.interact.label) : edge ? jump + ' · Climb' : null));
     const bars = [];
     for (const a of this.actors) {
       const d = a.pos.distanceTo(me.pos); if (d > 45) continue;
@@ -871,7 +872,7 @@ export class OnFootMode {
       const commander=!!a.lance;
       const phase=commander ? ({charging:a.lance.angles.length===3?'Fan charge':'Charging',locked:'Dodge',interrupted:'Interrupted',recovering:'Recovering'})[a.lance.phase] : '';
       const action=a.squad?.call?.caller===a?'Calling backup':a.order==='Flank'?'Moving wide':
-        a.order==='Reinforcing'?'Reinforcing':a.order==='Peek'?'Peeking':'';
+        a.order==='Investigate'?'Investigating':a.order==='Reinforcing'?'Reinforcing':a.order==='Peek'?'Peeking':'';
       const label=action && !commander ? tactics[a.style].name+' · '+action : commander ? 'Commander · '+(phase || a.npc.name) :
         d<18 ? (a.npc?.name || a.name)+(a.companion?' · '+duty(a.npc):
           a.style && a.team==='h'?' · '+tactics[a.style].name+' '+a.level:' · '+a.level) : '';

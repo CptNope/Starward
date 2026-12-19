@@ -65,6 +65,8 @@
 - [x] Stealth · Guard vision cones, noise investigation, silent takedowns, relay jamming and decoys
 - [x] Polish 1 · Solid terrain cover, guard visibility, projectile impacts and camera clearance
 - [x] Polish 2 · Persistent surface loot, mineral recovery, boarding casualties and Hacking rewards
+- [x] Polish 3 · Patrol-aware speaker placement, investigation and stealth feedback
+- [x] Polish 4 · Action prompts, decoy status, grouped rewards and touch layouts
 - [ ] 0.20 · Prototype settlement emergencies and time-limited relief contracts
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
@@ -568,7 +570,34 @@ The ice boulder on Gamma Vruijuith I at (195.945, 55.797) stopped bodies while a
 
 **Checks.** [Save and reward tests](../tests/exploration.mjs) · [Old saves, changed pads, partial loot, depletion, recovery, retreat and capture](../tests/exploration-test.py).
 
-**Next review passes.** Patrol and decoy balance, HUD message priority, animation and equipment fit, biome atmosphere, ship presentation and performance remain open.
+### Refinement 3 · Patrols and decoys
+
+[Speaker placement](../src/sabotage.js) checks the nearby patrol’s stops and the walks between them using the same wall attenuation as live hearing. Deck posts need a clear path from the central aisle. Placement favors the airlock side of the first hatch when reception permits. Larger rooms can put the speaker farther inside.
+
+**Guard behavior.** Each responding squad sends one mobile listener, favoring the nearest guard on duty. Other guards watch or remain on reserve. Fixed sentries can turn toward the sound. Sight, damage reports and witnessed takedowns take priority. A speaker alone gives away its position without identifying the player or calling reinforcements.
+
+**Hearing check.** The [seeded patrol test](../tests/decoys.mjs) covers 100 level-four ships in each of eight hull classes. The table counts layouts with no listener when the sound plays. All 800 layouts now have a mobile listener in the first squad at each sample.
+
+| Time on patrol | Before | After |
+| --- | ---: | ---: |
+| At spawn | 235 | 0 |
+| 5 seconds | 229 | 0 |
+| 7 seconds | 211 | 0 |
+| 10 seconds | 263 | 0 |
+
+These are controlled hearing checks with an undetected player, 2.3 m guard height and 0.55 m radius. Timing, guard movement, casualties and detection can change the outcome during play. The [browser walkthrough](../tests/patrol-test.py) lands, launches, boards a scout, sneaks to the speaker and draws a moving guard from cover.
+
+### Refinement 4 · HUD and controls
+
+![A violet decoy timer, grouped rewards and a touch takedown prompt shown together](images/decoy-hud.jpg)
+
+**Action priority.** The centre prompt shows active sabotage progress, a silent strike, a nearby interaction or a climb. A violet line in the objective panel counts down independently, then reports a patrol investigating, a listening sentry or no response. A live reinforcement warning stays visible above it.
+
+**Notices.** Changing scenes clears stale notices and cancels delayed welcome tips. The latest milestone can cross a transition. A short burst of XP, credits and pickups shares one receipt. On foot, desktop shows up to two notices and small screens show one.
+
+**Checks.** [Detection and response priority](../tests/stealth.mjs) · [Keyboard, controller and touch prompts](../tests/stealth-test.py) at 1280 × 760, 390 × 844, 844 × 390, 375 × 667 and 667 × 375.
+
+**Next review passes.** Animation and equipment fit, biome atmosphere, ship presentation and performance remain open.
 
 **Backlog.** Settlement emergencies and relief contracts remain unstarted.
 

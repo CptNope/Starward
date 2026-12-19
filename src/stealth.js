@@ -37,23 +37,34 @@ export function detectPlayer(m,a,dt) {
   return a.suspicion>=1;
 }
 
+export const muffledRange=radius=>radius*.38;
+
+export function canHear(env,a,pos,radius,from=a.pos) {
+  const distance=from.distanceTo(pos);
+  if (distance>radius) return false;
+  if (distance<=muffledRange(radius)) return true;
+  return visible(env,from.clone().setY(from.y+a.height*.68),pos.clone().setY(pos.y+1));
+}
+
 // A sound carries a snapshot, never a reference to a moving actor. Walls
 // attenuate its reach. Hearing is independent of the player's audio settings.
-export function noise(m,pos,radius,local=true) {
+export function noise(m,pos,radius,local=true,decoy=null) {
   if (!m.squads?.length) return;
   if (local && (!(m.noisePulse?.until>m.time) || radius>=m.noisePulse.radius))
     m.noisePulse={until:m.time+.64,radius};
-  const source=pos.clone();
-  source.y+=1;
   for (const s of m.squads) {
-    if (s.seen || radius<(s.heard?.radius||0)) continue;
+    if (s.seen || s.report || radius<(s.heard?.radius||0)) continue;
+    let listener=null,best=Infinity;
     for (const a of s.members) {
-      if (!a.alive || a.pos.distanceTo(pos)>radius) continue;
-      if (!visible(m.env,eye(a),source) && a.pos.distanceTo(pos)>radius*.38) continue;
-      s.heard={point:pos.clone(),radius};
-      a.reserve=false;
-      break;
+      if (!a.alive || !canHear(m.env,a,pos,radius)) continue;
+      // Prefer the nearest mobile patrol over a reserve or fixed sentry.
+      const cost=a.pos.distanceTo(pos)+(a.stationary || a.lance ? 2*radius : a.reserve ? radius : 0);
+      if (cost<best) { listener=a; best=cost; }
+      if (!decoy) break;
     }
+    if (!listener) continue;
+    s.heard={point:pos.clone(),radius,listener,decoy};
+    if (decoy) s.nextScan=m.time;
   }
 }
 

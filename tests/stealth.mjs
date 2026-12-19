@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { sees, detectPlayer, visionFan, noise, silentTarget, takedown, awareness } from '../src/stealth.js';
-import { beginSabotage, updateDevices, devicePrompt } from '../src/sabotage.js';
+import { beginSabotage, updateDevices, devicePrompt, decoyStatus, deviceStatus } from '../src/sabotage.js';
 import { formSquads, updateSquads } from '../src/squads.js';
 
 const point=(x,z)=>new Vector3(x,0,z);
@@ -102,8 +102,63 @@ for (const witness of [false,true]) {
   m.devices=[decoy];
   beginSabotage(m,decoy);m.time=3.4;updateDevices(m);
   assert(decoy.fireAt && !s.heard);
+  assert.equal(deviceStatus(m),undefined);
+  assert.equal(decoyStatus(m),'Decoy · 3.0s');
   m.time=6.5;updateDevices(m);
   assert(s.heard.point.equals(decoy.pos) && !m.noisePulse);
   assert(!devicePrompt(m));
+}
+// An unconfirmed lure redirects one mobile listener. No live tracking,
+// radio call or mass rush. The others watch until a confirmed sighting.
+{
+  const m=encounter();
+  const far=m.actors[0],near=actor(1,6,0),post=actor(0,9,0);
+  post.stationary=true;
+  m.actors.push(near,post);
+  formSquads(m);
+  const s=near.squad;
+  m.me.pos.set(0,0,20);
+  const decoy={};
+  noise(m,point(0,11),32,false,decoy);
+  updateSquads(m);
+  assert(decoy.investigating && !s.call && !s.focus);
+  assert.equal(near.order,'Investigate');
+  assert(near.plan.goal.equals(point(0,11)));
+  assert.equal(far.order,'Watch');
+  assert(!far.plan && !post.plan && !s.seen);
+  m.me.pos.set(1,0,5);
+  m.time=.3;updateSquads(m);
+  assert(s.seen && !s.investigator && near.target===m.me);
+  const ignored={};
+  noise(m,point(0,11),32,false,ignored);
+  assert(!s.heard && !ignored.heard);
+}
+{
+  const m=encounter(),a=m.actors[0],other=actor(6,0,0);
+  m.actors.push(other);
+  formSquads(m);
+  m.me.pos.set(0,0,20);
+  noise(m,point(0,6),32,false,{});
+  updateSquads(m);
+  assert.equal(a.order,'Investigate');
+  a.alive=false;
+  m.time=.3;updateSquads(m);
+  assert.equal(other.order,'Patrol');
+  assert(!other.squad.engaged);
+}
+for (const situation of ['vacant','hit','sight','too far','louder']) {
+  const m=encounter(),a=m.actors[0];
+  m.time=1;
+  m.me.pos.set(0,0,situation==='sight'?-2:16);
+  if (situation==='hit') a.squad.report=point(7,0);
+  if (situation==='vacant') a.alive=false;
+  if (situation==='louder') noise(m,point(7,0),42);
+  const pos=point(0,situation==='too far'?38:10);
+  m.devices=[{kind:'decoy',used:true,fireAt:1,pos,light:{color:{setHex(){}}}}];
+  updateDevices(m);updateSquads(m);
+  assert.equal(decoyStatus(m),'Decoy · No response',situation);
+  assert(!a.squad.investigator && !a.squad.last.equals(pos));
+  m.time=4;
+  assert.equal(decoyStatus(m),undefined);
 }
 console.log('PASS guard cones, cover, suspicion, noise memory, takedowns, witnesses, sabotage interruption, relay and decoy');

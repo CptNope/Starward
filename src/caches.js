@@ -88,7 +88,7 @@ export function collectCache(mode,c) {
     const best=c.items.reduce((top,it)=>!top || it.tier>top.tier ? it : top,null);
     c.award=best ? {kind:best.weapon?'weapon':best.kind,color:TIERS[best.tier].color} :
       {kind:'credits',color:'#ffcd6f'};
-    if (c.credits) g.addCredits(c.credits);
+    if (c.credits) g.addCredits(c.credits,'cache');
     if (c.locked) g.addXP(15*c.locked,'Cache hacked');
     if (c.missionId) g.missionProgress(c.missionId,'loot');
   }

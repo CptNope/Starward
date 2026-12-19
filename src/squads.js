@@ -186,6 +186,15 @@ function direct(m,s,a,line,ambush) {
   const now=m.time;
   if (!a.alive) return;
   if (a.reserve) return patrolStep(m,a);
+  if (s.investigator) {
+    a.cover=null;
+    if (a.plan?.order!=='Investigate') a.plan=null;
+    if (a!==s.investigator || !mobile(a)) { a.order='Watch'; a.plan=null; return; }
+    a.order='Investigate';
+    if (gap(a.pos,s.last)>2.5) sendTo(m,a,s.last,a.order);
+    else a.plan=null;
+    return;
+  }
   if (a.stationary) { a.plan=null; return; }
   if (s.call?.caller===a) { a.order='Calling'; a.plan=null; a.cover=null; return; }
   if (a.responding && gap(a.pos,s.last)>11) {
@@ -241,7 +250,21 @@ function scan(m,s) {
       if (score<best) { best=score; contact=t; }
     }
   }
-  if (!contact && !s.report && s.heard) s.report=s.heard.point;
+  // Only acknowledge the lure after scanning. A real sighting, hit or
+  // witnessed takedown wins over a speaker in the same frame.
+  // Losing the investigator silently mustn't summon the whole squad.
+  if (s.investigator && !s.investigator.alive && !contact && !s.report) s.engaged=false;
+  if (contact || s.report || !s.engaged) s.investigator=null;
+  if (!contact && !s.report && s.heard?.listener.alive) {
+    const {point,listener,decoy}=s.heard;
+    listener.reserve=false;
+    s.report=point;
+    s.investigator=decoy?listener:null;
+    if (decoy) {
+      decoy.heard=true;
+      if (mobile(listener)) decoy.investigating=true;
+    }
+  }
   s.heard=null;
   if (contact || s.report) {
     const point=contact?.pos || s.report;
@@ -269,6 +292,7 @@ function scan(m,s) {
   if (!s.engaged || now>s.until) {
     interrupt(m,s);
     s.engaged=false;
+    s.investigator=null;
     s.focus=null;
     for (const a of live) {
       a.responding=false;

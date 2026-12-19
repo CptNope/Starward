@@ -19,11 +19,14 @@ with sync_playwright() as pw:
         p.add_init_script("localStorage.setItem('starward-settings',JSON.stringify({quality:"+tier+",autoQuality:false,music:false,bloom:false,footView:0}))")
         p.goto(os.getenv('STARWARD_URL','http://127.0.0.1:8766/index.html'))
         p.wait_for_function('()=>window.game && game.ui')
-        p.add_style_tag(content='#lockhint,#toasts{display:none!important}')
+        p.add_style_tag(content='#lockhint{display:none!important}')
         def shot(name):
             if out:
                 p.screenshot(path=str(Path(out)/(name+tier+'.jpg')),quality=94)
         p.evaluate("""()=>{
+          // Reproduce the ship layout and guard facing across quality tiers.
+          const now=Date.now;
+          Date.now=()=>123456;
           game.ui.close();game.newGame('STARWARD','Skipper',0);
           window.board=peaceful=>{
             const s=game.mode;
@@ -35,6 +38,7 @@ with sync_playwright() as pw:
           if(game.mode.devices.length)throw Error('Peaceful devices');
           game.finishBoarding(game.mode,'leave');
           board(false);
+          Date.now=now;
           const m=window.M=game.mode, inp=window.I=game.input;
           const update=m.update.bind(m);
           m.update=()=>{};
@@ -49,15 +53,15 @@ with sync_playwright() as pw:
             if(a!==guard) a.aggro=0;
             a.mesh.rotation.y=-Math.PI/2;
           }
-          guard.pos.set(16,0,0);m.yaw=-Math.PI/2;m.pitch=-.11;
+          guard.pos.set(Math.max(relay.pos.x,decoy.pos.x)+8,0,0);m.yaw=-Math.PI/2;m.pitch=-.11;
           inp.keys.add('KeyC');
           tick(10);
           if(!m.sneaking || guard.target || !guard.fan || m.crouch<.95)throw Error('No sneak');
         }""")
         shot('approach')
         p.evaluate("""()=>{
-          window.near=d=>{M.me.pos.copy(d.pos);M.me.pos.x-=1.65;tick(5)};
-          guard.mesh.rotation.y=relay.pos.z>0?0:Math.PI;
+          window.near=d=>{M.me.pos.copy(d.pos);M.me.pos.z-=Math.sign(d.pos.z)*1.55;tick(5)};
+          guard.mesh.rotation.y=-Math.PI/2;
           near(relay);
           if(M.interact?.device!==relay)throw Error('Relay unreachable');
           press('KeyE');tick(11);
@@ -71,13 +75,54 @@ with sync_playwright() as pw:
           if(!relay.used || M.squads.some(s=>!s.radio.jammed))throw Error('Radio stayed active');
           guard.mesh.rotation.y=-Math.PI/2;near(decoy);press('KeyE');tick(27);
           if(!decoy.fireAt || guard.squad.engaged)throw Error('Decoy timer');
-          M.me.pos.set(4,0,0);tick(64);
+          M.me.pos.copy(M.exit.pos);tick(2);
+          const text=id=>document.querySelector(id)?.textContent||'';
+          if(!text('#prompt').includes('airlock') || !text('#decoy').includes('Decoy'))throw Error('Hidden exit');
+          M.me.pos.copy(guard.pos);M.me.pos.x-=1.68;tick(3);
+          if(!text('#prompt').includes('F · Silent takedown'))throw Error('Countdown hid strike');
+          I.lastDevice='pad';I.gp={};M.updateHud();
+          if(!text('#prompt').includes('RB · Silent takedown'))throw Error('Controller strike '+text('#prompt'));
+          I.lastDevice='kbm';I.gp=null;
+          game.addXP(4,'Cache hacked');
+          game.addCredits(65,'cache');
+          for(let i=0;i<3;i++)game.giveItem({...M.heldWeapon});
+          if(!text('.receipt').includes('+4 XP · +65 cr · 3 items'))throw Error('Receipt '+text('.receipt'));
+          M.updateHud();
+        }""")
+        shot('timer')
+        p.evaluate("()=>{game.touch.activate();M.updateHud()}")
+        for width,height in [(390,844),(844,390),(375,667),(667,375)]:
+            p.set_viewport_size({'width':width,'height':height})
+            shot('timer'+str(width))
+            p.evaluate("""()=>{
+              const prompt=document.querySelector('#prompt');
+              if(!prompt.textContent.includes('BASH · Silent takedown'))throw Error('Touch strike');
+              const panels=['#prompt','#stealth','#objective','.receipt','#bl','#radar','#tl','#ttop'];
+              const rect=s=>document.querySelector(s).getBoundingClientRect();
+              for(const [i,selector] of panels.entries()){
+                const r=rect(selector);
+                if(!r.width || r.left<0 || r.right>innerWidth || r.top<0 || r.bottom>innerHeight)
+                  throw Error('Hidden '+selector);
+                for(const other of panels.slice(i+1).map(rect).concat(
+                    [...document.querySelectorAll('#tbtns button')].map(b=>b.getBoundingClientRect())))
+                  if(other.width && r.left<other.right && r.right>other.left && r.top<other.bottom && r.bottom>other.top)
+                    throw Error('Overlap '+selector+' '+JSON.stringify([r,other]));
+              }
+            }""")
+        p.set_viewport_size({'width':1280,'height':760})
+        p.evaluate("""()=>{
+          game.touch.active=false;I.touchActive=false;I.lastDevice='kbm';
+          document.body.classList.remove('is-touch');game.touch.refreshVisible();
+        }""")
+        p.evaluate("""()=>{
+          M.me.pos.copy(M.exit.pos);tick(61);
           if(decoy.fireAt || !guard.squad.engaged || guard.squad.last.distanceTo(decoy.pos)>.1)
             throw Error('Decoy did not draw investigation');
           // The guard has turned toward the decoy. Approach from behind it.
           M.yaw=Math.PI/2;
-          M.me.pos.set(17.68,0,0);
+          M.me.pos.copy(guard.pos);M.me.pos.x+=1.68;
           tick(7);
+          if(!document.querySelector('#decoy')?.textContent.includes('Sentry listening'))throw Error('No response feedback');
           if(!document.querySelector('#prompt').textContent.includes('Silent takedown'))throw Error('Missing strike '+JSON.stringify([guard.mesh.rotation.y,guard.suspicion,guard.squad.seen,M.me.onGround,M.me.pos.toArray(),guard.pos.toArray()]));
         }""")
         shot('strike')

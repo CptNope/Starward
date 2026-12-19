@@ -128,10 +128,10 @@ When you knock out a ship, it sometimes ends up **disabled** (shown in gold) ins
 
 **Sabotage.** While sneaking, look for colored squares on the radar. Approach a post and tap **E**, **B** or **USE**. Stay close and keep sneaking for 1.25 seconds. Taking a hit, firing, reloading or moving away interrupts the work.
 
-- **Violet speaker** — Arms a decoy that sounds three seconds later. Move behind the patrol as it turns to investigate.
+- **Violet speaker** — The violet timer gives you three seconds to break sight. **Patrol investigating** means a guard is checking the speaker. Its squadmates can still spot you. **Sentry listening** means a guard heard it but stayed at their post. **No response** means the lure failed. Watch the cones before moving.
 - **Amber antenna** — Jams the local squad's radio or the entire hostile ship's channel. It can stop a call in progress. Guards already dispatched stay in the fight.
 
-Each post works once per visit. On ships, look for the decoy near the entrance and the relay beyond the first hatch. Friendly ships and derelicts have no sabotage posts.
+Each post works once per visit. On ships, check both sides of the first hatch and the aisles in the first occupied room for the speaker. The relay is usually just past the hatch. Friendly ships and derelicts have no sabotage posts.
 
 **Spotting enemy tactics.** At close range, read the role beside an enemy's name.
 

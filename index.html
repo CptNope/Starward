@@ -356,7 +356,11 @@ a{color:var(--acc)}
 #hud[data-mode=foot] #prompt{max-width:40vw;text-align:center;bottom:22%;font-size:14px;background:#091624e8}
 #hud[data-mode=foot] #hint{color:#c5d9e7;background:linear-gradient(90deg,transparent,#06101ab5 12%,#06101ab5 88%,transparent);padding-block:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 16px;text-shadow:0 1px 3px #000}
 #hud.surface #toasts:not(.over){top:82px;max-width:42vw}
-#hud.surface #toasts:not(.over) .toast:nth-child(n+4){display:none}
+#decoy{display:block;color:#d8bdff;font-weight:650;font-variant-numeric:tabular-nums}
+#decoy::before{content:'▣';margin-right:.45em}
+#hud[data-mode=foot] #toasts:not(.over){max-width:40vw}
+#hud[data-mode=foot] #toasts:not(.over) .toast{font-size:13px;padding:5px 10px;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#hud[data-mode=foot] #toasts:not(.over) .toast:nth-child(n+3){display:none}
 #hud[data-mode=foot] .wn:not(:empty),#hud[data-mode=foot] .nav{padding:2px 4px;background:#051321bd;border-radius:3px;width:max-content;max-width:170px;overflow:hidden;text-overflow:ellipsis}
 #hud[data-mode=foot] .wn:not(:empty){position:relative;left:50%;transform:translateX(-50%)}
 #hud[data-mode=foot] .nav{width:120px}
@@ -374,7 +378,7 @@ a{color:var(--acc)}
 #vignette.shield{box-shadow:inset 0 0 105px #209affcc}
 #stealth{display:none}
 #hud[data-mode=foot]:not(.home) #stealth:not([hidden]){
- display:block;position:absolute;top:calc(50% - 150px);left:50%;transform:translateX(-50%);
+ display:block;position:absolute;top:calc(50% - min(150px,16vh));left:50%;transform:translateX(-50%);
  min-width:143px;padding:6px 11px 8px;border-radius:5px;background:#07131fea;text-align:center;
  font:700 11px system-ui;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap
 }
@@ -402,9 +406,14 @@ a{color:var(--acc)}
  #hud[data-mode=foot] .haz,#hud[data-mode=foot] .up{font-size:11px}
  .is-touch #hud[data-mode=foot] #bl{top:72px}
  .is-touch #hud[data-mode=foot] #radar{width:84px;height:84px;top:60px}
- .is-touch #hud[data-mode=foot] #objective:not(:empty){top:148px}
- .is-touch #hud.surface #toasts:not(.over){top:auto;bottom:7px;left:47%;width:32vw}
- .is-touch #hud.surface #toasts:not(.over) .toast:nth-child(n+2){display:none}
+ .is-touch #hud[data-mode=foot] #objective:not(:empty){top:146px;padding:3px 6px;line-height:1.25}
+ .is-touch #hud[data-mode=foot]:not(.surface) #tl{top:7px;left:10px;min-width:0;width:206px;padding:5px 9px}
+ .is-touch #hud[data-mode=foot]:not(.surface) #tl .sys{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:15px}
+ .is-touch #hud[data-mode=foot]:not(.surface) #tl :is(.xpbar,.lv){display:none}
+ .is-touch #hud[data-mode=foot]:not(.surface) #tl .cr{font-size:11px}
+ .is-touch #hud[data-mode=foot] #toasts:not(.over){top:auto;bottom:7px;left:44%;width:32vw}
+ #hud[data-mode=foot] #toasts:not(.over) .toast:nth-child(n+2){display:none}
+ #hud[data-mode=foot] #toasts:not(.over) .toast{font-size:11px;padding:4px 7px}
  #hud[data-mode=foot] #hint{display:none}
 }
 @media(max-width:600px){
@@ -413,14 +422,33 @@ a{color:var(--acc)}
  .is-touch #hud.surface:not(.home) #tl{top:56px;max-width:44vw}
  .is-touch #hud[data-mode=foot]:not(.home):not(.surface) #tl{top:57px;left:10px;min-width:0;max-width:56vw;padding:6px 9px}
  .is-touch #hud[data-mode=foot]:not(.home):not(.surface) #tl .sys{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:14px}
- .is-touch #hud[data-mode=foot]:not(.home):not(.surface) #tl .xpbar{display:none}
+ .is-touch #hud[data-mode=foot]:not(.home):not(.surface) #tl .lv{display:block}
  .is-touch #hud.surface #heading{top:116px;left:10px;transform:none;width:52vw}
  .is-touch #hud[data-mode=foot] #bl{top:158px;max-width:54vw}
  .is-touch #hud[data-mode=foot] #objective:not(:empty){max-width:38vw}
  .is-touch #hud[data-mode=foot] #prompt{max-width:85vw}
- .is-touch #hud.surface #toasts:not(.over){top:34%;bottom:auto;width:90vw;max-width:90vw}
+ .is-touch #hud[data-mode=foot] #toasts:not(.over){top:calc(50% - 127px);bottom:auto;left:50%;width:90vw;max-width:90vw}
+ .is-touch #hud[data-mode=foot]:not(.home) #stealth:not([hidden]){top:calc(50% - 78px)}
 }
 
+@media(max-width:600px) and (max-height:760px){
+ .is-touch #hud[data-mode=foot]:not(.home):not(.surface) #tl .lv{display:none}
+ .is-touch #hud[data-mode=foot] #bl{top:120px}
+ .is-touch #hud.surface #heading{top:109px;left:50%;width:33vw;transform:translateX(-50%)}
+ .is-touch #hud.surface #bl{top:144px}
+ .is-touch #hud.surface[data-mode=foot] #toasts:not(.over){top:max(245px,calc(50% - 107px))}
+ .is-touch #hud.surface[data-mode=foot] #toasts:not(.over) .toast{-webkit-line-clamp:1}
+ .is-touch #hud.surface[data-mode=foot]:not(.home) #stealth:not([hidden]){top:max(275px,calc(50% - 64px))}
+ .is-touch #hud[data-mode=foot] #toasts:not(.over){top:calc(50% - 107px)}
+ .is-touch #hud[data-mode=foot]:not(.home) #stealth:not([hidden]){top:calc(50% - 64px);padding:4px 7px;font-size:10px}
+}
+@media(min-width:601px) and (max-height:410px){
+ .is-touch #hud[data-mode=foot] #toasts:not(.over){left:38%}
+ .is-touch #hud[data-mode=foot] #objective:not(:empty){max-width:25vw;font-size:10px}
+}
+@media(min-width:601px) and (max-height:385px){
+ .is-touch #hud[data-mode=foot] #objective:not(:empty){top:65px;right:111px;max-width:23vw}
+}
 </style>
 </head>
 <body>

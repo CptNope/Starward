@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Patrols and HUD clarity
+
+- Place decoy speakers within earshot of patrol routes and check deck access from the aisle.
+- Send one listener per responding squad. Show when a patrol investigates, a sentry listens or nobody responds.
+- Keep the decoy timer beside the objective so takedowns and exits stay visible. Compact the ship HUD on phones.
+- Group rapid XP, credit and item pickups. Clear outdated travel notices when changing scenes.
+
 ## Unreleased — Cover and return visits
 
 - Block shots, sightlines and third-person cameras with the solid parts of scattered terrain. Leave clearance above low cover.
