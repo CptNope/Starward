@@ -1,3 +1,4 @@
+import { lines } from './voice-cues.js';
 import { crewView } from './crew-view.js';
 import { posts } from './base-duty.js';
 import { PACK_LIMIT } from './refit.js';
@@ -6,17 +7,6 @@ import { npcLine } from './gen/universe.js';
 import { RNG } from './rng.js';
 import { assign, checkIn, canCheckIn, duty, duties, gear, grades, issue, morale, orders, rank, thresholds, trust } from './crew.js';
 import { command } from './away.js';
-
-const stories = {
-  pilot: 'I flew mail through dust rings. I still count the gaps between rocks when I can’t sleep.',
-  soldier: 'My first captain brought everyone home from a boarding that went wrong. That’s the standard I hold us to.',
-  engineer: 'I grew up beside a salvage yard. I could tell a good reactor from a bad one by the pitch of its hum.',
-  gunner: 'I used to clear debris from shipping lanes. Picking out a target is easy. Knowing when to let it go takes practice.',
-  scientist: 'I keep a sample from every world I study. The first one was a handful of sand from home.',
-  smuggler: 'I ran medicine through a blockade once. The customs officer helped me unload it.',
-  merchant: 'My family traded water on a dry moon. A fair price bought us a berth in every port.',
-  medic: 'I trained on a hospital ship. When the power failed, we finished a shift under the light of a blue giant.',
-};
 
 export const fieldMode = game => game.modes.find(m => m.kind === 'ground' || m.kind === 'interior');
 const role = c => NPC_ROLES.find(r => r.id === c.role);
@@ -74,22 +64,21 @@ export function conversation(ui, c, esc) {
   const seed = c.seed + (c.fieldXP || 0);
   const voice = npcLine(g.U, { ...c, faction: c.faction ?? null, traits: c.traits || ['stoic'] },
     new RNG(seed), g.U.systems[g.player.systemId].name);
-  const feeling = c.injured ? 'I need a station clinic before I can go back out.' :
-    morale(c) < 60 ? 'It’s been a hard run. A quiet watch would help.' :
-    trust(c) >= 40 ? 'I know you’ll have my back out there, Captain.' : 'Still learning how you run this ship.';
-  const respond = text => {
+  const feeling = c.injured ? 'injured' : morale(c)<60 ? 'low' : trust(c)>=40 ? 'trust' : 'newCrew';
+  const respond = (key,text=lines[key].text) => {
     ui.dlgText('“' + esc(text) + '”');
     ui.crewView.say(text);
+    g.comms.dialog(c,key);
   };
   ui.dialog(c.name, role(c).name + ' · ' + watch.status(c), '“' + esc(voice.greet) + '”', [
-    { label: 'What brought you aboard?', fn: () => respond(stories[c.role]) },
+    { label: 'What brought you aboard?', fn: () => respond(c.role) },
     { label: 'How are you holding up?', fn: () => respond(feeling) },
-    { label: 'Heard anything?', fn: () => respond(voice.rumor) },
+    { label: 'Heard anything?', fn: () => respond(voice.rumorKey,voice.rumor) },
     { label: canCheckIn(c) ? 'Check in · +6 trust, +5 morale' : (rank(c) === 3 ? 'Checked in · Elite' : 'Checked in · earn more field XP'), disabled: !canCheckIn(c),
       fn: () => {
         if (!checkIn(c)) return;
         g.save(false); conversation(ui, c, esc);
-        respond('Thanks for making the time. I’ll look out for the others.');
+        respond('checkIn');
       } },
     { label: 'Crew assignments', fn: () => { ui.crewIndex = g.player.crew.indexOf(c); ui.openMenu('crew'); } },
     { label: 'Carry on', fn: () => ui.close() },
@@ -97,6 +86,7 @@ export function conversation(ui, c, esc) {
   ui.overlay.querySelector('.dlg').classList.add('crew-dialog');
   ui.crewView = crewView(g,c);
   ui.crewView.say(voice.greet);
+  g.comms.dialog(c,voice.greetKey);
 }
 
 export function manage(ui, key) {

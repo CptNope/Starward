@@ -1,5 +1,5 @@
 """Pack sprite-tools ComfyUI takes into independently loadable soundscapes.
-From repo root: python tools/soundscapes.py path/to/sprite-tools path/to/takes [wild-audio]
+From repo root: python tools/soundscapes.py path/to/sprite-tools path/to/takes [wild-audio|settlement-audio]
 """
 import importlib.util
 import json
@@ -12,7 +12,8 @@ import numpy as np
 tools, stage = map(Path, sys.argv[1:3])
 group_name = sys.argv[3] if len(sys.argv)>3 else 'soundscapes'
 module, table = {'soundscapes': ('ambience-cues', 'ambienceCues'),
-                 'wild-audio': ('wild-cues', 'wildCues')}[group_name]
+                 'wild-audio': ('wild-cues', 'wildCues'),
+                 'settlement-audio': ('settlement-cues', 'settlementCues')}[group_name]
 spec = importlib.util.spec_from_file_location('sprite_audio', tools/'audio.py')
 audio = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(audio)
@@ -31,6 +32,8 @@ def prepare(t):
     assert sr == rate and np.isfinite(x).all() and np.abs(x).max() > .0001
     if 'trim_end' in t:
         x = x[:round(rate*t['trim_end'])]
+    if 'trim_start' in t:
+        x = x[round(rate*t['trim_start']):]
     x -= x.mean(axis=0)
     threshold = .007 if t['loop'] else .025
     loud = np.flatnonzero(np.abs(x).max(axis=1) > np.abs(x).max()*threshold)

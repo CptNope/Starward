@@ -1,3 +1,4 @@
+import { lines as spoken } from './voice-cues.js';
 import { fieldHud } from './field-hud.js';
 import { TIERS, SKILLS, SKILL_TREES, SLOT_LABELS, HULL_CLASSES, DAMAGE_TYPES, SPECIALS, NPC_ROLES } from './data.js';
 import { shipStats, personalStats, canLearn, repLabel, crewCap, cargoUsed, SHIP_SLOTS, PERSONAL_SLOTS, slotAccepts, xpForLevel, changeRep } from './player.js';
@@ -339,6 +340,7 @@ export class UI {
 
   // ---------------- Overlay framework ----------------
   clearSpeaker() {
+    this.game.comms.stop();
     this.crewView?.dispose();
     this.crewView = null;
   }
@@ -851,13 +853,19 @@ export class UI {
     const line = npcLine(U, npc, r, U.systems[P.systemId].name);
     const role = NPC_ROLES.find(x => x.id === npc.role);
     const fac = npc.faction !== null ? U.factions[npc.faction].name : 'Independent';
-    const btns = [{ label: 'Any news?', fn: () => { this.dlgText(`“${line.rumor}”`); } }];
+    const btns = [{ label: 'Any news?', fn: () => { this.dlgText(`“${esc(line.rumor)}”`); g.comms.dialog(npc,line.rumorKey); } }];
+    const advice='tip'+npc.role[0].toUpperCase()+npc.role.slice(1);
+    if (actor.townId && spoken[advice]) btns.push({label:'Any tips for a visitor?',fn:()=>{
+      this.dlgText('“'+esc(spoken[advice].text)+'”');
+      g.comms.dialog(npc,advice);
+    }});
     if (npc.role === 'merchant') btns.push({ label: actor.quartermaster ? 'Trade with the quartermaster' : 'Show me your wares', fn: () => this.openShop(`${npc.name}'s wares`, this.stock(`npc:${npc.id}`, npc.level, npc.seed, 8)) });
-    if (npc.role === 'medic') btns.push({ label: 'Patch me up (50 cr)', disabled: P.credits < 50, fn: () => { g.addCredits(-50); footMode.me.hp = footMode.ps.hpMax; this.dlgText('“Hold still... there. Good as new.”'); } });
-    if (npc.role === 'engineer' || npc.role === 'scientist') btns.push({ label: 'Teach me something (1 skill point · 2,000 cr)', disabled: P.credits < 2000 || actor._taught, fn: () => { g.addCredits(-2000); P.skillPoints++; actor._taught = true; this.dlgText('“Watch closely. You\'ll pick it up.” (+1 skill point)'); } });
+    if (npc.role === 'medic') btns.push({ label: 'Patch me up (50 cr)', disabled: P.credits < 50, fn: () => { g.addCredits(-50); footMode.me.hp = footMode.ps.hpMax; this.dlgText('“Hold still... there. Good as new.”'); g.comms.dialog(npc,'treated'); } });
+    if (npc.role === 'engineer' || npc.role === 'scientist') btns.push({ label: 'Teach me something (1 skill point · 2,000 cr)', disabled: P.credits < 2000 || actor._taught, fn: () => { g.addCredits(-2000); P.skillPoints++; actor._taught = true; this.dlgText('“Watch closely. You\'ll pick it up.” (+1 skill point)'); g.comms.dialog(npc,'taught'); } });
     if (!actor.captain && !P.crew.some(c => c.id === npc.id)) btns.push({ label: `Join my crew (${fmt(npc.hireCost)} cr)`, disabled: P.credits < npc.hireCost || P.crew.length >= crewCap(P), fn: () => { g.addCredits(-npc.hireCost); P.crew.push(npc); g.statsChanged(); actor.alive = false; footMode.scene.remove(actor.mesh); this.close(); this.toast(`${npc.name} joined your crew`, '#7ee08a'); } });
     btns.push({ label: 'Goodbye', fn: () => this.close() });
     this.dialog(npc.name, `${esc(npc.speciesName)} ${role.name} · Lv ${npc.level} · ${esc(fac)}`, `“${esc(line.greet)}”`, btns, this.portrait(npc));
+    g.comms.dialog(npc,line.greetKey);
   }
   dlgText(t) { const el = $('.dt', this.overlay); if (el) el.innerHTML = t; }
   hail(spaceMode, ship) {
@@ -866,7 +874,7 @@ export class UI {
     const fac = ship.faction !== null ? U.factions[ship.faction] : null;
     const inti = P.skills.intimidate || 0;
     const btns = [
-      { label: 'Any news?', fn: () => this.dlgText(`“${esc(line.rumor)}”`) },
+      { label: 'Any news?', fn: () => { this.dlgText(`“${esc(line.rumor)}”`); g.comms.dialog(npc,line.rumorKey); } },
       { label: 'What are you carrying?', fn: () => this.openShop(`${ship.name} — cargo`, this.stock(`ship:${ship.def.seed}`, ship.level, ship.def.seed, 6)) },
       { label: 'Request to come aboard', fn: () => { this.close(); g.board(spaceMode, ship, true); } },
       { label: `Demand their cargo (${Math.round(this.demandChance(ship) * 100)}%)`, fn: () => {
@@ -874,11 +882,13 @@ export class UI {
         changeRep(U, P, ship.faction, -7);
         if (ok) { const loot = Math.round((150 + ship.level * 90) * (ship.hc.size)); g.addCredits(loot, 'tribute'); g.addCargo(r.pick(['lux', 'tech', 'med', 'arms']), r.int(1, 4)); this.dlgText('“F-fine! Take it and go!”'); ship.role = 'fleeing'; ship.state = 'flee'; ship.target = spaceMode.player; }
         else { this.dlgText('“You picked the wrong ship.” — They power weapons!'); ship.aggro.add(spaceMode.player); ship.target = spaceMode.player; ship.state = 'attack'; }
+        g.comms.dialog(npc,ok?'giveIn':'fight');
         this.dlgButtons = [{ label: 'Close', fn: () => this.close() }]; $('.acts', this.overlay).innerHTML = '<button data-a="dlg" data-v="0">Close</button>';
       } },
       { label: 'End transmission', fn: () => this.close() },
     ];
     this.dialog(`${ship.name}`, `${ship.hc.name} · Captain ${esc(npc.name)} · ${fac ? esc(fac.name) : 'Independent'}`, `“${esc(line.greet)}”`, btns, this.portrait(npc));
+    g.comms.dialog(npc,line.greetKey);
   }
   demandChance(ship) { const P = this.game.player; return Math.max(0.05, Math.min(0.9, 0.25 + (P.skills.intimidate || 0) * 0.15 + (P.level - ship.level) * 0.05 - (ship.hc.size - 1) * 0.2)); }
   openShop(title, stock) {
@@ -907,6 +917,7 @@ export class UI {
       <h3>Sound</h3><div class="muted small">Music${g.music.nowPlaying() ? `: now playing <b>${g.music.nowPlaying()}</b>` : ''}</div><div class="seg">${vol('musicVol', 0.6, s.music === false)}</div>
       <div class="muted small">Sound effects</div><div class="seg">${vol('sfxVol', 1, false)}</div>
       <div class="muted small">Ambience &amp; engines · relative to sound effects</div><div class="seg">${vol('ambienceVol', 1, false)}</div>
+      <div class="muted small">Voices &amp; computer · relative to sound effects</div><div class="seg">${vol('voiceVol', 1, false)}</div>
       <div class="acts"><button data-a="${g.player ? 'pauseback' : 'titleback'}">Back</button></div></div>`);
   }
   controls() {
@@ -989,7 +1000,7 @@ UI.prototype.handlers = {
   rename() { const el = $('.svc:nth-child(6) span', this.overlay) || $('.svc span', this.overlay); const P = this.game.player; const n = ['Wayfarer', 'Lucky Star', 'Night Heron', 'Ember Wake', 'Second Chance', 'Quiet Storm', 'Long Odds', 'Vagrant Sun'][Math.floor(Math.random() * 8)]; P.ship.name = n; this.toast(`Ship renamed: ${n}`, '#9fd8ff'); this.refresh(); },
   train() { const g = this.game, c = this.trainCost(); if (g.player.credits >= c) { g.addCredits(-c); g.player.bought = (g.player.bought || 0) + 1; g.player.skillPoints++; this.toast('+1 skill point', '#b766ff'); } this.refresh(); },
   save() { this.game.save(true); },
-  bartalk(id) { const n = this.barNpcs.find(x => x.id === id); if (!n) return; const r = new RNG(Date.now()); const l = npcLine(this.game.U, n, r, this.game.U.systems[this.game.player.systemId].name); this.barLine = { id: n.id, text: `“${l.greet} ${l.rumor}”` }; this.refresh(); },
+  bartalk(id) { const n = this.barNpcs.find(x => x.id === id); if (!n) return; const r = new RNG(Date.now()); const l = npcLine(this.game.U, n, r, this.game.U.systems[this.game.player.systemId].name); this.barLine = { id: n.id, text: `“${l.greet} ${l.rumor}”` }; this.refresh(); this.game.comms.dialog(n,l.greetKey,l.rumorKey); },
   scanfilter(id) {
     if (!this.land || !this.game.player.mineralFilter || !Object.hasOwn(filters, id)) return;
     this.land.filter = id;
@@ -1023,7 +1034,7 @@ UI.prototype.handlers = {
   toggleFps() { this.game.settings.showFps = !this.game.settings.showFps; this.game.persistSettings(); this.graphics(); },
   toggleAuto() { const g = this.game; g.settings.autoQuality = !g.settings.autoQuality; if (!g.settings.autoQuality) { g.governor.scale = 1; g.applyResolution(); } g.persistSettings(); this.graphics(); },
   gfx() { this.graphics(); },
-  setvol(v) { const g = this.game, [key, val] = v.split(':'), n = +val; if (key === 'musicVol') { g.settings.music = n > 0; if (n > 0) g.settings.musicVol = n; } else if (key === 'ambienceVol') { g.settings.ambienceVol = n; } else { g.settings.sfxVol = n; g.audio.vol = 0.35 * n; if (g.audio.master) g.audio.master.gain.value = g.audio.vol; } g.persistSettings(); this.graphics(); },
+  setvol(v) { const g = this.game, [key, val] = v.split(':'), n = +val; if (key === 'musicVol') { g.settings.music = n > 0; if (n > 0) g.settings.musicVol = n; } else if (key === 'ambienceVol' || key === 'voiceVol') { g.settings[key] = n; } else { g.settings.sfxVol = n; g.audio.vol = 0.35 * n; if (g.audio.master) g.audio.master.gain.value = g.audio.vol; } g.persistSettings(); this.graphics(); },
   setq(v) { const g = this.game; g.settings.quality = v === 'auto' ? 'auto' : +v; delete g.settings.autoTier; g.governor.scale = 1; g.setTier(v === 'auto' ? detectTier(g.renderer) : +v, false); g.applyResolution(); g.persistSettings(); this.graphics(); },
   quit() { this.game.save(false); location.reload(); },
   continue() { this.game.loadGame(); },

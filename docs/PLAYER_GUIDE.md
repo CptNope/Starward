@@ -621,6 +621,8 @@ In menus, the D-pad or left stick moves the highlight, **A** selects, **B** goes
 ## Graphics, saving and troubleshooting
 
 - Open **Pause → Graphics & sound** and adjust **Ambience & engines** to hear footsteps and combat more clearly. The sound effects volume applies to both groups. Music has its own volume.
+- **Voices & computer** sets speech volume relative to sound effects. Turn it off to read conversations silently. Procedural system names, faction names and trade details appear in full in the dialogue.
+- Ask a resident **Any tips for a visitor?** for local advice. Crew talk while on watch and acknowledge orders in the field. The computer warns you about shield loss, critical hull damage and hazardous exposure.
 - Distant calls come from living creatures. Turn toward a call until you hear it centred. When an animal winds up to attack, dodge before the swipe. Lowering ambience leaves nearby threats, footsteps and weapon sounds audible.
 - A passing shot whistles on the side it missed. Listen for muffled gunfire behind cover. Boots change with the terrain and splash in shallow water.
 - Switch to cockpit view for a quieter engine. On foot, listen for the ship's idle, the settlement crowd or the echo from a nearby ruin. Shelter muffles rain and wind.

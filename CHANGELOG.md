@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Settlement ambience and voices
+
+- Add district and building ambience, radio effects and computer tones made in ComfyUI.
+- Voice NPC greetings, news, hails and crew conversations. Ask settlement staff for advice about their work.
+- Add positional conversations, crew order acknowledgements and ship computer announcements. Include 200 offline Windows speech recordings, a voice volume control and playback checks.
+
 ## Unreleased — Wildlife and spatial combat audio
 
 - Add 42 ComfyUI sounds for seven creature types, eight walking surfaces, shallow water and close combat.
@@ -70,6 +76,12 @@
 - Add 72 Blender actions to the eight crew models, with seated meals, bunk rest, console work, repairs, inventory checks and conversation gestures.
 - Bring the same tools and tablets to staffed shelters. Talk to a crew member in an animated close-up while the world stays paused.
 - Add adjustable seats, open occupied berths and a crew mode for the offline animation viewer.
+
+## Unreleased — Settlement ambience and voices
+
+- Add district and building ambience, radio effects and computer tones made in ComfyUI.
+- Voice NPC greetings, news, hails and crew conversations. Ask settlement staff for advice about their work.
+- Add positional conversations, crew order acknowledgements and ship computer announcements. Include 200 offline Windows speech recordings, a voice volume control and playback checks.
 
 ## Unreleased — Wildlife and spatial combat audio
 

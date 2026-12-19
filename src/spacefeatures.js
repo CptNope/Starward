@@ -155,7 +155,7 @@ export function updateSignals(mode, dt) {
     if (!sig.mesh || p.pos.distanceTo(sig.pos) > 400) { mode.scan = null; g.ui.toast('Scan interrupted — stay close to the anomaly', '#ff7a5a'); }
     else {
       mode.scan.t += dt;
-      if (mode.scan.t >= 5) { finishScan(mode, sig); mode.scan = null; }
+      if (mode.scan.t >= 5) { finishScan(mode, sig); mode.scan = null; g.comms.computer('scanDone'); }
     }
   }
   mode.signals = mode.signals.filter(s => !(s.resolved && !s.mesh && (s.done || !s.watch)));

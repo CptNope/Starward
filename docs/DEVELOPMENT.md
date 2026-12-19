@@ -248,6 +248,16 @@ For creature, boot and projectile sounds, generate the entries in [wild-audio.js
 
 Run `node tests/wild-audio.mjs` and `python tests/wild-audio-test.py` on the served build. Also run the soundscape and field tests. Check the stereo image with headphones by turning during a call, crossing a shallow pool and listening to a shooter around a corner. Distant calls use the ambience level. Threat cues and movement go through the main sound effects level.
 
+### Settlement and voice production
+
+Generate the [settlement effects](../tools/settlement-audio.json) with the same local sprite-tools ComfyUI graph. Pack them using `python tools/soundscapes.py path/to/sprite-tools path/to/takes settlement-audio`. Commit `plaza.mp3`, `services.mp3` and `src/settlement-cues.js` together.
+
+Spoken English uses the installed Windows voices listed in [voices.json](../tools/voices.json). From the repository root in Windows PowerShell 5.1, run `./tools/voices.ps1 -Stage ../takes/lines` followed by `python tools/voices.py path/to/sprite-tools ../takes/lines` in the audio environment. The second step normalizes the takes, processes the computer voice, writes mono MP3s under `sfx/` and builds `src/voice-cues.js`. Commit the table with all speech banks. The browser plays local recordings and requires no system speech service. Keep the numbered greeting and rumor keys aligned with the templates in `src/gen/universe.js`. Text can include generated proper names that the recorded summaries omit.
+
+Run `node tests/comms.mjs` and `python tests/comms-test.py` against a served build. Check that replacing a line cancels the earlier recording, leaving a conversation stops speech, and missing speech files leave the text usable.
+
+### Surface checks
+
 Run `node tests/surface-light.mjs` when changing sun tracking, instance lists, gust uniforms or mineral yields. Shadow maps use 1024² on Medium and 2048² on High. Low uses only the ground shading pass. Keep sceneryWindow limited to static batches with no per-instance colour or other auxiliary buffers. Run `python tests/coast-touch.py` on the served game to exercise mining with a nearly full hold and record frame statistics.
 
 Run `node tests/weathering.mjs` for rock geometry, weather curves, roof bounds and pirate camp batches. Keep environmental effects on the gameplay clock in atmosphere.js. The gradient in strata.js changes only the shading normal. Alter surface.js for changes to the actual terrain. Pirate decoration receives the original building dimensions from ground.js and consumes no gameplay rolls.

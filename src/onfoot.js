@@ -284,6 +284,7 @@ export class OnFootMode {
     this.camera.fov=70;
     this.camera.updateProjectionMatrix();
     this.intro={t:0,progress:1,done};
+    this.game.comms.computer('launch');
     this.updateIntro(0);
   }
   updateIntro(dt) {
@@ -316,6 +317,7 @@ export class OnFootMode {
       it.done();
     } else {
       dockPose(this.env.shipMesh,this.env.shipRest,1);
+      this.game.comms.computer('landed');
       this.updateCamera(0);
     }
   }

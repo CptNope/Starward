@@ -6,6 +6,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { genUniverse, getSystem, dist } from './gen/universe.js';
 import { genItem } from './gen/items.js';
 import { newPlayer, gainXP, shipStats, changeRep, cargoUsed, SHIP_SLOTS, PERSONAL_SLOTS, slotAccepts } from './player.js';
+import { Comms } from './comms.js';
 import { announcePromotion } from './away.js';
 import { restoreStanding } from './supplier.js';
 import { tickRoutes } from './routes.js';
@@ -74,8 +75,9 @@ class Game {
     this.input.onLockLost = () => { if (this.mode && !this.ui.modal && !this.jumping && !this.touch.active) { this.lockLostAt = performance.now(); this.ui.pause(); } };
     this.input.onKey = () => { if (this.touch.active) { this.touch.active = false; this.input.touchActive = false; document.body.classList.remove('is-touch'); this.touch.refreshVisible(); } };
     this.audio = new Audio();
+    this.comms = new Comms(this);
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) this.audio.ambience?.update(null,0);
+      if (document.hidden) { this.audio.ambience?.update(null,0); this.comms.stop(); }
     });
     this.music = new Music(this);
     if (this.settings.sfxVol !== undefined) this.audio.vol = 0.35 * this.settings.sfxVol;
@@ -211,6 +213,7 @@ class Game {
       if (m.jumpSpool) return;
       if (this.ui.modal) this.ui.close();
       m.jumpSpool = { sysId, t: JUMP_SPOOL };
+      this.comms.computer('spool');
       return this.ui.toast(`Hostiles close — emergency jump in ${JUMP_SPOOL} seconds. Hold on!`, '#ffd34d');
     }
     this.doJump(sysId);
@@ -221,6 +224,7 @@ class Game {
     if (this.ui.modal) this.ui.close();
     m.savePlayerShip();
     this.ui.warpFx(true); this.audio.warp();
+    this.comms.computer('jump');
     this.jumping = true;
     setTimeout(() => {
       this.startSpace(sysId, { type: 'warp' });
@@ -244,6 +248,7 @@ class Game {
     if (healed) this.ui.toast(healed + ' crew treated at the station', '#7ee08a');
     this.ui.sel = null;
     this.ui.openStation(station, space, 'market');
+    this.comms.computer('dock');
     this.save(false);
   }
   land(space, planet, site = null) {
@@ -309,6 +314,7 @@ class Game {
     parent.aimDir = null;
     this.input.vc.x = this.input.vc.y = 0;
     parent.updateCamera(0);
+    if (helm) this.comms.computer('helm');
     this.ui.toast('Helm controls online', '#7ee08a');
   }
   board(space, ship, peaceful) {
@@ -316,6 +322,7 @@ class Game {
     this.boardingShip = ship;
     const env = makeInteriorEnv(this, space, ship, peaceful);
     this.pushFoot(env);
+    this.comms.computer('interior');
   }
   pushFoot(env) {
     const f = new OnFootMode(this, env);
@@ -547,6 +554,7 @@ class Game {
     } else if (this.mode) this.renderFrame(this.mode.scene, this.mode.camera);
     const quiet = document.hidden || this.jumping || ui.modal || !this.audio.vol;
     this.audio.ambience?.update(quiet ? null : this.mode, this.settings.ambienceVol ?? 1);
+    this.comms.update();
     this.music.update(raw > 0.25 ? 0.05 : raw);
     inp.endFrame();
   }

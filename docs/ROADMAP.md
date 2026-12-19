@@ -55,6 +55,7 @@
 - [x] Combat polish · Weapon response, cover, impacts, enemy reactions, sound and exploration HUD
 - [x] Sound polish · Eight biome soundscapes, weather, ship engines, landing gear and interior machinery
 - [x] Sound polish · Creature voices, distant wildlife, biome footsteps and spatial combat
+- [x] Sound polish · Settlement districts, voiced conversations, crew chatter and ship announcements
 - [ ] 0.20 · Prototype settlement emergencies and time-limited relief contracts
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
@@ -451,6 +452,16 @@ Patrols alternate with feeding and rest. A flyer can glide between wingbeats. On
 **Combat.** Hear where enemies are aiming, which side a shot passed and where it hit. Cover muffles reports and impacts. A near miss uses the part of the projectile path actually travelled. Kinetic rounds can ring against hard cover. In flight, nearby fire, shield impacts and blasts follow camera roll, with quieter high frequencies inside the cockpit.
 
 **Review.** The [42 ComfyUI cues](../tools/wild-audio.json) occupy three new banks. [Audio checks](../tests/wild-audio.mjs) exercise surfaces, callers, cover, near misses and ship orientation. The [browser test](../tests/wild-audio-test.py) checks directional calls, attack timing, hits, death, footsteps, fallback sound and pausing.
+
+### Sound polish · Voices and settlements
+
+**On the ground.** Exchanges, research colonies and mining towns have different background sounds. Walk toward a bazaar, workshop, clinic, relay or freight berth to bring its machinery and activity into the foreground. Nearby residents trade short remarks. Ask **Any tips for a visitor?** for advice that depends on the resident’s job.
+
+**Conversations.** Characters keep the same voice across greetings, news, ship hails, bar encounters, recruitment and crew conversations. A few lines use a shorter spoken version while the written dialogue retains generated names and cargo details. Crew portraits switch from talking to listening with the recorded line.
+
+**On duty.** Working crew speak near their assigned equipment and exchange remarks during breaks. Away teams acknowledge orders and call out injuries and recoveries. The computer reports transitions, scans and threats. An urgent warning can interrupt idle chatter. Change **Voices & computer** under **Graphics & sound** without changing the ambient mix.
+
+**Production and review.** The [12 ComfyUI effects](../tools/settlement-audio.json) include district loops, building sounds and communication tones. [200 offline speech recordings](../tools/voices.json) use two Windows character voices and a third for the computer. Run the [voice checks](../tests/comms.mjs) and [browser walkthrough](../tests/comms-test.py) to check timing, interruptions, muted dialogue and live settlement conversations.
 
 **Backlog.** Settlement emergencies and relief contracts remain unstarted.
 

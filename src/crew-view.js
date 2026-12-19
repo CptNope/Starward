@@ -31,7 +31,7 @@ export function crewView(game, c) {
   }
   let elapsed = 0, speaking = 0;
   const view = {
-    say(text) { elapsed = 0; speaking = THREE.MathUtils.clamp(text.length/24,2.35,5.8); },
+    say(text,duration) { elapsed = 0; speaking = duration ?? THREE.MathUtils.clamp(text.length/24,2.35,5.8); },
     draw(dt) {
       elapsed += dt;
       const upright = innerWidth<=700 && innerHeight>innerWidth;

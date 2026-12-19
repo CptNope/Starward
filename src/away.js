@@ -81,6 +81,7 @@ export function award(game, c, xp, a) {
 }
 
 export function announcePromotion(game,c,a) {
+  if (a?.alive) game.comms?.crew(c,'promoted');
   game.ui.toast(c.name + ' promoted to ' + grades[rank(c)], '#ffd34d');
   if (a) {
     a.hpMax = fieldStats(c).hp;
@@ -91,6 +92,7 @@ export function announcePromotion(game,c,a) {
 
 export function down(m, a) {
   injured(a.npc);
+  m.game.comms?.crew(a.npc,'down');
   a.target = null;
   a.hp = 0;
   a.fall = startFall(a.mesh, 'Down',m.env);
@@ -100,6 +102,7 @@ export function down(m, a) {
 export function rescue(m, a) {
   if (!m.party.includes(a) || a.alive || a.pos.distanceTo(m.me.pos) > 3.2) return;
   if (!revive(m.game.player, a.npc)) return m.game.ui.toast('A medkit is required', '#ff9966');
+  m.game.comms?.crew(a.npc,'rescue');
   a.hp = a.hpMax * a.npc.condition;
   a.alive = true;
   if (a.fall) { resetFall(a.fall); a.fall = null; }
@@ -115,6 +118,7 @@ export function command(m, order) {
   for (const a of m.party) {
     a.target = null; a.path.length = 0; a.nextRoute = 0; a.reaction = 0;
   }
+  m.game.comms?.crew(m.party.find(a=>a.alive)?.npc,order);
   m.game.ui.toast('Away team · ' + orders[order], '#92f3ff');
 }
 

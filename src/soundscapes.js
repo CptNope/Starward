@@ -1,5 +1,6 @@
 import { front, underRoof } from './atmosphere.js';
 import { direction } from './field-sound.js';
+import { settlementCues } from './settlement-cues.js';
 import { wildCues } from './wild-cues.js';
 import { ambienceCues } from './ambience-cues.js';
 
@@ -49,8 +50,23 @@ export function soundscapeMix(m) {
       add('idle',.18,.93);
     } else {
       add('idle',.19*clamp(1-distance(pos,env.pad)/30)*level,.84,1200,balance(m,env.pad));
-      for (const {center} of env.towns)
-        add('port',.19*clamp(1-distance(pos,center)/70),.91,950,balance(m,center));
+      for (const town of env.towns) {
+        const d=distance(pos,town.center);
+        if (d>74) continue;
+        const near=clamp(1-d/57), pan=balance(m,town.center);
+        add('port',.13*clamp(1-d/74),.91,950,pan);
+        if (!town.district) continue;
+        const district={food:'exchange',med:'outpost',ore:'quarry'}[town.district.trade];
+        add(district,.18*near,.94+(town.seed%7)*.016,cover?1900:6900,pan);
+        const locals=[
+          ['bazaar',town.people[0],.24], ['infirmary',town.people[1],.105],
+          ['fabrication',town.breaker,.18], ['antenna',town.relay,.32], ['freight',town.receiving,.15],
+        ];
+        for (const [key,point,volume] of locals) {
+          const proximity=clamp(1-distance(pos,point)/14);
+          add(key,volume*proximity,1,1500+7700*proximity,balance(m,point));
+        }
+      }
       for (const site of env.sites) if (site.kind==='ruins')
         add('ruins',.19*clamp(1-distance(pos,site)/62)*level,.82,cutoff,balance(m,site));
     }
@@ -95,7 +111,7 @@ export class Soundscapes {
     }).catch(()=>this.banks.set(bank,false));
   }
   start(id,{gain,rate=1,cutoff=16000,pan=0,effect=false}) {
-    const [bank,at,length,loop]=ambienceCues[id] || wildCues[id];
+    const [bank,at,length,loop]=ambienceCues[id] || wildCues[id] || settlementCues[id];
     this.load(bank);
     const buffer=this.banks.get(bank);
     if (!buffer || at+length>buffer.duration || gain<=0) return;

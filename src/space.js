@@ -84,18 +84,23 @@ class Ship {
   }
   hit(dmg, dtype, src) {
     if (!this.alive) return;
+    const hadShield=this.shield>0, healthy=this.hull>this.st.hullMax*.25;
     const dt = DAMAGE_TYPES[dtype] || DAMAGE_TYPES.energy;
     this.lastHit = this.mode.time;
     let ionHit = dtype === 'ion';
     if (this.shield > 0) {
       const sd = dmg * dt.shield;
-      if (sd <= this.shield) { this.shield -= sd; this.onDamaged(src); return; }
+      if (sd < this.shield) { this.shield -= sd; this.onDamaged(src); return; }
       dmg = (sd - this.shield) / dt.shield; this.shield = 0;
     }
     let hd = dmg * dt.hull * (100 / (100 + (this.st.armor || 0) * 4));
     this.hull -= hd;
     this.onDamaged(src);
     if (this.hull <= 0) this.mode.shipDown(this, src, ionHit);
+    else if (this.isPlayer) {
+      if (healthy && this.hull<=this.st.hullMax*.25) this.mode.game.comms.computer('hull');
+      else if (hadShield && !this.shield) this.mode.game.comms.computer('shield');
+    }
   }
   onDamaged(src) {
     const owner = src && src.owner;
@@ -498,9 +503,9 @@ export class SpaceMode {
     if (inp.pressed('KeyC') || inp.gpPressed(10)) {
       if (this.cruiseOn) this.cruiseOn = false;
       else if (this.enemiesNear(2200)) g.ui.toast('Cruise blocked — hostiles nearby', '#ff7a5a');
-      else { this.cruiseOn = true; g.ui.toast('Cruise drive engaged', '#9fd8ff'); }
+      else { this.cruiseOn = true; g.comms.computer('cruise'); g.ui.toast('Cruise drive engaged', '#9fd8ff'); }
     }
-    if (this.cruiseOn && this.time - p.lastHit < 0.5) { this.cruiseOn = false; g.ui.toast('Cruise interrupted!', '#ff7a5a'); }
+    if (this.cruiseOn && this.time - p.lastHit < 0.5) { this.cruiseOn = false; g.comms.computer('interrupt'); g.ui.toast('Cruise interrupted!', '#ff7a5a'); }
     this.cruise = THREE.MathUtils.lerp(this.cruise, this.cruiseOn ? 1 : 0, 1 - Math.exp(-(this.cruiseOn ? 0.8 : 3) * dt));
     let speed = st.speed * p.throttle * (p.boosting ? st.boost : 1);
     speed = THREE.MathUtils.lerp(speed, st.speed * st.cruise, this.cruise);
@@ -602,6 +607,7 @@ export class SpaceMode {
   // Landing: pick a site on the survey map, then the ship dives into the atmosphere on its own.
   beginLanding(pl) { this.jumpSpool = null; this.game.ui.landing(this, pl); }
   startDescent(pl, site) {
+    this.game.comms.computer('approach');
     this.descent = { pl, site, t: 0 }; this.cruiseOn = false; this.cruise = 0;
     this.game.ui.toast(`Beginning descent to ${pl.data.name}`, '#9fd8ff');
   }
