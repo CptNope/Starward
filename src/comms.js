@@ -79,6 +79,7 @@ export class Comms {
     const turn=this.current;
     if (!turn) return;
     this.current=null;
+    turn.view?.listen();
     if (turn.amp) {
       const t=this.game.audio.ctx.currentTime;
       turn.amp.gain.setTargetAtTime(0,t,.012);
@@ -91,7 +92,11 @@ export class Comms {
       !g.mode?.death && !document.hidden && !!this.volume;
   }
   dialog(npc,key,second) {
-    this.say('dialog',[{npc,key},...(second?[{npc,key:second}]:[])]);
+    const view=this.game.ui.crewView;
+    const started=this.say('dialog',[{npc,key},...(second?[{npc,key:second}]:[])]);
+    // Hold the mouth closed during decoding. With sound off the same
+    // performance runs on the animation clock instead.
+    view?.reply(key,started,second);
   }
   computer(key) {
     const isAlert=urgent.has(key);
@@ -112,20 +117,25 @@ export class Comms {
       !parts.length || parts.some(p=>!lines[p.key]) ||
       (this.current && this.valid(this.current) && rank[this.current.kind]>rank[kind])) return false;
     this.stop();
-    const turn=this.current={kind,mode,modal:g.ui.modal,parts,sources:[],started:ctx.currentTime};
+    const turn=this.current={kind,mode,modal:g.ui.modal,parts,sources:[]};
+    if (kind==='dialog') turn.view=g.ui.crewView;
     this.play(turn,0);
     return true;
   }
   async play(turn,i) {
     const {game:g}=this, {ctx,ambience,master}=g.audio;
     const {key,npc,pos}=turn.parts[i];
+    turn.index=i;
+    turn.started=ctx.currentTime;
+    turn.key=null;
     const line=lines[key], [bank,at,length]=line[voiceFor(npc)];
     const buffer=await this.load(bank);
     if (!this.valid(turn)) return;
     const background=turn.kind==='ambient';
-    if (!buffer || at+length>buffer.duration || (i===0 && ctx.currentTime-turn.started>4) ||
+    if (!buffer || at+length>buffer.duration || ctx.currentTime-turn.started>4 ||
       (background && !speakers(turn.mode).some(a=>a.npc===npc && a.pos.distanceTo(turn.mode.me.pos)<19))) {
       this.stop();
+      turn.view?.reply(key,false,turn.parts[i+1]?.key);
       return;
     }
     const now=ctx.currentTime;
@@ -165,17 +175,25 @@ export class Comms {
     src.onended=()=>{
       amp.disconnect(); pan?.disconnect();
       if (!this.valid(turn)) return;
-      if (i+1<turn.parts.length) this.play(turn,i+1);
+      turn.view?.listen();
+      if (i+1<turn.parts.length) {
+        turn.view?.reply(turn.parts[i+1].key,true);
+        this.play(turn,i+1);
+      }
       else this.current=null;
     };
     src.start(now+delay,at,length);
-    if (turn.kind==='dialog') g.ui.crewView?.say(line.text,length/rate+delay);
+    if (turn.kind==='dialog') turn.view?.sync(key,ctx,now+delay,length,rate);
     else if (!captioned.has(key)) g.ui.toast((npc?.name || 'Ship computer')+' · '+line.text,turn.kind==='alert'?'#ffae77':'#9adce8');
   }
   update() {
     const g=this.game,m=g.mode,ctx=g.audio.ctx;
-    if (this.current && (!this.valid(this.current) ||
-      (!this.current.key && ctx.currentTime-this.current.started>4))) this.stop();
+    const turn=this.current;
+    if (turn && !this.valid(turn)) this.stop();
+    else if (turn && !turn.key && ctx.currentTime-turn.started>4) {
+      this.stop();
+      turn.view?.reply(turn.parts[turn.index].key,false,turn.parts[turn.index+1]?.key);
+    }
     if (!ctx || !m || m.death || !this.volume || document.hidden) {
       this.scene=null;
       return;

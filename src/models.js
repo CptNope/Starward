@@ -237,56 +237,60 @@ export function buildCharacter(sp, seed, outfit = 0x445566, opts = {}) {
     if (opts.boss) spine.add(_m(new THREE.ConeGeometry(0.06 * w, 0.26 * h, 4).rotateZ(-s * 0.5), am, x + s * 0.12 * w, y + 0.14 * h, 0));
   }
   spine.add(_m(new THREE.CylinderGeometry(0.1 * w, 0.12 * w, 0.14 * h, 6), sm, 0, 0.9 * h, 0)); // neck
-  const head = _joint(spine, 0, 1.03 * h, 0); ud.head = head; // baked into the spine segment
-  let hm;
-  if (sp.head === 'long') hm = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.35, 3, 8), sm);
-  else if (sp.head === 'flat') hm = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.3, 0.45), sm);
-  else if (sp.head === 'crest') hm = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.7, 7), sm);
-  else if (sp.head === 'dome') { hm = new THREE.Mesh(new THREE.SphereGeometry(0.36, 10, 8), sm); hm.scale.y = 1.25; }
-  else hm = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), sm);
-  head.add(hm);
-  // headgear: helmets only fit rounded heads; other species wear a brow band and ear pieces
-  const [hx, hy, hz] = HEAD_BOX[sp.head] || HEAD_BOX.round;
-  const roundish = sp.head === 'round' || sp.head === 'dome' || !HEAD_BOX[sp.head];
-  let helm = kit.helm; if (helm !== 'none' && !roundish) helm = 'band';
-  const visorDown = helm === 'full' || (helm === 'pilot' && r.chance(0.5));
-  const shell = (sx, sy, sz, m, zo = 0.07, yo = 0.03) => head.add(_m(new THREE.SphereGeometry(1, fine ? 10 : 7, fine ? 7 : 5).scale(hx * sx, hy * sy, hz * sz), m, 0, yo, zo));
-  if (helm === 'full') {
-    shell(1.2, 1.16, 1.22, am, 0, 0.01);
-    head.add(_box(hx * 1.5, hy * 0.3, 0.08, vm, 0, 0.04, -hz * 1.17)); head.add(_box(hx * 0.3, hy * 0.5, 0.08, vm, 0, -hy * 0.3, -hz * 1.13)); // T visor
-    for (const s of [-1, 1]) head.add(_m(new THREE.CylinderGeometry(hx * 0.22, hx * 0.22, 0.06, 7).rotateZ(Math.PI / 2), um, s * hx * 1.18, -hy * 0.1, hz * 0.2));
-    head.add(_m(new THREE.SphereGeometry(1, 8, 5).scale(hx * 0.95, hy * 0.6, hz * 0.6), dm, 0, -hy * 0.5, -hz * 0.74)); // faceplate
-    for (const s of [-1, 1]) head.add(_m(new THREE.CylinderGeometry(hx * 0.16, hx * 0.16, 0.1, 6).rotateX(Math.PI / 2), um, s * hx * 0.42, -hy * 0.62, -hz * 1.12)); // filters
-  } else if (helm === 'pilot') {
-    shell(1.16, 1.14, 1.16, am);
-    head.add(_box(hx * 1.7, hy * 0.36, 0.07, vm, 0, visorDown ? hy * 0.14 : hy * 0.66, visorDown ? -hz * 1.0 : -hz * 0.84));
-    head.add(_box(0.05, hy * 1.2, hz * 1.9, tm, 0, hy * 0.62, 0.07)); // stripe over the crown
-    for (const s of [-1, 1]) head.add(_m(new THREE.CylinderGeometry(hx * 0.2, hx * 0.2, 0.05, 7).rotateZ(Math.PI / 2), um, s * hx * 1.14, 0, 0.1));
-  } else if (helm === 'cap') {
-    head.add(_m(new THREE.SphereGeometry(1, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(hx * 1.14, hy * 0.8, hz * 1.14), kit.white ? am : tm, 0, hy * 0.36, 0));
-    head.add(_box(hx * 1.7, 0.035, hz * 0.9, kit.white ? am : tm, 0, hy * 0.38, -hz * 1.1)); // brim
-    head.add(_box(hx * 1.5, hy * 0.24, 0.05, dm, 0, hy * 0.62, -hz * 1.0)); for (const s of [-1, 1]) head.add(_box(hx * 0.5, hy * 0.2, 0.03, vm, s * hx * 0.38, hy * 0.62, -hz * 1.04)); // goggles
-  } else if (helm === 'hood') {
-    shell(1.2, 1.2, 1.3, um, 0.1, 0.04);
-    head.add(_m(new THREE.TorusGeometry(hx * 0.95, hx * 0.36, 5, 8).rotateX(Math.PI / 2), tm, 0, -hy * 1.05, 0.02)); // scarf
-  } else if (helm === 'band') {
-    head.add(_box(hx * 2.1, 0.07, 0.06, am, 0, hy * 0.5, -hz * 0.98)); head.add(_box(hx * 1.6, hy * 0.9, 0.06, am, 0, 0, hz * 1.02));
-    for (const s of [-1, 1]) head.add(_m(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 7).rotateZ(Math.PI / 2), dm, s * hx * 1.04, 0, 0));
-    head.add(_box(0.05, 0.05, 0.05, lm, hx * 1.04, 0.12, 0));
-  } else if (sp.id === 0 && variant !== 2) { // human hair
-    const hair = mat(r.pick(HAIR), { metal: 0, rough: 0.9 });
-    shell(1.08, 1.06, 1.1, hair, 0.06, 0.05);
-    if (variant === 1) head.add(_m(new THREE.SphereGeometry(hx * 0.42, 6, 5), hair, 0, hy * 0.5, hz * 1.1)); // bun
-  }
-  if (opts.boss && (helm === 'full' || helm === 'pilot')) head.add(_m(wing({ span: hy * 0.75, cr: hz * 1.6, ct: hz * 0.5, sweep: hz * 0.5, t: 0.05 }).rotateZ(Math.PI / 2), lm, 0, hy * 0.95, -hz * 0.1)); // crest
-  const front = { long: 0.21, flat: 0.22, crest: 0.15, dome: 0.34 }[sp.head] ?? 0.26; // eyes sit on the face, not inside it
-  const em = mat(0x111111, { emissive: sp.id === 0 ? 0x000000 : new THREE.Color().setHSL(r.next(), 1, 0.5).getHex(), ei: 1.5 });
-  if (!visorDown) for (let i = 0; i < sp.eyes; i++) {
-    const e = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), em);
-    e.position.set((i - (sp.eyes - 1) / 2) * 0.13, 0.05 + (sp.eyes > 2 && i % 2 ? 0.08 : 0), -front); head.add(e);
-  }
-  for (let i = 0; i < sp.horns; i++) {
-    const hn = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.35, 5), mat(sp.color2)); hn.position.set(sp.horns === 1 ? 0 : (i ? 0.18 : -0.18), hy + 0.06, 0); hn.rotation.z = sp.horns === 1 ? 0 : (i ? -0.4 : 0.4); head.add(hn);
+  const head = _joint(spine, 0, 1.03 * h, 0); ud.head = head; // portrait heads attach after the suit is baked
+  if (opts.portrait) {
+    head.position.y = .82*h; // same 1.87 neck pivot as the Blender armature
+  } else {
+    let hm;
+    if (sp.head === 'long') hm = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.35, 3, 8), sm);
+    else if (sp.head === 'flat') hm = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.3, 0.45), sm);
+    else if (sp.head === 'crest') hm = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.7, 7), sm);
+    else if (sp.head === 'dome') { hm = new THREE.Mesh(new THREE.SphereGeometry(0.36, 10, 8), sm); hm.scale.y = 1.25; }
+    else hm = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), sm);
+    head.add(hm);
+    // headgear: helmets only fit rounded heads; other species wear a brow band and ear pieces
+    const [hx, hy, hz] = HEAD_BOX[sp.head] || HEAD_BOX.round;
+    const roundish = sp.head === 'round' || sp.head === 'dome' || !HEAD_BOX[sp.head];
+    let helm = kit.helm; if (helm !== 'none' && !roundish) helm = 'band';
+    const visorDown = helm === 'full' || (helm === 'pilot' && r.chance(0.5));
+    const shell = (sx, sy, sz, m, zo = 0.07, yo = 0.03) => head.add(_m(new THREE.SphereGeometry(1, fine ? 10 : 7, fine ? 7 : 5).scale(hx * sx, hy * sy, hz * sz), m, 0, yo, zo));
+    if (helm === 'full') {
+      shell(1.2, 1.16, 1.22, am, 0, 0.01);
+      head.add(_box(hx * 1.5, hy * 0.3, 0.08, vm, 0, 0.04, -hz * 1.17)); head.add(_box(hx * 0.3, hy * 0.5, 0.08, vm, 0, -hy * 0.3, -hz * 1.13)); // T visor
+      for (const s of [-1, 1]) head.add(_m(new THREE.CylinderGeometry(hx * 0.22, hx * 0.22, 0.06, 7).rotateZ(Math.PI / 2), um, s * hx * 1.18, -hy * 0.1, hz * 0.2));
+      head.add(_m(new THREE.SphereGeometry(1, 8, 5).scale(hx * 0.95, hy * 0.6, hz * 0.6), dm, 0, -hy * 0.5, -hz * 0.74)); // faceplate
+      for (const s of [-1, 1]) head.add(_m(new THREE.CylinderGeometry(hx * 0.16, hx * 0.16, 0.1, 6).rotateX(Math.PI / 2), um, s * hx * 0.42, -hy * 0.62, -hz * 1.12)); // filters
+    } else if (helm === 'pilot') {
+      shell(1.16, 1.14, 1.16, am);
+      head.add(_box(hx * 1.7, hy * 0.36, 0.07, vm, 0, visorDown ? hy * 0.14 : hy * 0.66, visorDown ? -hz * 1.0 : -hz * 0.84));
+      head.add(_box(0.05, hy * 1.2, hz * 1.9, tm, 0, hy * 0.62, 0.07)); // stripe over the crown
+      for (const s of [-1, 1]) head.add(_m(new THREE.CylinderGeometry(hx * 0.2, hx * 0.2, 0.05, 7).rotateZ(Math.PI / 2), um, s * hx * 1.14, 0, 0.1));
+    } else if (helm === 'cap') {
+      head.add(_m(new THREE.SphereGeometry(1, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(hx * 1.14, hy * 0.8, hz * 1.14), kit.white ? am : tm, 0, hy * 0.36, 0));
+      head.add(_box(hx * 1.7, 0.035, hz * 0.9, kit.white ? am : tm, 0, hy * 0.38, -hz * 1.1)); // brim
+      head.add(_box(hx * 1.5, hy * 0.24, 0.05, dm, 0, hy * 0.62, -hz * 1.0)); for (const s of [-1, 1]) head.add(_box(hx * 0.5, hy * 0.2, 0.03, vm, s * hx * 0.38, hy * 0.62, -hz * 1.04)); // goggles
+    } else if (helm === 'hood') {
+      shell(1.2, 1.2, 1.3, um, 0.1, 0.04);
+      head.add(_m(new THREE.TorusGeometry(hx * 0.95, hx * 0.36, 5, 8).rotateX(Math.PI / 2), tm, 0, -hy * 1.05, 0.02)); // scarf
+    } else if (helm === 'band') {
+      head.add(_box(hx * 2.1, 0.07, 0.06, am, 0, hy * 0.5, -hz * 0.98)); head.add(_box(hx * 1.6, hy * 0.9, 0.06, am, 0, 0, hz * 1.02));
+      for (const s of [-1, 1]) head.add(_m(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 7).rotateZ(Math.PI / 2), dm, s * hx * 1.04, 0, 0));
+      head.add(_box(0.05, 0.05, 0.05, lm, hx * 1.04, 0.12, 0));
+    } else if (sp.id === 0 && variant !== 2) { // human hair
+      const hair = mat(r.pick(HAIR), { metal: 0, rough: 0.9 });
+      shell(1.08, 1.06, 1.1, hair, 0.06, 0.05);
+      if (variant === 1) head.add(_m(new THREE.SphereGeometry(hx * 0.42, 6, 5), hair, 0, hy * 0.5, hz * 1.1)); // bun
+    }
+    if (opts.boss && (helm === 'full' || helm === 'pilot')) head.add(_m(wing({ span: hy * 0.75, cr: hz * 1.6, ct: hz * 0.5, sweep: hz * 0.5, t: 0.05 }).rotateZ(Math.PI / 2), lm, 0, hy * 0.95, -hz * 0.1)); // crest
+    const front = { long: 0.21, flat: 0.22, crest: 0.15, dome: 0.34 }[sp.head] ?? 0.26; // eyes sit on the face, not inside it
+    const em = mat(0x111111, { emissive: sp.id === 0 ? 0x000000 : new THREE.Color().setHSL(r.next(), 1, 0.5).getHex(), ei: 1.5 });
+    if (!visorDown) for (let i = 0; i < sp.eyes; i++) {
+      const e = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), em);
+      e.position.set((i - (sp.eyes - 1) / 2) * 0.13, 0.05 + (sp.eyes > 2 && i % 2 ? 0.08 : 0), -front); head.add(e);
+    }
+    for (let i = 0; i < sp.horns; i++) {
+      const hn = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.35, 5), mat(sp.color2)); hn.position.set(sp.horns === 1 ? 0 : (i ? 0.18 : -0.18), hy + 0.06, 0); hn.rotation.z = sp.horns === 1 ? 0 : (i ? -0.4 : 0.4); head.add(hn);
+    }
   }
   if (sp.tail) { const tg = _joint(hips, 0, 0, 0.2 * w); const tl = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.95, 5).translate(0, -0.47, 0), sm); tg.rotation.x = -1.0; tg.add(tl); ud.tail = tg; segs.push([tg, new Set()]); }
 
@@ -317,11 +321,11 @@ export function buildCharacter(sp, seed, outfit = 0x445566, opts = {}) {
   // a ComfyUI-made hero model for this role, when one is loaded, takes over the rig before baking.
   // Keep held equipment separate from skinning and preserve the hand's muzzle anchor.
   const under = (o, p) => { for (let q = o; q; q = q.parent) if (q === p) return true; return false; };
-  const heroFile = heroRig('characters', heroKey, seed >>> 0, g, tint, trim, o => under(o, gun));
+  const heroFile = !opts.portrait && heroRig('characters', heroKey, seed >>> 0, g, tint, trim, o => under(o, gun));
   if (heroFile) ud.hero = heroFile;
   // Keep attachments separate during background loading. An actor can spawn
   // before its GLB has decoded and already be carrying gear when it arrives.
-  const pending = !heroFile && !Q.lambert;
+  const pending = !opts.portrait && !heroFile && !Q.lambert;
   if (pending && ud.gun) { ud.gun.removeFromParent(); bake(ud.gun); }
   for (const [grp, skip] of segs) bake(grp, skip);
   if (pending) {

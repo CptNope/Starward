@@ -1,5 +1,4 @@
 import { lines } from './voice-cues.js';
-import { crewView } from './crew-view.js';
 import { posts } from './base-duty.js';
 import { PACK_LIMIT } from './refit.js';
 import { NPC_ROLES, TIERS } from './data.js';
@@ -67,7 +66,6 @@ export function conversation(ui, c, esc) {
   const feeling = c.injured ? 'injured' : morale(c)<60 ? 'low' : trust(c)>=40 ? 'trust' : 'newCrew';
   const respond = (key,text=lines[key].text) => {
     ui.dlgText('“' + esc(text) + '”');
-    ui.crewView.say(text);
     g.comms.dialog(c,key);
   };
   ui.dialog(c.name, role(c).name + ' · ' + watch.status(c), '“' + esc(voice.greet) + '”', [
@@ -82,10 +80,7 @@ export function conversation(ui, c, esc) {
       } },
     { label: 'Crew assignments', fn: () => { ui.crewIndex = g.player.crew.indexOf(c); ui.openMenu('crew'); } },
     { label: 'Carry on', fn: () => ui.close() },
-  ]);
-  ui.overlay.querySelector('.dlg').classList.add('crew-dialog');
-  ui.crewView = crewView(g,c);
-  ui.crewView.say(voice.greet);
+  ], c);
   g.comms.dialog(c,voice.greetKey);
 }
 

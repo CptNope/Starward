@@ -43,6 +43,8 @@ try {
         if ($LASTEXITCODE) { throw 'Speech generation failed' }
         & $python -s tools/voices.py $Sprites $takes
         if ($LASTEXITCODE) { throw 'Speech packing failed' }
+        & $python -s tools/mouth-cues.py $takes
+        if ($LASTEXITCODE) { throw 'Dialogue timing failed' }
     }
 } finally {
     $env:PYTHONPATH=$oldPath

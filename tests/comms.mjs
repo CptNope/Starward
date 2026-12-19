@@ -118,4 +118,32 @@ assert.ok(!c.current);
 game.settings.voiceVol=0;
 c.dialog(actors[0].npc,'gruff0');
 assert.ok(!c.current);
+// A stalled request should start a silent performance, even during the
+// second half of a greeting. Finishing that request must not restart it.
+game.settings.voiceVol=1;
+const replies=[];
+game.ui.crewView={
+  reply:(...args)=>replies.push(args), listen:()=>{}, sync:()=>{},
+};
+c.load=()=>new Promise(r=>resolve=r);
+c.dialog(actors[1].npc,'gruff0','rumor0');
+ctx.currentTime+=5;
+c.update();
+assert.deepEqual(replies,[['gruff0',true,'rumor0'],['gruff0',false,'rumor0']]);
+assert.ok(!c.current);
+const plays=play.length;
+resolve({duration:100});
+await tick();
+assert.equal(play.length,plays);
+let first=true;
+c.load=()=>first ? (first=false,Promise.resolve({duration:100})) : new Promise(r=>resolve=r);
+c.dialog(actors[1].npc,'gruff0','rumor0');
+await tick();
+c.current.sources[0].onended();
+ctx.currentTime+=5;
+c.update();
+assert.deepEqual(replies[replies.length-1],['rumor0',false,undefined]);
+resolve({duration:100});
+await tick();
+assert.equal(play.length,plays+1);
 console.log('PASS 386 speech takes, 12 sound cues, districts, live speakers, priority, mute, missing files and late loads');

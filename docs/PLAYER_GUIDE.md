@@ -622,6 +622,8 @@ In menus, the D-pad or left stick moves the highlight, **A** selects, **B** goes
 
 - Open **Pause → Graphics & sound** and adjust **Ambience & engines** to hear footsteps and combat more clearly. The sound effects volume applies to both groups. Music has its own volume.
 - **Alien vocal effects** adjusts the extra resonance in alien voices. Turn it off to hear the same performances without the effect. Human characters and the ship computer are unaffected.
+- **Talking to people** brings up a close-up during crew check-ins, station bar conversations, direct encounters and ship hails. The world pauses while you read. Use **Say that again** at the bar to replay an introduction and its rumor. Returning to the bar keeps the last exchange in writing.
+- **Reduced motion** in your system or browser settings softens conversational gestures. Mouth movements continue with the sound off.
 - **Voices & computer** sets speech volume relative to sound effects. Turn it off to read conversations silently. Procedural system names, faction names and trade details appear in full in the dialogue.
 - Ask a resident **Any tips for a visitor?** for local advice. Crew talk while on watch and acknowledge orders in the field. The computer warns you about shield loss, critical hull damage and hazardous exposure.
 - Distant calls come from living creatures. Turn toward a call until you hear it centred. When an animal winds up to attack, dodge before the swipe. Lowering ambience leaves nearby threats, footsteps and weapon sounds audible.

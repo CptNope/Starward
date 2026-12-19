@@ -51,6 +51,10 @@ From the repository root, run `node tools/starward-blender/scripts/preview.mjs d
 
 Run `node tools/starward-blender/scripts/preview.mjs --crew dist/crew-preview.html` for the unarmed viewer with props. Run `python tests/living-test.py` on the served game to check the real furniture, prop transitions, dialogue and pause behavior.
 
+### Conversation close-ups
+
+Build an offline check with `node tools/starward-blender/scripts/dialogue-preview.mjs dist/dialogue.html`. Use the line selector to compare expressions. Review the neck at 1.87 in the rest pose and keep the crown clear of the camera through Talk and Listen. The game attaches an expressive head to a separate portrait instance and fits the collar to the spine. Recheck the cut in [portrait-face.js](../../src/portrait-face.js) when changing suit topology. Rebuild the mouth cues after recording changes using the [dialogue instructions](../../docs/DEVELOPMENT.md#dialogue-animation).
+
 ## Wildlife
 
 Use the creatures section of models/manifest.json. Start with a fresh stage. Omit the creature names to build all seven.

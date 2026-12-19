@@ -1,4 +1,5 @@
 import { lines as spoken } from './voice-cues.js';
+import { crewView } from './crew-view.js';
 import { fieldHud } from './field-hud.js';
 import { TIERS, SKILLS, SKILL_TREES, SLOT_LABELS, HULL_CLASSES, DAMAGE_TYPES, SPECIALS, NPC_ROLES } from './data.js';
 import { shipStats, personalStats, canLearn, repLabel, crewCap, cargoUsed, SHIP_SLOTS, PERSONAL_SLOTS, slotAccepts, xpForLevel, changeRep } from './player.js';
@@ -126,6 +127,7 @@ export class UI {
     const g = this.game;
     if (!g.mode) { if (this.modal === 'title' && !$('#ng-name')) return; return this.title(); }
     if (this.modal === 'death') return;
+    if (this.modal === 'barTalk') return this.openStation(this.station, this.stationMode, 'bar');
     if (this.modal === 'refit') return this.openStation(this.station, this.stationMode, 'shipyard');
     if (this.modal === 'shop') { this.shopOpen = false; return this.close(); }
     if (this.modal === 'guide') return this.handlers.guideback.call(this);
@@ -840,9 +842,13 @@ export class UI {
   }
 
   // ---------------- Dialogs ----------------
-  dialog(title, sub, text, buttons, portrait) {
-    this.open('dialog', `<div class="panel dlg"><div class="dh">${portrait || ''}<div><div class="dn">${esc(title)}</div><div class="muted">${sub}</div></div></div><div class="dt">${text}</div><div class="acts">${buttons.map((b, i) => `<button data-a="dlg" data-v="${i}" ${b.disabled ? 'disabled' : ''}>${esc(b.label)}</button>`).join('')}</div></div>`);
+  dialog(title, sub, text, buttons, speaker, hail=false) {
+    this.open('dialog', `<div class="panel dlg"><div class="dh"><div><div class="dn">${esc(title)}</div><div class="muted">${sub}</div></div></div><div class="dt">${text}</div><div class="acts">${buttons.map((b, i) => `<button data-a="dlg" data-v="${i}" ${b.disabled ? 'disabled' : ''}>${esc(b.label)}</button>`).join('')}</div></div>`);
     this.dlgButtons = buttons;
+    if (speaker) {
+      this.overlay.querySelector('.dlg').classList.add('crew-dialog');
+      this.crewView = crewView(this.game,speaker,hail);
+    }
   }
   portrait(npc, U = this.game.U) {
     const sp = U.species[npc.species]; const h = Math.round(sp.skin[0] * 360), s = Math.round(sp.skin[1] * 100), l = Math.round(sp.skin[2] * 100);
@@ -864,7 +870,7 @@ export class UI {
     if (npc.role === 'engineer' || npc.role === 'scientist') btns.push({ label: 'Teach me something (1 skill point · 2,000 cr)', disabled: P.credits < 2000 || actor._taught, fn: () => { g.addCredits(-2000); P.skillPoints++; actor._taught = true; this.dlgText('“Watch closely. You\'ll pick it up.” (+1 skill point)'); g.comms.dialog(npc,'taught'); } });
     if (!actor.captain && !P.crew.some(c => c.id === npc.id)) btns.push({ label: `Join my crew (${fmt(npc.hireCost)} cr)`, disabled: P.credits < npc.hireCost || P.crew.length >= crewCap(P), fn: () => { g.addCredits(-npc.hireCost); P.crew.push(npc); g.statsChanged(); actor.alive = false; footMode.scene.remove(actor.mesh); this.close(); this.toast(`${npc.name} joined your crew`, '#7ee08a'); } });
     btns.push({ label: 'Goodbye', fn: () => this.close() });
-    this.dialog(npc.name, `${esc(npc.speciesName)} ${role.name} · Lv ${npc.level} · ${esc(fac)}`, `“${esc(line.greet)}”`, btns, this.portrait(npc));
+    this.dialog(npc.name, `${esc(npc.speciesName)} ${role.name} · Lv ${npc.level} · ${esc(fac)}`, `“${esc(line.greet)}”`, btns, npc);
     g.comms.dialog(npc,line.greetKey);
   }
   dlgText(t) { const el = $('.dt', this.overlay); if (el) el.innerHTML = t; }
@@ -887,7 +893,7 @@ export class UI {
       } },
       { label: 'End transmission', fn: () => this.close() },
     ];
-    this.dialog(`${ship.name}`, `${ship.hc.name} · Captain ${esc(npc.name)} · ${fac ? esc(fac.name) : 'Independent'}`, `“${esc(line.greet)}”`, btns, this.portrait(npc));
+    this.dialog(ship.name, `${ship.hc.name} · Captain ${esc(npc.name)} · ${fac ? esc(fac.name) : 'Independent'}`, `“${esc(line.greet)}”`, btns, npc, true);
     g.comms.dialog(npc,line.greetKey);
   }
   demandChance(ship) { const P = this.game.player; return Math.max(0.05, Math.min(0.9, 0.25 + (P.skills.intimidate || 0) * 0.15 + (P.level - ship.level) * 0.05 - (ship.hc.size - 1) * 0.2)); }
@@ -1001,7 +1007,23 @@ UI.prototype.handlers = {
   rename() { const el = $('.svc:nth-child(6) span', this.overlay) || $('.svc span', this.overlay); const P = this.game.player; const n = ['Wayfarer', 'Lucky Star', 'Night Heron', 'Ember Wake', 'Second Chance', 'Quiet Storm', 'Long Odds', 'Vagrant Sun'][Math.floor(Math.random() * 8)]; P.ship.name = n; this.toast(`Ship renamed: ${n}`, '#9fd8ff'); this.refresh(); },
   train() { const g = this.game, c = this.trainCost(); if (g.player.credits >= c) { g.addCredits(-c); g.player.bought = (g.player.bought || 0) + 1; g.player.skillPoints++; this.toast('+1 skill point', '#b766ff'); } this.refresh(); },
   save() { this.game.save(true); },
-  bartalk(id) { const n = this.barNpcs.find(x => x.id === id); if (!n) return; const r = new RNG(Date.now()); const l = npcLine(this.game.U, n, r, this.game.U.systems[this.game.player.systemId].name); this.barLine = { id: n.id, text: `“${l.greet} ${l.rumor}”` }; this.refresh(); this.game.comms.dialog(n,l.greetKey,l.rumorKey); },
+  bartalk(id) {
+    const n=this.barNpcs.find(x=>x.id===id);
+    if (!n) return;
+    const g=this.game, p=g.player;
+    const line=npcLine(g.U,n,new RNG(Date.now()),g.U.systems[p.systemId].name);
+    const role=NPC_ROLES.find(r=>r.id===n.role);
+    this.barLine={id,text:`“${line.greet} ${line.rumor}”`};
+    const play=()=>g.comms.dialog(n,line.greetKey,line.rumorKey);
+    this.dialog(n.name,`${esc(n.speciesName)} ${role.name} · Lv ${n.level}`,esc(this.barLine.text),[
+      {label:'Say that again',fn:play},
+      {label:`Hire · ${fmt(n.hireCost)} cr`,disabled:p.credits<n.hireCost || p.crew.length>=crewCap(p),
+        fn:()=>{this.back();this.handlers.hire.call(this,id);}},
+      {label:'Back to bar',fn:()=>this.back()},
+    ],n);
+    this.modal='barTalk';
+    play();
+  },
   scanfilter(id) {
     if (!this.land || !this.game.player.mineralFilter || !Object.hasOwn(filters, id)) return;
     this.land.filter = id;

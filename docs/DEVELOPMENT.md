@@ -265,9 +265,17 @@ From the repository root, use the following with the Comfy Desktop installation.
 
 The second command starts a separate ComfyUI instance at `http://127.0.0.1:8196`. Drop [Starward-Speech.json](../tools/Starward-Speech.json) onto the canvas, choose a voice and delivery, then queue the line. The model directory is `models/kokoro` under the stage directory. To use an existing ComfyUI profile, install the node requirements in that environment, place the starward_speech folder under custom_nodes, and supply the same model directory via `STARWARD_KOKORO` or the profile's models folder.
 
-For the full cast, run `./tools/voices.ps1` without switches. It renders [the script](../tools/voices.json) into `render` then packs the FLAC takes. Existing filenames are skipped. Use a fresh stage or move the affected takes aside when changing a line. For targeted auditions call `python tools/render-speech.py COMFY_ROOT OUT a b --only cheerful0 gruff2` with the model and dependencies available. Run `python tools/voices.py SPRITE_TOOLS OUT` on a complete set of 386 takes. Commit all 21 MP3 banks with `src/voice-cues.js`. Numbered greetings and rumors follow the templates in `src/gen/universe.js`. Generated names remain in the written text.
+For the full cast, run `./tools/voices.ps1` without switches. It renders [the script](../tools/voices.json) into `render` then packs the FLAC takes. Existing filenames are skipped. Use a fresh stage or move the affected takes aside when changing a line. For targeted auditions call `python tools/render-speech.py COMFY_ROOT OUT a b --only cheerful0 gruff2` with the model and dependencies available. Run `python tools/voices.py SPRITE_TOOLS OUT` on a complete set of 386 takes. Commit all 21 MP3 banks with `src/voice-cues.js` and the matching `src/mouth-cues.js`. Numbered greetings and rumors follow the templates in `src/gen/universe.js`. Generated names remain in the written text.
 
 Run `node tests/comms.mjs` and `python tests/comms-test.py` against a served build. Check that replacing a line cancels the earlier recording, leaving a conversation stops speech, and missing speech files leave the text usable.
+
+#### Dialogue animation
+
+The last step of `tools/voices.ps1` runs `python tools/mouth-cues.py OUT`. To rebuild only the animation, point OUT at the original untrimmed FLAC directory. Use the same Python environment, model directory, script, voices and delivery settings as the render. The pinned quantized ONNX graph contains an intermediate frame count for each token. The exporter exposes it as a second output in memory, checks it against the take and writes one mouth shape per 600 samples at 24 kHz. Uppercase vowels mark emphasis. If you change the ONNX export, verify the duration tensor and sample rate before regenerating.
+
+Run `node tools/starward-blender/scripts/dialogue-preview.mjs dist/dialogue.html` after creating dist. Open the file directly in Chrome and press **Play line**. Compare a captain's surrender and threat, change speakers mid-line, then mute and replay. The page embeds its own recordings and model files.
+
+Run `node tests/expression.mjs` and rebuild the game. Serve dist on port 8766 and run `python tests/expression-test.py`, `python tests/living-test.py` and `python tests/comms-test.py`. Check the shoulder seam, closed lips during rests, eye spacing and return to listening. The portrait owns its head and suit copy. A portrait opened before its model arrives keeps the procedural suit until the next conversation.
 
 ### Surface checks
 

@@ -1,17 +1,22 @@
 import * as THREE from 'three';
 import { buildCharacter, disposeTree } from './models.js';
+import { mouths } from './mouth-cues.js';
+import { voiceFor } from './voice-style.js';
+import { performance, lipPose, stresses, accentAt } from './expression.js';
+import { portraitFace } from './portrait-face.js';
 import { crewPose } from './crew-poses.js';
 
 // A presentation rig keeps the actual worker, watch clock and path paused
 // in place while the player is reading. Use the existing WebGL renderer.
-export function crewView(game, c) {
+export function crewView(game, c, hail=false) {
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-2,2,2,-2,.1,16);
-  const body = buildCharacter(game.U.species[c.species], c.seed, c.posting ? 0xc86c25 : 0x397999,
-    {role:c.role, unarmed:true, companion:true, jointed:true});
+  const sp=game.U.species[c.species];
+  const body = buildCharacter(sp, c.seed, c.posting ? 0xc86c25 : 0x397999,
+    {role:hail?'captain':c.role, unarmed:true, companion:true, jointed:true, portrait:true});
   body.scale.setScalar(2.3/body.userData.height);
-  body.rotation.y = .29;
-  scene.background = new THREE.Color(0x091525);
+  body.rotation.y = .235;
+  scene.background = new THREE.Color(hail?0x10142c:0x091525);
   scene.add(body, new THREE.HemisphereLight(0xc5e4ff,0x8590b4,1.62));
   for (const [x,y,z,color,power] of [[-3,4,-4,0xffe4bf,2.5],[2,3,3,0x73eaff,4]]) {
     const lamp = new THREE.DirectionalLight(color,power);
@@ -19,36 +24,81 @@ export function crewView(game, c) {
     scene.add(lamp);
   }
   // Recessed bulkhead with a lit ring behind the speaker.
-  const plate = new THREE.Mesh(new THREE.CircleGeometry(1.27,96),
-    new THREE.MeshBasicMaterial({color:0x102b40,side:THREE.DoubleSide}));
-  plate.position.set(0,1.67,1.9);
+  const plate = new THREE.Mesh(new THREE.CircleGeometry(.845,96),
+    new THREE.MeshBasicMaterial({color:hail?0x252c54:0x102b40,side:THREE.DoubleSide}));
+  plate.position.set(0,1.935,1.9);
   scene.add(plate);
-  for (const [radius,width,color] of [[1.21,.012,0x246481],[1.24,.004,0x4999ac],[.99,.005,0x1a526b]]) {
+  for (const [radius,width,color] of [[.82,.006,0x246481],[.84,.003,0x4999ac],[.662,.003,0x1a526b]]) {
     const ring = new THREE.Mesh(new THREE.RingGeometry(radius,radius+width,96),
       new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));
-    ring.position.set(0,1.67,1.85);
+    ring.position.set(0,1.935,1.85);
     scene.add(ring);
   }
-  let elapsed = 0, speaking = 0;
+  const face=portraitFace(body,sp,c.seed);
+  const u=body.userData, voice=voiceFor(c);
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let time=0, idle=0, reply=null;
   const view = {
-    say(text,duration) { elapsed = 0; speaking = duration ?? THREE.MathUtils.clamp(text.length/24,2.35,5.8); },
+    expression:performance(c),
+    action:'Listen',
+    reply(key,waiting,second) {
+      const track=mouths[key]?.[voice] || '';
+      reply={key,track,beats:stresses(track),waiting,start:time,rate:1,length:track.length/40,second};
+      view.expression=performance(c,key);
+    },
+    sync(key,ctx,start,length,rate) {
+      if (reply?.key===key) Object.assign(reply,{waiting:false,ctx,start,length,rate});
+    },
+    listen() { reply=null; idle=0; },
     draw(dt) {
-      elapsed += dt;
-      const upright = innerWidth<=700 && innerHeight>innerWidth;
+      time+=dt;
+      const upright = innerWidth<=700 && innerHeight>=innerWidth;
       const aspect = innerWidth/innerHeight;
-      const span = upright ? Math.max(3.5,1.73/aspect) : Math.max(2.13,3.87/aspect);
+      const span = upright ? Math.max(2.55,1.35/aspect) : Math.max(1.46,1.96/aspect);
       const shift = upright ? 0 : span*aspect*.235;
       camera.left = -span*aspect/2 + shift;
       camera.right = span*aspect/2 + shift;
       camera.top = span/2;
       camera.bottom = -span/2;
-      camera.position.set(0,upright ? 1.65-.275*span : 1.50,-5);
+      camera.position.set(0,upright ? 2.01-.28*span : 1.88,-5);
       camera.lookAt(0,camera.position.y,0);
       camera.updateProjectionMatrix();
-      const talk = elapsed < speaking;
-      view.action = talk ? 'Talk' : 'Listen';
-      const fade = talk ? Math.min(elapsed+.05,speaking-elapsed) : elapsed-speaking;
-      crewPose(body,dt,{},view.action,talk ? elapsed : elapsed-speaking,THREE.MathUtils.smoothstep(fade,0,.28));
+
+      let t=reply && !reply.waiting ? ((reply.ctx?.currentTime ?? time)-reply.start)*reply.rate : -1;
+      if (reply && t>=reply.length) {
+        const next=!reply.ctx && reply.second;
+        view.listen();
+        if (next) {
+          view.reply(next,false);
+          reply.start+=.29;
+          t=-.29;
+        }
+      }
+      const talk=reply && t>=0;
+      if (!talk) idle+=dt;
+      view.action=talk?'Talk':'Listen';
+      const movement=reduced.matches ? .12 : 1;
+      const p=view.expression;
+      const fade=talk ? Math.min(t+.05,reply.length-t) : idle;
+      const mix=THREE.MathUtils.smoothstep(fade,0,.26)*movement;
+      const beat=talk ? accentAt(reply.beats,t)*mix : 0;
+      const accent=p.energy*beat;
+      crewPose(body,dt,{},view.action,talk ? t : idle,mix*(talk ? Math.min(1,p.energy+.23) : 1));
+      // Blender restores the sampled joint rotations each frame. The
+      // procedural head has no base track so clear its last offset here.
+      if (!u.motion) u.head.rotation.set(0,0,0);
+      u.head.rotation.y-=.105;
+      u.head.rotation.x+=movement*(p.mood==='tired'?-.11:.016)-.087*accent;
+      u.head.rotation.z+=movement*p.tilt+.039*accent;
+      u.spine.rotation.x-=.025*accent;
+      if (talk) {
+        const arm=t%3<1.39?'R':'L';
+        u['sh'+arm].rotation.x+=.146*accent;
+        u['el'+arm].rotation.x+=.204*accent;
+        u['hand'+arm].rotation.z+=(arm==='L'?-1:1)*.27*accent;
+      }
+      view.pose=lipPose(talk ? reply.track : '',t);
+      face(p,view.pose,beat,time,movement);
       game.renderer.render(scene,camera);
     },
     dispose() { disposeTree(scene); }

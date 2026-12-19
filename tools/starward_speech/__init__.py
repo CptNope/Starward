@@ -87,10 +87,11 @@ def embedding(name):
     return data
 
 
-def synthesize(text, voice, delivery, speed):
-    lib, vocab, session = engine()
+def prepare(text, voice, delivery, speed):
+    lib, vocab, _ = engine()
     ipa = pronunciation(lib, text, voice.startswith('b'))
-    ids = [vocab[c] for c in ipa if c in vocab and c!='$']
+    phones = ''.join(c for c in ipa if c in vocab and c!='$')
+    ids = [vocab[c] for c in phones]
     if not 1 <= len(ids) <= 510:
         raise ValueError('Provide one utterance of 1 to 510 phonemes')
     pace, amount = DELIVERY[delivery]
@@ -103,7 +104,12 @@ def synthesize(text, voice, delivery, speed):
         style[128:] += amount*(embedding(donor)[len(ids)-1,128:]-style[128:])
     inputs = {'input_ids':np.array([[0,*ids,0]],dtype=np.int64),
               'style':style[None], 'speed':np.array([pace*speed],dtype=np.float32)}
-    wave = session.run(None, inputs)[0].reshape(-1)
+    return phones, inputs
+
+
+def synthesize(text, voice, delivery, speed):
+    _, inputs = prepare(text, voice, delivery, speed)
+    wave = engine()[2].run(None, inputs)[0].reshape(-1)
     if not np.isfinite(wave).all() or np.max(np.abs(wave)) < .001:
         raise ValueError('Empty or invalid Kokoro output')
     return wave

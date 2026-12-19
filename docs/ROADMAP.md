@@ -57,6 +57,7 @@
 - [x] Sound polish · Creature voices, distant wildlife, biome footsteps and spatial combat
 - [x] Sound polish · Settlement districts, voiced conversations, crew chatter and ship announcements
 - [x] Voice polish · Kokoro in ComfyUI, personality casting and adjustable alien voices
+- [x] Dialogue polish · Animated close-ups, expressions, lip-sync and conversational gestures
 - [ ] 0.20 · Prototype settlement emergencies and time-limited relief contracts
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
@@ -471,6 +472,16 @@ Patrols alternate with feeding and rest. A flyer can glide between wingbeats. On
 **Performance.** Each character keeps a voice selected from their lead trait and seed. Eight delivery presets shape pacing and prosody during generation. The game applies subtle rate and tone differences for all twelve personalities. Alien physiology adds a second, modulated copy of the voice tuned to head shape. Change **Alien vocal effects** in Graphics & sound to reduce the effect or hear the clean voice.
 
 **Review.** [Production instructions](DEVELOPMENT.md#settlement-and-voice-production) cover model checksums, a reusable [ComfyUI workflow](../tools/Starward-Speech.json), rendering and packing. [Voice tests](../tests/comms.mjs) check the cast and offsets. The [browser walkthrough](../tests/comms-test.py) plays a crew conversation and checks the two voice controls.
+
+### Dialogue polish · Animated conversations
+
+![A crew member answering a question aboard ship](images/dialogue.jpg)
+
+**Face to face.** Crew check-ins, station bar introductions, conversations on foot and captain hails use close-ups. The portrait takes its suit and hand poses from the existing character rig. A separate face follows the species, eye count, horns and seed. The speaker can look tired after a hard run, smile at a check-in or scowl when a cargo demand turns hostile. Opening a conversation leaves the actual worker and their schedule in place.
+
+**Timing.** All 66 direct dialogue lines have mouth cues for each of the four character voices. The ComfyUI speech model supplies phone durations. The [timing tool](../tools/mouth-cues.py) matches the recording trim and marks silence. Stressed syllables guide small nods, brows and hand gestures over the Blender Talk and Listen actions. The game follows the audio clock, waits through the chime and uses the same cues silently when sound is unavailable.
+
+**Review.** Build the [offline dialogue studio](../tools/starward-blender/scripts/dialogue-preview.mjs) with the [production instructions](DEVELOPMENT.md#dialogue-animation). [Timing checks](../tests/expression.mjs) cover all 264 tracks and species layouts. The [browser test](../tests/expression-test.py) checks paired lines, hiring, threats and fallback playback. Background chatter and radio callouts stay in the world without opening a portrait.
 
 **Backlog.** Settlement emergencies and relief contracts remain unstarted.
 

@@ -52,11 +52,13 @@ with sync_playwright() as pw:
     p.wait_for_function("()=>C.current?.key==='scientist'")
     p.evaluate("""()=>{
       const meter=window.meter=C.current.amp.context.createAnalyser();
-      C.current.amp.connect(meter);
+      // The channel also carries a chime before the portrait starts
+      // speaking. Measure the voice source itself, after the chime.
+      C.current.sources.at(-1).connect(meter);
     }""")
     p.wait_for_function("""()=>{
       const x=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(x);
-      return x.some(v=>Math.abs(v)>.0001);
+      return x.some(v=>Math.abs(v)>.0001) && game.ui.crewView.pose?.[0]>.15;
     }""")
     assert p.evaluate("()=>game.ui.crewView.action==='Talk' && Math.abs(C.current.amp.gain.value-.486)<.001")
     p.get_by_text('How are you holding up?',exact=True).click()
