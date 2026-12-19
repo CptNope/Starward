@@ -248,6 +248,12 @@ For creature, boot and projectile sounds, generate the entries in [wild-audio.js
 
 Run `node tests/wild-audio.mjs` and `python tests/wild-audio-test.py` on the served build. Also run the soundscape and field tests. Check the stereo image with headphones by turning during a call, crossing a shallow pool and listening to a shooter around a corner. Distant calls use the ambience level. Threat cues and movement go through the main sound effects level.
 
+### Action sound production
+
+Use the same ComfyUI sprite-tools SFX graph with [action-audio.json](../tools/action-audio.json). The brief contains the selected prompts and seeds from 28 takes. Render into a clean takes directory and run `python tools/soundscapes.py path/to/sprite-tools path/to/takes action-audio`. The packer softens unusually sharp transients before gain matching. Ship `sfx/recovery.mp3`, `sfx/counterplay.mp3`, `sfx/transit.mp3` and `src/action-cues.js` together.
+
+Run `node tests/action-audio.mjs`, rebuild the game and run `python tests/action-audio-test.py` against port 8766. Check the latch against the 0.86 second lid motion, the charge against its 1.46 second windup and the entry rush against the last 0.9 seconds of descent. Playback rates compensate for the trimmed take lengths. Listen on headphones while turning away from a caller and moving behind cover. Pause during a call and check that no audio resumes from the paused action.
+
 ### Settlement and voice production
 
 Generate the [settlement effects](../tools/settlement-audio.json) with the same local sprite-tools ComfyUI graph. Pack them using `python tools/soundscapes.py path/to/sprite-tools path/to/takes settlement-audio`. Commit `plaza.mp3`, `services.mp3` and `src/settlement-cues.js` together.

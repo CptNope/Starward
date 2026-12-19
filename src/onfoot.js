@@ -25,7 +25,7 @@ import { buildCharacter, animateCharacter, muzzleWorld, glowSprite, disposeTree 
 import { dockPose, padYaw } from './undercarriage.js';
 import { incline } from './contacts.js';
 import { edgeAt, support, climbPosition, climbDuration } from './climb.js';
-import { creatureSound, distantWildlife, flyby } from './field-sound.js';
+import { actionSound, creatureSound, distantWildlife, flyby, guardStride, guardStep, terrainUnderfoot } from './field-sound.js';
 import { hunt } from './wildlife.js';
 import { buildCreature, animateCreature } from './creatures.js';
 
@@ -218,7 +218,7 @@ export class OnFootMode {
   addCrate(spec) {
     const c={opened:false,...spec};
     restoreCache(this.game.player,this.env,c);
-    const {root,update}=cacheModel(c);
+    const {root,update}=cacheModel(c,tier=>this.game.audio.loot(tier));
     root.position.copy(c.pos);
     root.position.y=this.env.height(c.pos.x,c.pos.z);
     root.rotation.y=this.rng.range(0,Math.PI*2);
@@ -420,14 +420,20 @@ export class OnFootMode {
       this.sneaking=!!(quiet && !sprint && me.onGround && !climbing && !env.home && !env.peaceful);
       this.sprinting=sprint;
       this.crouch=THREE.MathUtils.damp(this.crouch||0,this.sneaking?1:0,14,dt);
-      if (wasAirborne && me.onGround && falling < -4) noise(this,me.pos,13);
+      const landed=wasAirborne && me.onGround && falling < -4;
+      if (landed) {
+        this.paces=0;
+        this.steps=(this.steps||0)+1;
+        g.audio.step(terrainUnderfoot(env,me.pos),Math.min(1.8,1-falling*.05),this.steps);
+        noise(this,me.pos,13);
+      }
       this.pmesh.rotation.y = this.yaw;
       const motion = climbing ? {speed:0} : travel(this.pmesh, dt, me.pos.x-oldX, me.pos.z-oldZ);
       const moving = motion.speed > 0.05;
       const firing = inp.mouse(0) || (gp && gp.rt > 0.4);
       if (moving && me.onGround) {
         this.walkT=(this.walkT||0)+dt*motion.speed/9;
-        footstep(this,dt*motion.speed,sprint);
+        if (!landed) footstep(this,dt*motion.speed,sprint);
       }
       // weapons
       if (inp.pressed('Digit1')) this.wIdx = 0; if (inp.pressed('Digit2') || inp.gpPressed(3)) this.wIdx = ps.weapons.length > 1 ? 1 - this.wIdx : 0;
@@ -522,6 +528,7 @@ export class OnFootMode {
       if (this.death) return;
     }
     this.actors = this.actors.filter(a => a.alive);
+    guardStep(this);
     distantWildlife(this);
     showDamage(this.pmesh,me.hp/ps.hpMax);
     for (const a of this.party) showDamage(a.mesh,a.hp/a.hpMax);
@@ -716,7 +723,10 @@ export class OnFootMode {
     else {
       let pitch = 0;
       if (t) { const tp = t.isPlayer ? this.meProxy.pos : t.center; pitch = Math.atan2(tp.y - (a.pos.y + a.height * 0.62), Math.hypot(tp.x - a.pos.x, tp.z - a.pos.z)); }
-      animateCharacter(a.mesh, dt, { terrain, ...travel(a.mesh, dt, a.pos.x-oldX, a.pos.z-oldZ), weapon: firearm, reload, aim: t || reload ? 1 : 0, pitch: clamp(pitch, -0.9, 0.9), kick: a.kick || 0 });
+      const movement=travel(a.mesh,dt,a.pos.x-oldX,a.pos.z-oldZ);
+      const phase=a.mesh.userData.motion?.phase;
+      animateCharacter(a.mesh, dt, { terrain, ...movement, weapon: firearm, reload, aim: t || reload ? 1 : 0, pitch: clamp(pitch, -0.9, 0.9), kick: a.kick || 0 });
+      guardStride(this,a,movement.speed*dt,phase);
       this.aimTell(a, t, dt);
       a.kick = 0;
     }
@@ -782,7 +792,10 @@ export class OnFootMode {
       if (index<0) return;
       const first=collectCache(this,c);
       recordCache(g.player,this.env,c);
-      if (first && !c.drop) rewardTeam(this,5);
+      if (first && !c.drop) {
+        actionSound(this,c.relic?'vaultSeal':'caseLatch',c.pos,c.relic ? .51 : .74,12,1.24,.32);
+        rewardTeam(this,5);
+      }
       if (c.empty) {
         this.crates.splice(index,1);
         this.opening.push(c);
@@ -798,6 +811,9 @@ export class OnFootMode {
         d.remaining = n - got;
         recordMining(g.player,this.env,d,n);
         d.extract(n,d.remaining);
+        const ore=d.commodity==='ore';
+        actionSound(this,ore?'oreBreak':'crystalBreak',d.pos,ore ? .79 : .86,15,
+          d.commodity==='relic' ? .82 : ore ? 1.15 : 1.28);
         this.extracting.add(d);
         noise(this,d.pos,15);
         g.addXP(got + (d.remaining ? 0 : 4), null);

@@ -235,7 +235,8 @@ class Game {
     if (!m || m.kind !== 'space') return;
     if (this.ui.modal) this.ui.close();
     m.savePlayerShip();
-    this.ui.warpFx(true); this.audio.warp();
+    this.ui.warpFx(true);
+    if (!this.audio.ambience?.start('jumpRelease',{gain:.52,effect:true,carry:'jump'})) this.audio.warp();
     this.comms.computer('jump');
     this.jumping = true;
     setTimeout(() => {
@@ -260,6 +261,10 @@ class Game {
     if (healed) this.ui.toast(healed + ' crew treated at the station', '#7ee08a');
     this.ui.sel = null;
     this.ui.openStation(station, space, 'market');
+    if (!this.audio.ambience?.start('clamps',{gain:.42,effect:true,carry:'station'})) {
+      this.audio.voice(125,50,.23,.15);
+      this.audio.voice(85,36,.32,.13,'sine',0,.18);
+    }
     this.comms.computer('dock');
     this.save(false);
   }
@@ -336,6 +341,9 @@ class Game {
     this.boardingShip = ship;
     const env = makeInteriorEnv(this, space, ship, peaceful);
     this.pushFoot(env);
+    if (!this.audio.ambience?.start('door',{gain:.31,rate:.8,effect:true,carry:this.mode})) {
+      this.audio.voice(1900,420,.44,.15,'noise');
+    }
     this.comms.computer('interior');
   }
   pushFoot(env) {
@@ -451,11 +459,11 @@ class Game {
     }
   }
   addCredits(n, why) { this.player.credits = Math.max(0, this.player.credits + n); if (why && n > 0) this.ui.toast(`+${Math.round(n)} cr (${why})`, '#ffd34d', {reward:{credits:Math.round(n)}}); }
-  giveItem(item, quiet) {
+  giveItem(item, quiet, chime = true) {
     const P = this.player;
     if (P.inventory.length >= 40) { this.ui.toast('Inventory full! Sell or discard items (I)', '#ff7a5a'); return false; }
     P.inventory.push(item);
-    if (!quiet) { this.ui.toast(`Looted: ${item.name}`, TIERS[item.tier].color, {reward:{items:1}}); this.audio.loot(item.tier); }
+    if (!quiet) { this.ui.toast(`Looted: ${item.name}`, TIERS[item.tier].color, {reward:{items:1}}); if (chime) this.audio.loot(item.tier); }
     return true;
   }
   addCargo(id, n) {
@@ -582,7 +590,9 @@ class Game {
       this.renderFrame(this.title.scene, this.title.camera);
     } else if (this.mode) this.renderFrame(this.mode.scene, this.mode.camera);
     const quiet = document.hidden || this.jumping || ui.modal || !this.audio.vol;
-    this.audio.ambience?.update(quiet ? null : this.mode, this.settings.ambienceVol ?? 1);
+    const transfer=document.hidden || !this.audio.vol ? undefined :
+      this.jumping ? 'jump' : ui.modal==='station' ? 'station' : undefined;
+    this.audio.ambience?.update(quiet ? null : this.mode, this.settings.ambienceVol ?? 1,transfer);
     this.comms.update();
     this.music.update(raw > 0.25 ? 0.05 : raw);
     inp.endFrame();

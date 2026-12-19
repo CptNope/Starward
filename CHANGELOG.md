@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Action sounds
+
+- Add 12 ComfyUI effects for mining, caches, stealth, commander attacks, docking, entry and jumps.
+- Follow nearby footsteps and radio calls in stereo. Muffle them behind cover and stop interrupted charges and calls.
+- Time loot chimes to the reward display, weight hard landings and add cockpit warning chimes and a boarding seal.
+
 ## Unreleased — Flight visibility and performance
 
 - Give each hull a distinct windscreen, fit the cockpit around touch controls and show urgent flight warnings above the radar.

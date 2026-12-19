@@ -680,6 +680,9 @@ In menus, the D-pad or left stick moves the highlight, **A** selects, **B** goes
 
 ## Graphics, saving and troubleshooting
 
+- Listen for patrol footsteps and turn toward the radio squawk to find the guard calling for backup. A rising whine followed by a short tick means a commander has locked aim. Dodge or interrupt the shot.
+- In cockpit view, a lower chime warns of low energy and a higher one warns of low shields. Gameplay cues stay audible when you turn down ambience and voices. Use the sound effects slider to adjust them.
+
 - Open **Pause → Graphics & sound** and adjust **Ambience & engines** to hear footsteps and combat more clearly. The sound effects volume applies to both groups. Music has its own volume.
 - **Alien vocal effects** adjusts the extra resonance in alien voices. Turn it off to hear the same performances without the effect. Human characters and the ship computer are unaffected.
 - **Talking to people** brings up a close-up during crew check-ins, station bar conversations, direct encounters and ship hails. The world pauses while you read. Use **Say that again** at the bar to replay an introduction and its rumor. Returning to the bar keeps the last exchange in writing.

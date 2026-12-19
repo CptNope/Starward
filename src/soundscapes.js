@@ -1,6 +1,7 @@
 import { front, underRoof } from './atmosphere.js';
-import { direction } from './field-sound.js';
+import { direction, spatial } from './field-sound.js';
 import { settlementCues } from './settlement-cues.js';
+import { actionCues } from './action-cues.js';
 import { wildCues } from './wild-cues.js';
 import { ambienceCues } from './ambience-cues.js';
 
@@ -110,8 +111,8 @@ export class Soundscapes {
       this.banks.set(bank,buffer);
     }).catch(()=>this.banks.set(bank,false));
   }
-  start(id,{gain,rate=1,cutoff=16000,pan=0,effect=false}) {
-    const [bank,at,length,loop]=ambienceCues[id] || wildCues[id] || settlementCues[id];
+  start(id,{gain,rate=1,cutoff=16000,pan=0,effect=false,carry}) {
+    const [bank,at,length,loop]=ambienceCues[id] || wildCues[id] || settlementCues[id] || actionCues[id];
     this.load(bank);
     const buffer=this.banks.get(bank);
     if (!buffer || at+length>buffer.duration || gain<=0) return;
@@ -129,7 +130,7 @@ export class Soundscapes {
       stereo.pan.value=pan;
       amp.connect(stereo).connect(output);
     } else amp.connect(output);
-    const voice={src,amp,filter,stereo,effect};
+    const voice={src,amp,filter,stereo,effect,carry};
     src.onended=()=>{
       this.shots.delete(voice);
       src.disconnect(); filter.disconnect(); amp.disconnect(); stereo?.disconnect();
@@ -184,17 +185,32 @@ export class Soundscapes {
       this.doors.set(door,door.progress);
     }
   }
-  update(mode,volume) {
+  update(mode,volume,transition) {
     // Threats and footsteps stay on the SFX master when ambience is off.
     const active=mode && !mode.death ? mode : null;
     const m=volume ? active : null;
-    if (this.active!==active) {
+    if (this.active!==active || this.transition!==transition) {
+      this.transition=transition;
       for (const shot of this.shots) {
+        // Only the matching transfer can survive this scene boundary.
+        if (shot.carry && (shot.carry===transition || shot.carry===active)) {
+          shot.carry=null;
+          continue;
+        }
         this.fade(shot,.08);
         this.shots.delete(shot);
       }
+      if (active?.kind==='space') {
+        this.load('transit');
+        this.load('services');
+        this.load('decks');
+      }
       if (active?.kind==='ground') this.load('boots');
-      if (active?.kind==='ground' || active?.kind==='interior') this.load('fangs');
+      if (active?.kind==='ground' || active?.kind==='interior') {
+        this.load('recovery');
+        this.load('counterplay');
+        this.load('fangs');
+      }
       this.active=active;
     }
     if (m?.kind==='ground') this.load('calls');
@@ -223,8 +239,17 @@ export class Soundscapes {
     if (m) this.events(m);
     if (t<this.next) return;
     this.next=t+.05;
-    for (const shot of this.shots) if (active && shot.follow && shot.stereo)
-      shot.stereo.pan.setTargetAtTime(.92*Math.sin(direction(active.me.pos,shot.follow,active.yaw)),t,.05);
+    for (const shot of this.shots) if (active && shot.follow) {
+      if (shot.source) {
+        // Recheck occlusion while a caller moves or the listener ducks behind cover.
+        const {gain,range,height}=shot.source;
+        const mix=spatial(active,shot.follow,range,height);
+        shot.amp.gain.setTargetAtTime(mix ? gain*mix.gain : 0,t,.04);
+        if (!mix) continue;
+        shot.filter.frequency.setTargetAtTime(mix.cutoff,t,.04);
+        shot.stereo?.pan.setTargetAtTime(mix.pan,t,.04);
+      } else shot.stereo?.pan.setTargetAtTime(.92*Math.sin(direction(active.me.pos,shot.follow,active.yaw)),t,.05);
+    }
     const layers=soundscapeMix(m);
     for (const [id,voice] of this.loops) if (!layers[id]) {
       this.fade(voice,m ? .62:.2);

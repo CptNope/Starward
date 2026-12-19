@@ -3,6 +3,7 @@ import { bake } from './models.js';
 import { beam } from './helm.js';
 import { floorPoint, gap, patrol, safeGround, visible } from './squad-path.js';
 import { openLine } from './crew-path.js';
+import { actionSound } from './field-sound.js';
 import { canHear, muffledRange, noise } from './stealth.js';
 
 const colors={relay:0xffb436,decoy:0xbd91ff};
@@ -184,7 +185,7 @@ export function updateDevices(m) {
         d.fireAt=0;
         m.decoyResult={until:m.time+2.4};
         noise(m,d.pos,decoyRange,false,m.decoyResult);
-        m.game.audio.tone(930,.58,'sawtooth',.14,.4);
+        actionSound(m,'decoyBurst',d.pos,.37,decoyRange,.92);
       }
     }
     if (!d.fireAt && spent(m,d)) d.light.color.setHex(0x283d4b);
@@ -204,10 +205,14 @@ export function updateDevices(m) {
   if (relay) {
     d.radio.jammed=true;
     d.radio.used=true;
-    for (const squad of m.squads) if (squad.radio===d.radio) squad.call=null;
+    for (const squad of m.squads) if (squad.radio===d.radio && squad.call) {
+      squad.call.cancel?.();
+      squad.call=null;
+    }
     m.enemySignal={text:'Relay offline · backup blocked',until:m.time+2.6};
   } else d.fireAt=m.time+3;
-  m.game.audio.tone(relay?430:620,.21,'triangle',.21,relay ? .33 : 1.58);
+  if (relay) actionSound(m,'relayDown',d.pos,.47,16);
+  else m.game.audio.tone(620,.21,'triangle',.21,1.58);
 }
 
 export function deviceStatus(m) {

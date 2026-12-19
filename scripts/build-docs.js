@@ -392,6 +392,9 @@ In menus, the D-pad or left stick moves the highlight, **A** selects, **B** goes
 
 ## Graphics, saving and troubleshooting
 
+- Listen for patrol footsteps and turn toward the radio squawk to find the guard calling for backup. A rising whine followed by a short tick means a commander has locked aim. Dodge or interrupt the shot.
+- In cockpit view, a lower chime warns of low energy and a higher one warns of low shields. Gameplay cues stay audible when you turn down ambience and voices. Use the sound effects slider to adjust them.
+
 - Starward picks a **Low / Medium / High** preset for your device and adjusts render resolution to hold the frame rate. Under **Pause → Graphics**, turn on **Show FPS** to see frame rate, quality preset, render scale, draw calls, triangle count and textures in use.
 - Texture and terrain detail changes apply the next time you enter a system or land.
 - Progress saves automatically in your browser (and when you dock or jump). Clearing site data erases it. Private browsing windows may not keep saves.

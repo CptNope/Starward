@@ -49,6 +49,62 @@ export function terrainUnderfoot(env,p) {
   return env.biome.id;
 }
 
+// Only gameplay actions reach the SFX bus. Detection stays independent of
+// output settings, decoding and the listener's position.
+export function actionSound(m,id,pos,gain,range,rate=1,height=1) {
+  const audio=m.game.audio;
+  if (!audio?.vol || !audio.ambience) return;
+  const mix=spatial(m,pos,range,height);
+  if (!mix) return;
+  const player=audio.ambience, level=gain*mix.gain;
+  const shot=player.start(id,{...mix,gain:level,rate,effect:true});
+  if (!shot) {
+    // A missing or still loading bank must not hide a gameplay tell.
+    const [hz,end]=fallback[id];
+    audio.voice(hz,end,.23,level*.24,'triangle',mix.pan);
+    return;
+  }
+  shot.follow=pos;
+  shot.source={gain,range,height};
+  if (id==='crystalBreak') audio.voice(2100*rate,1760*rate,.26,.045*level,'sine',mix.pan,.23);
+  return ()=>{
+    if (player.shots.delete(shot)) player.fade(shot,.045);
+  };
+}
+const fallback={
+  oreBreak:[310,70], crystalBreak:[1860,1320], caseLatch:[720,265], vaultSeal:[410,93],
+  radioCall:[550,1045], decoyBurst:[930,372], relayDown:[430,142], suitCatch:[160,53],
+  lanceCharge:[420,1260],
+};
+
+// Select a single nearby moving guard per frame. Keep the rhythm tied to
+// planted feet on rigs and to accepted travel on the simplified models.
+export function guardStride(m,a,metres,previous) {
+  if (!a.squad || !metres || a.stationary || !m.game.audio?.vol) return;
+  const phase=a.mesh.userData.motion?.phase;
+  if (phase!=null && previous!=null) {
+    if ((phase<.5)===(previous<.5)) return;
+  } else {
+    a.paces=(a.paces||0)+metres;
+    if (a.paces<1.75) return;
+    a.paces%=1.75;
+  }
+  const d=m.me.pos.distanceToSquared(a.pos);
+  if (d<18*18 && (!m.nearStep || d<m.nearStep.distance)) m.nearStep={a,distance:d};
+}
+
+export function guardStep(m) {
+  if (!m.nearStep) return;
+  const {a}=m.nearStep;
+  m.nearStep=null;
+  if (!a.alive || m.time<(m.nextGuardStep||0)) return;
+  const mix=spatial(m,a.pos,18,.18);
+  if (!mix) return;
+  a.steps=(a.steps||0)+1;
+  m.game.audio.step(terrainUnderfoot(m.env,a.pos),.65*mix.gain,a.steps,mix);
+  m.nextGuardStep=m.time+.12;
+}
+
 export function creatureSound(m,a,event) {
   const audio=m.game?.audio, plan=a.mesh.userData.plan;
   if (!audio?.ambience || !audio.vol || !plan || (event==='Call' && !audio.ambience.level)) return;

@@ -131,18 +131,18 @@ export class Audio {
     this.voice(cell?f:2100,cell?f*1.66:350,cell?.145:.085,.11,cell?'sine':'noise');
     this.voice(f*.5,f*.31,.071,.092,'triangle',0,.018);
   }
-  step(surface,weight,index=1) {
+  step(surface,weight,index=1,mix) {
     if (!this.ctx || !this.vol) return;
     const rate=(weight>1 ? 1.08 : 1)+.046*Math.sin(index*2.47);
-    const pan=index%2 ? -.09 : .09;
+    const pan=mix?.pan ?? (index%2 ? -.09 : .09);
     if (surface!=='metal') {
       const id=surface+(index%2?'A':'B');
-      if (this.ambience.start(id,{gain:.32*weight,rate,pan,effect:true})) {
+      if (this.ambience.start(id,{gain:.32*weight,rate,pan,cutoff:mix?.cutoff,effect:true})) {
         this.voice(117,58,.098,.051*weight,'sine',pan);
         return;
       }
     }
-    if(surface==='metal' && this.sample('step',weight*.29,pan,rate))return;
+    if(surface==='metal' && this.sample('step',weight*.29,pan,rate,mix?.cutoff))return;
     const freq={metal:1800,desert:940,ice:2950,splash:4400,jungle:2120,toxic:640,ocean:1120,crystal:3680}[surface] || 1380;
     this.voice(freq,280,.13,.086*weight,'noise');
     this.voice(surface==='metal'?246:104,65,.108,.062*weight,'sine');

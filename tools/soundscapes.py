@@ -1,5 +1,5 @@
 """Pack sprite-tools ComfyUI takes into independently loadable soundscapes.
-From repo root: python tools/soundscapes.py path/to/sprite-tools path/to/takes [wild-audio|settlement-audio]
+From repo root: python tools/soundscapes.py path/to/sprite-tools path/to/takes [wild-audio|settlement-audio|action-audio]
 """
 import importlib.util
 import json
@@ -12,6 +12,7 @@ import numpy as np
 tools, stage = map(Path, sys.argv[1:3])
 group_name = sys.argv[3] if len(sys.argv)>3 else 'soundscapes'
 module, table = {'soundscapes': ('ambience-cues', 'ambienceCues'),
+                 'action-audio': ('action-cues', 'actionCues'),
                  'wild-audio': ('wild-cues', 'wildCues'),
                  'settlement-audio': ('settlement-cues', 'settlementCues')}[group_name]
 spec = importlib.util.spec_from_file_location('sprite_audio', tools/'audio.py')
@@ -50,8 +51,15 @@ def prepare(t):
     else:
         x[:132] *= np.linspace(0, 1, 132)[:, None]
         x[-1764:] *= np.linspace(1, 0, 1764)[:, None]
+    # Isolated clicks on the extractor and latches can dominate peak
+    # normalization. Round those transients before matching the body level.
+    if group_name == 'action-audio':
+        rms = np.sqrt(np.mean(x*x))
+        if np.abs(x).max() > 12*rms:
+            x = np.tanh(x/(10*rms))
     target = .1 if t['loop'] else .15
-    x *= min(target/np.sqrt(np.mean(x*x)), .79/np.abs(x).max())
+    ceiling = .69 if t['bank'] == 'recovery' else .79
+    x *= min(target/np.sqrt(np.mean(x*x)), ceiling/np.abs(x).max())
     audio.write_mp3(str(picked/(t['id']+'.mp3')), x, rate)
     return x
 

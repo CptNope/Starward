@@ -623,7 +623,13 @@ export class SpaceMode {
     const down = _v.copy(d.pl.pos).sub(p.pos).normalize();
     p.steerToward(down, dt, 1.6); p.throttle = 1; p.boosting = false;
     p.vel.lerp(_v2.copy(down).multiplyScalar(Math.max(140, p.st.speed)), 1 - Math.exp(-2.5 * dt));
-    if (d.t > DESCENT_TIME - 0.9 && !d.fx) { d.fx = true; g.ui.entryFx(true); g.audio.warp && g.audio.warp(); }
+    if (d.t > DESCENT_TIME - 0.9 && !d.fx) {
+      d.fx = true;
+      g.ui.entryFx(true);
+      if (!g.audio.ambience?.start('entryRush',{gain:.46,rate:1.7,effect:true})) {
+        g.audio.voice(720,160,.85,.33,'noise');
+      }
+    }
     if (d.t >= DESCENT_TIME) { this.descent = null; p.vel.set(0, 0, 0); g.land(this, d.pl.data, d.site); }
   }
   findInteract() {

@@ -92,10 +92,19 @@ export function collectCache(mode,c) {
     if (c.locked) g.addXP(15*c.locked,'Cache hacked');
     if (c.missionId) g.missionProgress(c.missionId,'loot');
   }
-  while (c.items.length && g.giveItem(c.items[0])) c.items.shift();
+  let tier=-1;
+  while (c.items.length && g.giveItem(c.items[0],false,false)) {
+    tier=Math.max(tier,c.items.shift().tier);
+  }
   if (c.relicPending && g.addCargo('relic',1)) {
+    tier=Math.max(tier,3);
     c.relicPending=false;
     g.addXP(40+mode.env.level*10,'Relic recovered');
+  }
+  // Keep the toasts per item, but sound only the best accepted reward.
+  if (tier>=0) {
+    if ((first && !c.drop) || c.chime!=null) c.chime=Math.max(c.chime??-1,tier);
+    else g.audio?.loot(tier);
   }
   c.empty=!c.items.length && !c.relicPending;
   // Keep the last displayed reward through the close of its animation.
@@ -107,7 +116,7 @@ export function collectCache(mode,c) {
   return first;
 }
 
-export function cacheModel(c) {
+export function cacheModel(c,onReveal) {
   if (c.opened) {
     const next=c.empty ? {color:'#596479',kind:'credits'} : preview(c);
     c.highlight=next.color;
@@ -191,6 +200,10 @@ export function cacheModel(c) {
     }
     age+=dt;
     const t=Math.min(1,age/.86);
+    if (t>=.55 && c.chime!=null) {
+      onReveal?.(c.chime);
+      c.chime=null;
+    }
     for (const part of moving) sample(part,t);
     // The award resolves on use. Its display follows the lift of the lid.
     const flash=Math.sin(t*Math.PI);

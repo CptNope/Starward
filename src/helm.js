@@ -47,6 +47,27 @@ export function flightWarning(d) {
   return '';
 }
 
+// Rearm only after recovery above the warning band. Never compete
+// with the spoken critical hull or shield failure messages.
+export function warnPilot(space,d) {
+  const warning=flightWarning(d);
+  if (d.energy>21) space.lowPower=false;
+  if (d.shield>26) space.lowShield=false;
+  if (!space.seated || space.game.ui.modal || space.game.jumping || !space.player.alive) return warning;
+  const power=warning==='Low energy' && !space.lowPower;
+  const shield=warning==='Low shields' && !space.lowShield;
+  if ((power || shield) && space.time>=(space.chimeAfter||0)) {
+    const audio=space.game.audio;
+    const rate=power ? .86 : 1.13;
+    const played=audio.ambience?.start('alertChime',{gain:.21,rate,effect:true});
+    if (!played) audio.voice(850*rate,570*rate,.17,.055,'sine');
+    space.chimeAfter=space.time+4;
+  }
+  if (d.energy<=15) space.lowPower=true;
+  if (d.shield<=20) space.lowShield=true;
+  return warning;
+}
+
 export function displayClock() {
   let last, next=0, time=0;
   return (now,fast,slow)=>{
@@ -266,7 +287,7 @@ export class Cockpit {
       this.panelTop=y-1.25*vertical;
       hud.style.setProperty('--panel-top',this.panelTop+'px');
     }
-    const warning=flightWarning(this.dash.update(space,this.compact));
+    const warning=warnPilot(space,this.dash.update(space,this.compact));
     space.game.ui.set('#flight-alert',warning);
   }
   dispose() {

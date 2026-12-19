@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import { actionSound } from './field-sound.js';
 import { bashTarget } from './combat.js';
 import { gap, visible } from './squad-path.js';
 
@@ -92,7 +93,7 @@ export function takedown(m,a) {
   }
   a.hp=0;
   m.actorDown(a,{owner:m.meProxy});
-  m.game.audio.tone(160,.17,'triangle',.18,.33);
+  actionSound(m,'suitCatch',a.pos,.31,7,1.13);
   m.enemySignal={text:witnessed?'Takedown witnessed':'Silent takedown',until:m.time+1.7};
   return true;
 }

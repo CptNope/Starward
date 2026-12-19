@@ -1,3 +1,4 @@
+import { actionSound } from './field-sound.js';
 import { detectPlayer, sees } from './stealth.js';
 import { Vector3 } from 'three';
 import { navigation, gap, floorPoint, patrol, sendTo, coverPosition } from './squad-path.js';
@@ -68,6 +69,7 @@ function message(m,text,time=2) {
 
 function interrupt(m,s) {
   if (!s.call) return;
+  s.call.cancel?.();
   s.call=null;
   message(m,'Reinforcement call stopped');
 }
@@ -111,7 +113,7 @@ function backup(m,s) {
 }
 
 function radio(m,s,line,seen) {
-  if (s.radio.jammed) { s.call=null; return; }
+  if (s.radio.jammed) return interrupt(m,s);
   if (s.call) {
     const {caller,end}=s.call;
     if (!caller.alive || !caller.target || !seen) return interrupt(m,s);
@@ -136,8 +138,7 @@ function radio(m,s,line,seen) {
     const caller=line.find(a=>a.target && !a.reload && !(a.hurtUntil>m.time));
     if (!caller) return;
     s.radio.used=true;
-    s.call={caller,end:m.time+2.8};
-    m.game.audio.tone(550,.34,'triangle',.28,1.9);
+    s.call={caller,end:m.time+2.8,cancel:actionSound(m,'radioCall',caller.pos,.87,58,1,1.65)};
   }
 }
 

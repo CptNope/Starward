@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { fitKit, placement } from './kit.js';
 import { muzzleWorld } from './models.js';
 import { fireWeapon, coverEntry } from './projectiles.js';
-import { direction } from './field-sound.js';
+import { actionSound, spatial } from './field-sound.js';
 
 const up=new THREE.Vector3(0,1,0);
 const single=[0], fan=[0,-.158,.158];
@@ -45,6 +45,8 @@ export function commandLance(actor,level) {
 export function cancelCharge(a,interrupted=false) {
   const l=a.lance;
   if (!l) return;
+  l.cancelSound?.();
+  l.cancelSound=null;
   l.sight.visible=false;
   l.core.material.color.setHex(red);
   l.phase=interrupted?'interrupted':'ready';
@@ -92,13 +94,19 @@ export function charge(m,a,t,dt) {
     a.windup=a.windMax=1.46;
     l.phase='charging';
     l.angles=a.hp<=a.hpMax*.5 && a.pos.distanceTo(t.pos)>6 ? fan : single;
-    if (t.isPlayer) m.game.audio.aimIn(t.pos.distanceTo(a.pos),Math.sin(direction(t.pos,a.pos,m.yaw)));
+    if (t.isPlayer) l.cancelSound=actionSound(m,'lanceCharge',a.pos,.48,68,.85,1.55);
   }
   if (l.angles===fan && a.pos.distanceTo(t.pos)<=6) l.angles=single;
   const origin=muzzleWorld(a.mesh).clone();
   if (l.phase==='charging') l.point.copy(t.isPlayer?m.meProxy.pos:t.center);
   a.windup=Math.max(0,a.windup-dt);
-  if (a.windup<=.56) l.phase='locked';
+  if (a.windup<=.56 && l.phase==='charging') {
+    l.phase='locked';
+    if (t.isPlayer) {
+      const mix=spatial(m,a.pos,68,1.55);
+      if (mix) m.game.audio.voice?.(1260,720,.095,.09*mix.gain,'sine',mix.pan);
+    }
+  }
   displayLanes(a,origin,m.env.blocksShot);
   if (a.windup>0 || a.stagger>0) return;
   const current=t.isPlayer?m.meProxy.pos:t.center;

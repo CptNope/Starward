@@ -71,6 +71,7 @@
 - [x] Polish 6 · Terrain-following weather, moving ground shade and night sky clarity
 - [x] Polish 7 · Hull-specific windscreens, flight warnings, chase framing and engine exhaust
 - [x] Polish 8 · Distant traffic rendering, instrument refresh, adaptive resolution and frame diagnostics
+- [x] Sound polish · 12 ComfyUI effects, positional patrols, synchronized rewards and flight warnings
 - [ ] 0.20 · Prototype settlement emergencies and time-limited relief contracts
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
@@ -648,6 +649,16 @@ These are controlled hearing checks with an undetected player, 2.3 m guard heigh
 During 120 speed changes over two simulated seconds the two canvases requested 24 texture updates combined, down from 240. Low retained the same geometry and texture counts after 20 cabin returns. Two paired Medium runs in Chrome with SwiftShader gave a 50 ms median frame interval on both builds. The 95th percentile fell from 66.7 to 50.1 ms in these short samples. These measurements cover a fixed view on a software renderer.
 
 **Remaining validation.** Measure sustained frame times and memory on a physical phone and desktop GPU, including a crowded capital ship and a long planetary traversal. The 30 and 60 fps release targets remain unverified.
+
+### Sound polish · Actions and warnings
+
+**Exploration.** Ore and crystal extraction sound at the deposit when cargo is accepted. Relics use a lower crystal pitch. Caches and vaults have distinct mechanisms. The best collected item sounds once as the projection rises. Failed hacks, full holds and return pickups never replay a successful opening. Hard landings use the surface under the player.
+
+**Stealth and combat.** Moving guards use directional footfalls. Listen for the caller, the decoy when it fires and the relay winding down when jammed. Successful takedowns have a quiet cloth impact. The command lance rises through its 1.46 second windup and ticks at lock. Breaking the charge or stopping a call cuts its sound. Distance, facing and cover affect the mix without changing detection.
+
+**Flight.** Clamps, reentry and jumps have distinct effects. Boarding reuses the pressure door. Low energy and low shields use different pitches of the warning chime in cockpit view. A four-second cooldown and separate recovery thresholds prevent repeated warnings.
+
+**Verification.** The [12 selected ComfyUI takes](../tools/action-audio.json) ship in three [indexed banks](../src/action-cues.js). [Action tests](../tests/action-audio.mjs) exercise interruption, positioning and warning priority. The [browser check](../tests/action-audio-test.py) covers extraction, cache timing and transfers with voices and ambience off. A headphone and phone-speaker listening pass remains useful for final balance.
 
 **Backlog.** Settlement emergencies and relief contracts remain unstarted.
 
