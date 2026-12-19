@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { weathered } from './strata.js';
 import { landforms } from './landforms.js';
 import { RNG } from './rng.js';
 import { litMat } from './models.js';
@@ -60,6 +61,7 @@ export function buildVista(scene, env) {
     geo.computeVertexNormals();
     const material = i ? new T.MeshBasicMaterial({vertexColors:true}) :
       litMat({vertexColors:true,roughness:.81,metalness:.06});
+    if (!i && !['jungle','toxic'].includes(env.biome.id)) weathered(material);
     root.add(new T.Mesh(geo,material));
   });
   scene.add(root);

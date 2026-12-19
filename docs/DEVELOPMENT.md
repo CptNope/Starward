@@ -35,7 +35,9 @@ src/
   onfoot.js           OnFootMode: third-person controller, actors, AI, crates, deposits
   surface.js          deterministic landforms, site rolls, safe landing and resource positions
   ground.js           planet surface environment, props, settlements and wildlife
-  strata.js           tiled terrain materials, water and surface shadows
+  strata.js           terrain relief, projected surface grain, water and shadows
+  outcrops.js         seeded variants of exposed rock and fractured stone
+  compound.js         pirate buildings and the beacon apron
   understory.js       seeded plant and stone batches near the player
   ruins.js            three ruin plans, cover and collision
   vistas.js           landmark geometry and terrain dressing from landforms.js
@@ -227,6 +229,8 @@ Run `node tests/settlements.mjs` for starter systems and local contract transact
 Town IDs use the system ID, planet ID and original site index. Local offers use 600-second shifts. Only accepted jobs and payment receipts belong in the save. Request the next step at the correct site and check distance again at interaction time. Use `turnIn` at the issuing board before `game.completeMission` to debit cargo and protect against a second payment.
 
 See the [Starward Blender skill](../tools/starward-blender/SKILL.md) for rigging, manual edits and export. Run `node tests/motion.mjs` to check the actual GLBs and locomotion controller. Serve the rebuilt dist on port 8766 and run `python tests/motion-test.py` with Playwright and Chrome. Set `MOTION_SHOTS` to a directory to capture the sprint. Test the gear and crew flows after a skeleton change.
+
+Run `node tests/weathering.mjs` for rock geometry, weather curves, roof bounds and pirate camp batches. Keep environmental effects on the gameplay clock in atmosphere.js. The gradient in strata.js changes only the shading normal. Alter surface.js for changes to the actual terrain. Pirate decoration receives the original building dimensions from ground.js and consumes no gameplay rolls.
 
 Run `node tests/caches.mjs` to check item quality and retries. With dist served on port 8766, run `python tests/surface-test.py` to exercise the three ruin layouts, landmark meshes, cases and eight biome materials on Medium and Low. Set SURFACE_SHOTS to a directory for captures from staged game cameras. SURFACE_TIERS accepts comma-separated tier numbers.
 

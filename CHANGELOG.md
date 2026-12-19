@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Terrain, weather and architectural detail
+
+- Pick out sand ripples, ice seams, raised crater rims and glowing fractures in the terrain. Watch sunlight move across the water.
+- Break up slopes with layered rock, split columns and mineral seams in all eight biomes.
+- Vary the clouds and visibility with passing gusts. Add rain, ash, solar halos and auroras, and screen precipitation under market and service roofs.
+- Refine raider compounds, engrave the vault courts and add details to settlement streets and service bays.
+
 ## Unreleased — Planetary landmarks and settlement life
 
 - Give every biome a distinctive skyline formation and lighting palette. Keep the sky and projected ground shadows aligned.

@@ -40,45 +40,150 @@ export function surfaceTile() {
   return tile;
 }
 
+// Each pattern contributes colour and relief in metres. Broad erosion follows
+// the actual heightfield. Small fissures and ripples fade before they alias.
 const patterns={
-  desert:`float crest=sin(soil.x*6.1+soil.y*2.3+wide.r*28.+grain.r*7.);
-    albedo*=.92+.105*crest*mottle+.18*grain.r;
-    albedo=mix(albedo,vec3(.53,.17,.055),.28*mottle);`,
-  ocean:`float crest=sin(soil.x*5.-soil.y*3.+grain.r*6.);
-    albedo*=.95+.065*crest+.13*grain.b;
-    albedo=mix(albedo,vec3(.88,.68,.39),.27*mottle);`,
-  ice:`float seam=1.-smoothstep(.008,.062,grain.g);
-    albedo=mix(albedo,vec3(.12,.47,.64),seam*.57+mottle*.18);
-    albedo+=.17*smoothstep(.53,.68,grain.r);`,
-  jungle:`albedo=mix(albedo,vec3(.045,.08,.034),mottle*.8);
-    albedo*=.6+.82*grain.r+.15*grain.g;`,
-  volcanic:`float ember=(1.-smoothstep(.005,.058,grain.g)) * smoothstep(.48,.71,wide.r);
-    albedo=mix(vec3(.036,.020,.032),albedo,.17+.22*wide.r)*(.74+.63*grain.g);
-    albedo+=vec3(1.4,.18,.007)*ember;`,
-  toxic:`albedo=mix(albedo,vec3(.067,.098,.041),mottle*.8);
-    albedo+=vec3( .18,.21,.01)*(1.-smoothstep(.012,.07,abs(grain.a-.32)))*mottle;`,
-  barren:`float lip=1.-smoothstep(.015,.095,abs(grain.a-.255));
-    albedo*=.83+.15*grain.r+.41*lip*mottle-.27*(1.-smoothstep(.08,.25,grain.a));`,
-  crystal:`albedo=mix(albedo,vec3(.09,.031,.24),mottle*.61);
-    albedo+=vec3(.10,.43,.57)*(1.-smoothstep(.003,.033,grain.g))*mottle;`,
+  desert:`
+    float crest=sin(soil.x*9.7+soil.y*3.4+wide.r*32.+grain.r*6.+fine.r);
+    float ripple=pow(.5+.5*crest,2.)*closeUp;
+    albedo=mix(albedo,vec3(.51,.172,.052),.42*mottle);
+    albedo*=.92+.19*ripple+.27*(grain.r-.5);
+    relief+=.022*ripple*(1.-exposed);
+  `,
+  ocean:`
+    float ripple=sin(soil.x*8.4-soil.y*3.1+grain.r*6.+fine.r*2.);
+    float wet=1.-smoothstep(0.,1.6,level+.26*grain.r);
+    albedo=mix(albedo,vec3(.95,.71,.4),.35*mottle);
+    albedo*=1.+.09*ripple*closeUp-.32*wet;
+    albedo+=vec3(.26,.23,.19)*smoothstep(.67,.8,fine.b);
+    relief+=.009*ripple*closeUp;
+  `,
+  ice:`
+    float seam=1.-smoothstep(.01,.08,grain.g);
+    float frost=smoothstep(.38,.66,wide.r+.34*(fine.r-.5));
+    albedo=mix(albedo,vec3(.075,.35,.57),seam*.74+mottle*.15);
+    albedo=mix(albedo,vec3(.92,.98,1.),.49*frost);
+    albedo+=vec3(.37,.54,.61)*smoothstep(.69,.88,fine.b);
+    relief+=.08*frost-.037*seam;
+  `,
+  jungle:`
+    float loam=smoothstep(.36,.66,wide.r*.54+grain.r*.31+fine.r*.18+fine.g*.045);
+    albedo=mix(albedo,vec3(.106,.052,.027),loam*.87);
+    albedo=mix(albedo,vec3(.24,.37,.047),.4*smoothstep(.56,.75,fine.r)*grain.a);
+    albedo*=.53+.81*grain.r+.31*fine.b;
+    relief+=.055*fine.r-.05*loam;
+  `,
+  volcanic:`
+    float heat=smoothstep(.41,.66,wide.r+.19*(fine.r-.5));
+    float cracks=1.-smoothstep(.012,.106,grain.g);
+    albedo=mix(vec3(.032,.021,.039),albedo,.12+.17*wide.r)*(.56+.83*grain.g);
+    albedo+=vec3(.56,.072,.007)*heat*cracks;
+    glow=vec3(1.42,.16,.006)*heat*(1.-smoothstep(.004,.045,grain.g));
+    relief+=.09*grain.g-.064*cracks;
+  `,
+  toxic:`
+    float salt=1.-smoothstep(.016,.088,abs(grain.a+.14*fine.r-.4));
+    albedo=mix(albedo,vec3(.052,.087,.033),mottle*.85);
+    albedo+=vec3(.22,.27,.024)*salt*(.25+.75*mottle);
+    albedo+=vec3(.29,.32,.08)*smoothstep(.59,.72,fine.r);
+    relief+=.046*salt-.053*grain.a;
+  `,
+  barren:`
+    float basin=1.-smoothstep(.045,.27,grain.a);
+    float lip=1.-smoothstep(.016,.106,abs(grain.a-.31));
+    albedo*=.74+.44*grain.r+.43*lip*mottle-.44*basin;
+    albedo=mix(albedo,vec3(.39,.145,.049),.39*mottle*grain.g);
+    relief+=.079*lip*mottle-.14*basin;
+  `,
+  crystal:`
+    float veins=1.-smoothstep(.004,.059,grain.g);
+    float mica=smoothstep(.53,.81,fine.g);
+    albedo=mix(albedo,vec3(.063,.021,.18),mottle*.72);
+    albedo+=vec3(.28,.14,.46)*mica;
+    glow=vec3(.08,.49,.83)*veins*mottle;
+    relief+=.03*mica-.055*veins;
+  `,
 };
 
-export function groundMaterial(id,seed) {
-  const material=litMat({vertexColors:true,flatShading:true,roughness:.95,metalness:0,map:surfaceTile()});
+export function groundMaterial(id,seed,waterY) {
+  const material=litMat({vertexColors:true,roughness:.92,metalness:0,map:surfaceTile()});
   material.name='Strata · '+id;
   material.customProgramCacheKey=()=>'strata-'+id;
   material.onBeforeCompile=shader=>{
     shader.uniforms.shift={value:new T.Vector2(seed%57,seed%91)};
-    shader.vertexShader='varying vec2 soil; uniform vec2 shift;\n'+shader.vertexShader
-      .replace('#include <begin_vertex>','#include <begin_vertex>\nsoil=position.xz+shift;');
-    shader.fragmentShader='varying vec2 soil;\n'+shader.fragmentShader.replace('#include <map_fragment>','')
+    shader.uniforms.tideLevel={value:waterY};
+    const vary='varying vec2 soil; varying vec2 reliefInfo;\n';
+    shader.vertexShader=vary+'uniform vec2 shift; uniform float tideLevel;\n'+shader.vertexShader
+      .replace('#include <begin_vertex>',`#include <begin_vertex>
+        soil=position.xz+shift;
+        reliefInfo=vec2(position.y-tideLevel,length(normal.xz));`);
+    shader.fragmentShader=vary+shader.fragmentShader.replace('#include <map_fragment>','')
       .replace('#include <color_fragment>',`#include <color_fragment>
+        float level=reliefInfo.x;
+        float viewDepth=1./gl_FragCoord.w;
+        float closeUp=1.-smoothstep(15.,42.,viewDepth);
         vec4 wide=texture2D(map,soil/94.);
-        vec4 grain=texture2D(map,soil/16.+.11*wide.rb);
-        float mottle=smoothstep(.36,.63,wide.r*.70+grain.r*.30);
-        vec3 albedo=diffuseColor.rgb*(.78+.41*grain.b);
+        vec4 grain=texture2D(map,soil/16.+.095*wide.rb);
+        vec4 fine=texture2D(map,mat2(.8,.6,-.6,.8)*soil/3.83+grain.rb*.055);
+        float exposed=smoothstep(.18,.56,reliefInfo.y+.31*(wide.r-.5)+.17*(grain.g-.38));
+        float mottle=smoothstep(.36,.63,wide.r*.7+grain.r*.3);
+        float relief=(fine.b-.5)*.008+fine.g*.011;
+        vec3 glow=vec3(0.);
+        vec3 albedo=diffuseColor.rgb*(.65+.48*grain.b+.24*fine.b);
         ${patterns[id]}
-        diffuseColor.rgb=mix(diffuseColor.rgb,albedo,1.-smoothstep(46.,115.,gl_FragCoord.z/gl_FragCoord.w));`);
+        float shelf=sin(level*3.9+wide.r*24.+grain.r*4.8+fine.r);
+        float bed=smoothstep(-.85,-.36,shelf);
+        vec3 stone=mix(albedo,vec3(dot(albedo,vec3(.3,.6,.1))),.4);
+        albedo=mix(albedo,stone*(.58+.21*bed+.27*fine.g),exposed*(.42+.58*mottle));
+        relief+=exposed*(.031*bed+.046*grain.r);
+        float detail=1.-smoothstep(84.,174.,viewDepth);
+        diffuseColor.rgb=mix(diffuseColor.rgb,albedo,detail);
+        totalEmissiveRadiance+=glow*detail;`)
+      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+        // Transform screen-space height derivatives into the local tangent plane.
+        vec3 dx=-dFdx(vViewPosition),dy=-dFdy(vViewPosition);
+        vec3 tx=cross(dy,normal),ty=cross(normal,dx);
+        float area=dot(dx,tx);
+        vec3 ramp=tx*dFdx(relief)+ty*dFdy(relief);
+        normal=normalize(normal-ramp*sign(area)*closeUp/max(.000001,abs(area)));`);
+  };
+  return material;
+}
+
+
+// The bake helper shares material instances across the game. Give only
+// the first (non-emissive) batch this finish, leaving the inlays untouched.
+export function patina(batch) {
+  const lit=batch.children[0];
+  const material=lit.material.clone();
+  material.userData.shared=false;
+  lit.material=weathered(material);
+  return batch;
+}
+
+// World-space grain runs over cut faces, overhangs and caps without UV seams.
+// The shared texture also supplies flecks and hairline cracks on the ruins.
+export function weathered(material) {
+  material.map=surfaceTile();
+  material.customProgramCacheKey=()=>'stone-grain';
+  material.onBeforeCompile=shader=>{
+    const vary='varying vec3 facePoint;\n';
+    shader.vertexShader=vary+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      vec4 fp=vec4(position,1.);
+      #ifdef USE_INSTANCING
+        fp=instanceMatrix*fp;
+      #endif
+      facePoint=(modelMatrix*fp).xyz;`);
+    shader.fragmentShader=vary+shader.fragmentShader.replace('#include <map_fragment>','')
+      .replace('#include <color_fragment>',`#include <color_fragment>
+        vec3 w=abs(normalize(cross(dFdx(facePoint),dFdy(facePoint))));
+        w/=max(.0001,w.x+w.y+w.z);
+        vec3 p=facePoint*vec3(.104,.191,.104);
+        vec4 rock=w.x*texture2D(map,p.zy)+w.y*texture2D(map,p.xz)+w.z*texture2D(map,p.xy);
+        float grain=texture2D(map,(p.xz+p.y*vec2(.69,.84))*5.).b;
+        float seam=smoothstep(.005,.046,rock.g);
+        float occlusion=.48+.44*rock.r+.23*grain+.2*seam;
+        diffuseColor.rgb*=mix(occlusion,1.,smoothstep(43.,110.,1./gl_FragCoord.w));`);
   };
   return material;
 }
@@ -94,17 +199,27 @@ export function waterSurface(terrain,env) {
   const mat=new T.MeshBasicMaterial({map:surfaceTile(),transparent:true,depthWrite:false});
   mat.onBeforeCompile=shader=>{
     shader.uniforms.clock=time;
+    shader.uniforms.modelHeight={value:env.waterY};
+    shader.uniforms.sunDir={value:env.sun.dir};
+    shader.uniforms.skyGlow={value:new T.Color(env.biome.fog)};
     shader.uniforms.deep={value:new T.Color(toxic?0x5a8c20:coast?0x07609a:0x196368)};
     shader.uniforms.shallow={value:new T.Color(toxic?0xd2ed4b:coast?0x29d6ce:0x4baba2)};
     const vary='varying vec2 surfaceCoord; varying float waterDepth;\n';
     shader.vertexShader=vary+'attribute float depth;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nsurfaceCoord=position.xz; waterDepth=depth;');
-    shader.fragmentShader=vary+'uniform float clock;uniform vec3 deep,shallow;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    shader.fragmentShader=vary+'uniform float clock,modelHeight;uniform vec3 deep,shallow,sunDir,skyGlow;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
       float curl=texture2D(map,surfaceCoord/26.+vec2(clock*.025,0.)).r;
       float wave=sin(surfaceCoord.x*.97+surfaceCoord.y*1.61+clock*1.48+curl*9.);
       float foam=1.-smoothstep(.02,.21,waterDepth+.065*wave);
       vec3 water=mix(shallow,deep,smoothstep(.12,1.16,waterDepth+.1*curl));
-      diffuseColor=vec4(mix(water*(.82+curl*.32),vec3(.86,1.,.93),foam*.81+.26*smoothstep(.92,1.,wave)*curl),.76+.2*foam);`);
+      vec3 eye=normalize(cameraPosition-vec3(surfaceCoord.x,modelHeight,surfaceCoord.y));
+      vec2 chop=texture2D(map,surfaceCoord/9.-vec2(clock*.016,clock*.021)).rb-.5;
+      vec3 up=normalize(vec3(.49*chop.x+.08*wave,1.,.48*chop.y));
+      float glint=pow(max(0.,dot(reflect(-sunDir,up),eye)),92.);
+      float sheen=pow(1.-clamp(dot(up,eye),0.,1.),3.);
+      water=mix(water*(.77+curl*.4),skyGlow,.12+.55*sheen)+vec3(.73,.89,1.)*glint;
+      float edge=foam*(.52+.43*smoothstep(.28,.63,curl+.62*chop.y));
+      diffuseColor=vec4(mix(water,vec3(.86,1.,.93),edge+.17*smoothstep(.92,1.,wave)),.72+.23*foam);`);
   };
   const mesh=new T.Mesh(geo,mat);
   mesh.name='Shallows';
@@ -133,6 +248,10 @@ export function surfaceShadows(scene,env,terrain) {
   }
   for(const p of env.scenery) shade(p.x,p.z,1.28*p.r,.55,1.32,.29*p.r);
   for(const p of env.formations) shade(p.x,p.z,p.r*1.72,.6,1.35,.45*p.r);
+  for(const p of env.buildings) {
+    const offset=Math.min(6,p.h*.45/altitude);
+    shade(p.x,p.z,p.r,.63,1+offset/p.r,offset);
+  }
   for(const p of env.piers) {
     const offset=Math.min(4,p.h*.34/altitude);
     shade(p.x,p.z,2.43,.63,1+offset/2.43,offset);

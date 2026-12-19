@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { bake, mat } from './models.js';
+import { patina as weatherStone } from './strata.js';
 import { Q } from './quality.js';
 
 const strata = {
@@ -44,6 +45,23 @@ export function buildRuin(scene,site,env,r,boxes) {
   ring(basalt,.021,.01,2.35);
   ring(metal,.025,2.17,2.28);
   ring(rune,.026,1.73,1.78);
+  // Three different astronomical tables surround the reliquary. Tangent
+  // bronze scales and broken concentric arcs leave the centre clear.
+  for(let j=0;j<48;j++) {
+    const a=j*TAU/48,major=j%4===0;
+    box(major?white:metal,Math.sin(a)*1.96,.039,Math.cos(a)*1.96,
+      major?.062:.033,.02,major?.29:.14,a);
+    if(major) {
+      ring(metal,.028,1.46,1.51,a,.42);
+      const d=4.8+variant*.47;
+      if(Math.abs(Math.sin(a))>.61) {
+        box(basalt,Math.sin(a)*d,.009,Math.cos(a)*d,.87,.05,1.39,a);
+        box(metal,Math.sin(a)*d,.038,Math.cos(a)*d,.64,.03,1.21,a);
+        box(stone,Math.sin(a)*d,.06,Math.cos(a)*d,.52,.03,1.06,a);
+        box(rune,Math.sin(a)*d,.083,Math.cos(a)*d,.12,.02,.58,a);
+      }
+    }
+  }
   for (let i=0;i<24;i++) {
     const a=i*TAU/24;
     ring(i%3===0?basalt:stone,.016,2.41,3.55,a,.246);
@@ -149,7 +167,14 @@ export function buildRuin(scene,site,env,r,boxes) {
         box(metal,px,h*.79,pz,.31,.19,.31,yaw);
       }
     }
+    // Stepped plinths, collars and corbelled capitals.
+    box(patina,x,.61,z,2.26,.21,2.26,yaw);
+    box(metal,x,.77,z,2.08,.095,2.08,yaw);
     box(basalt,x,h-.28,z,2.11,.39,2.11,yaw);
+    if (h>4) for (let j=0;j<3;j++) {
+      const w=1.73+j*.15;
+      box(j===1?edge:basalt,x,h-1.16+j*.22,z,w,.21,w,yaw);
+    }
     box(metal,x,h-.5,z,2.03,.095,2.03,yaw);
     // Recessed vertical tablets and forked luminous inscriptions.
     for(const s of [-1,1]) {
@@ -160,6 +185,17 @@ export function buildRuin(scene,site,env,r,boxes) {
       stripe(rune,0,h*.455,.073,h*.42,.986);
       for(const d of [-1,1]) stripe(rune,d*.108,h*.67,.065,.35,.99,-d*.69);
       stripe(white,0,h*.74,.196,.196,.994,Math.PI/4);
+      if (h>4) {
+        for(const sign of [-1,1]){
+          stripe(metal,sign*.316,h*.48,.053,h*.56,.981);
+          for(let j=0;j<3;j++)
+            stripe(j===variant?white:metal,sign*.169,h*.37+j*.24,.14,.058,1.005,sign*.54);
+        }
+        // A small compass set into the foot of each tablet.
+        const dx=s*Math.sin(yaw),dz=s*Math.cos(yaw);
+        mesh(new T.TorusGeometry(.241,.052,5,12),metal,x+dx*1.038,1.19,z+dz*1.038,yaw);
+        stripe(rune,0,1.19,.18,.18,1.054,Math.PI/4);
+      }
     }
     boxes.push({minX:site.x+x-1,maxX:site.x+x+1,minZ:site.z+z-1,maxZ:site.z+z+1,top:h});
     const debris=decor.fork('fall'+i);
@@ -259,5 +295,5 @@ export function buildRuin(scene,site,env,r,boxes) {
     for(const d of [-1,1]) boxes.push({minX:site.x+4.2*d-1.92,maxX:site.x+4.2*d+1.92,
       minZ:site.z+z-1,maxZ:site.z+z+1,bottom:h-2.64,top:h+(full?1.22:.53)});
   }
-  scene.add(bake(group));
+  scene.add(weatherStone(bake(group)));
 }

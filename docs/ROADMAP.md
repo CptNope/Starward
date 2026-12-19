@@ -50,6 +50,7 @@
 - [x] Animation 7 · Animate landing gear, ramps, controls and ship machinery
 - [x] Exploration polish · Refine all eight biomes, ruin sites and loot containers
 - [x] Exploration polish · Vary ruin layouts, biome landmarks, lighting and settlement activity
+- [x] Exploration polish · Terrain relief, natural rock formations, weather and architecture
 - [ ] 0.20 · Prototype settlement emergencies and time-limited relief contracts
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
@@ -384,6 +385,20 @@ Patrols alternate with feeding and rest. A flyer can glide between wingbeats. On
 **Town life.** Friendly staff check equipment and turn to greet visitors. Unarmed background residents walk between stops and pause for inspections. On Medium and High, two neighbours also chat. Market displays reflect the local economy. Service posts and quest interactions stay in place.
 
 **Review.** Run the [terrain audit](../tests/terrain-audit.mjs) for routes and preset parity. Check [landmarks and ruins](../tests/surface-test.py) and [market routes and services](../tests/settlement-test.py) in the browser. The [Blender skill](../tools/starward-blender/SKILL.md#planetary-landmarks) covers editing the silhouettes.
+
+### Exploration polish · Terrain relief, weather and architecture
+
+![In-game views of dunes, glacial ice, lava and crystal fields](images/surface-relief.jpg)
+
+**Ground and rock.** Fine surface relief catches sunlight at walking distance and fades into broader layers on hillsides. Water reflects the sky and sun, with foam around the shallows. Three rock variants per biome share the original boulder placements. Low shelves frame the existing ComfyUI formations. New geometry and shader detail leave the walking surface intact.
+
+**Weather.** Gusts change the sky, fog and particle effects on the gameplay clock. Look for rain through jungle pollen, ocean squalls, drifting sand, snow halos, rising ash, sulfur haze, a band of dust on barren worlds and auroras over crystal fields. Service roofs and market canopies screen local precipitation. Hazard timings, damage and shelter benefits are unchanged.
+
+![A desert compound with a beacon apron and shuttered loading bays](images/raider-compound.jpg)
+
+**Architecture.** Pirate compounds have shuttered loading bays, signal dishes, refinery stacks and a service hub. Their original walls remain solid. Bronze scales, collars and recessed dials mark the ruins. Utility panels, recessed drains and illuminated medical crosses distinguish settlement services.
+
+**Review.** Run [weathering checks](../tests/weathering.mjs) for geometry, roof bounds, weather continuity and batching. The [surface browser test](../tests/surface-test.py) checks shader compilation, clock playback, rocks, camps and loot. The [settlement browser test](../tests/settlement-test.py) checks weather inside and outside the hall along with the trade and contract loop.
 
 **Backlog.** Settlement emergencies and relief contracts remain unstarted.
 

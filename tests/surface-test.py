@@ -62,6 +62,27 @@ with sync_playwright() as pw:
             p.evaluate("id=>{game.ui.close();visit(id)}",biome)
             if tier!='0':
                 p.wait_for_function("()=>F.scene.getObjectByName(E.profile.plant)",timeout=15000)
+            p.evaluate("""()=>{
+              const f=F,e=E;
+              const curtain=f.scene.getObjectByName(e.profile.weather);
+              const sky=f.scene.getObjectByName('Atmosphere');
+              const rock=f.scene.getObjectByName(e.biome.id+' rock');
+              if(!curtain || !sky || !rock.count || !rock.geometry.attributes.color ||
+                !f.scene.getObjectByName('Exposed beds').count) throw Error('Missing ground detail');
+              const camps=f.scene.children.filter(g=>g.name==='Raider compound');
+              if(camps.length!==e.sites.filter(s=>s.kind==='pirate').length ||
+                camps.some(g=>g.children.length!==2))throw Error('Camp batches');
+              const t=f.time;
+              f.time=11; e.update(.02,f);
+              const old=f.scene.fog.far, front=sky.material.uniforms.gust;
+              if(front!==curtain.material.uniforms.gust || !curtain.visible) throw Error('Weather mismatch');
+              f.time=23;e.update(.02,f);
+              if(f.scene.fog.far===old || !(front.value>=0 && front.value<=1))
+                throw Error('Static weather');
+              f.time=11;e.update(.02,f);
+              if(f.scene.fog.far!==old)throw Error('Clock drift');
+              f.time=t;e.update(.02,f);
+            }""")
             capture(biome,"""()=>{
               const e=E, k=e.formations.find(m=>m.span>5 && Math.hypot(m.x-e.pad.x,m.z-e.pad.z)<100)||e.formations[0];
               const d=k.span*2.14,a=k.yaw+Math.PI, x=k.x+d*Math.sin(a),z=k.z+d*Math.cos(a);
@@ -85,6 +106,16 @@ with sync_playwright() as pw:
               return F.scene.children.find(g=>g.userData.ruin).userData.variant;
             }""")
             capture('site-'+str(variant)+'-'+biome,'ruinShot()')
+            if biome in ['desert','ice','volcanic','barren','ocean','crystal']:
+                capture('camp-'+biome,"""()=>{
+                  const s=E.sites.find(t=>t.kind==='pirate');
+                  return shot(s.x-7.5,5.2,s.z+6.5,s.x+15,4,s.z-1,68);
+                }""")
+            capture('rock-'+biome,"""()=>{
+              const k=E.scenery.filter(o=>o.kind==='rock').sort((a,b)=>b.r-a.r)[0];
+              const x=k.x+6,z=k.z+8,y=E.height(k.x,k.z);
+              return shot(x,Math.max(E.height(x,z)+1.8,y+2.4),z,k.x,y+1.6,k.z,58);
+            }""")
             if not found:
                 found=True
                 capture('ruin','ruinShot()')

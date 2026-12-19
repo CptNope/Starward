@@ -6,6 +6,7 @@ import { placement } from './kit.js';
 import { genNPC, hostileToPlayer } from './gen/universe.js';
 import { pending, tier, tiers } from './standing.js';
 import { kioskPlot, localDay } from './settlements.js';
+import { patina } from './strata.js';
 import { dressSquare, plazaLife } from './plaza.js';
 import { RNG } from './rng.js';
 
@@ -83,6 +84,37 @@ export function buildTown(scene, town, env, game, boxes) {
       panel(ink,sign*(w/2+0.22),2.72,0,0.22,1.8,d-1.46);
       for (let j=-2;j<=2;j++) panel(0x87c6df,sign*(w/2+0.37),2.9,j*1.45,0.09,0.21,1.16);
     }
+    // Service lines terminate at the bays. Equipment stays against the
+    // walls so the board, medics and breaker keep their original approaches.
+    for (const sign of [-1,1]) {
+      const wall=sign*(w/2-.41);
+      for (const y of [h-.74,h-.5]) {
+        panel(ink,wall,y,0,.34,.19,d-.55);
+        for (const j of [-3,0,3]) panel(steel,wall,y,j,.42,.26,.23);
+      }
+      for (const j of [-1,1]) {
+        const v=j*(d/2-1.6);
+        panel(ink,wall,2.37,v,.21,2.19,1.88);
+        panel(steel,wall-sign*.13,2.36,v,.09,1.91,1.61);
+        if (clinic) {
+          const u=wall-sign*.19;
+          panel(0x193142,u,2.38,v,.056,1.68,1.42);
+          panel(tint,u-sign*.045,2.38,v,.065,.83,.27,false,true);
+          panel(tint,u-sign*.045,2.38,v,.065,.27,.83,false,true);
+        } else {
+          for (let k=0;k<5;k++)
+            panel(k===1?tint:ink,wall-sign*.22,1.69+k*.32,v,.11,.14,1.36,false,k===1);
+        }
+      }
+      panel(steel,sign*2.37,h-.18,d/2+.26,1.47,.28,1.52);
+      panel(ink,sign*2.37,h-.37,d/2+.88,1.49,.13,.35);
+      panel(0xffe4ad,sign*2.37,h-.46,d/2+.88,1.13,.085,.22,false,true);
+      for (let i=-2;i<=2;i++) {
+        panel(ink,sign*1.83,.11,i*1.74,.37,.019,1.59);
+        for (let j=-2;j<=2;j++)
+          panel(steel,sign*1.83,.125,i*1.74+j*.28,.39,.02,.12);
+      }
+    }
     panel(steel,0,0.09,0,4.55,0.035,d+0.7);
     for (const s of [-1,1]) panel(tint,s*2.17,0.118,0,0.052,0.03,d+0.7,false,true);
     panel(tint,0,h-0.04,d/2+0.46,w-0.3,0.12,0.09,false,true);
@@ -144,6 +176,17 @@ export function buildTown(scene, town, env, game, boxes) {
   }
   for (const side of [-1,1]) {
     box(accent,side*2.1,0.035,3,0.09,0.025,28,0,true);
+    // Recessed drains and passing bays break up the central boulevard.
+    for(let j=-2;j<=4;j++){
+      const v=j*4;
+      box(ink,side*4.79,.024,v,.68,.019,3.76);
+      for(let k=-4;k<=4;k++)
+        box(steel,side*4.79,.04,v+k*.41,.62,.027,.22);
+      for(const end of [-1,1]) {
+        box(shell,side*2.49,.035,v+end*1.75,.51,.028,.097);
+        box(ink,side*1.65,.037,v+end*1.49,.18,.032,.18,Math.PI/4);
+      }
+    }
     for (const z of [-7,6,19]) {
       const x = side*5.65;
       box(ink,x,2.65,z,0.23,5.3,0.26);
@@ -219,7 +262,7 @@ export function buildTown(scene, town, env, game, boxes) {
   }
   for (const [id, poses] of parts) fixture(root,id,...poses);
   dressSquare(batch,town,box,solid,accent);
-  bake(batch);
+  patina(bake(batch));
   const visitors=hostile ? null : plazaLife(root,town,U);
   // The two lights follow the actual repair and persist through reloads.
   let last = -1, lastColor;

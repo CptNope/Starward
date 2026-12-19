@@ -83,8 +83,12 @@ with sync_playwright() as pw:
         page.evaluate("""()=>{
           const f=game.mode, e=f.env, square=f.scene.getObjectByName(port.name);
           const crowd=square.getObjectByName('Market visitors'), prev=f.me.pos.clone();
+          const weather=f.scene.getObjectByName(e.profile.weather);
+          at(port.board);e.update(.01,f);
+          if(weather.visible) throw Error('Weather through hall roof');
           at(port.center);
           e.update(.01,f);
+          if(!weather.visible) throw Error('Missing weather on street');
           if(!crowd.visible) throw Error('No visitors');
           const walkers=crowd.children.filter(c=>c.isGroup);
           if(walkers.length<2 || walkers.some(w=>w.userData.gun)) throw Error('Visitor kit');

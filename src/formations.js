@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { bake, mat } from './models.js';
+import { outcrop } from './outcrops.js';
 import { Q } from './quality.js';
 
 // One small static mesh per biome, loaded on demand and shared across landings.
@@ -84,7 +85,26 @@ function scatterEdges(scene, env, rng) {
   const n = Math.round(10 * Q.props), capacity = n * env.formations.length;
   const stones = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1), mat(env.profile.stone, { metal: 0 }), capacity);
   const leaf = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1), mat(env.profile.leaf, { metal: 0 }), capacity * 3);
+  // Short exposed beds unify the imported formations with local stone.
+  // Remain below knee height outside their existing cover circles.
+  const cliff=outcrop(env.biome.id,1);
+  const beds=new THREE.InstancedMesh(cliff.geometry,cliff.material,env.formations.length*3);
+  beds.name='Exposed beds';
   const obj = new THREE.Object3D();
+  let strata=0;
+  for(const p of env.formations) for(let j=-1;j<=1;j++){
+    const a=p.yaw+j*.69, d=p.r*(j===0?.94:1.11);
+    const x=p.x+d*Math.sin(a),z=p.z+d*Math.cos(a);
+    const y=env.height(x,z);
+    if(env.biome.water && y<env.waterY) continue;
+    obj.position.set(x,y-.17,z);
+    obj.rotation.set(.053,a,.09*j);
+    obj.scale.set(Math.min(1.9,p.r*.68),j===0?.48:.31,1.04);
+    obj.updateMatrix();
+    beds.setMatrixAt(strata++,obj.matrix);
+  }
+  beds.count=strata;
+  scene.add(beds);
   let count = 0;
   for (const p of env.formations) for (let i = 0; i < n; i++) {
     const a = rng.range(0, 6.28), d = p.r + rng.range(0, 5);

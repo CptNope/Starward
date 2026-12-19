@@ -238,6 +238,7 @@ Orange survey circles mark local hazards. The on-foot HUD shows the distance, sa
 
 - **Faction settlements** have merchants, medics and engineers. Engineers and scientists can teach you a skill point.
 - **Pirate camps** are hostile and guard caches.
+- **Weather** can change visibility while you explore. Market awnings and service roofs keep rain off the screen. Watch your hazard indicator and marked field boundaries to judge exposure.
 - **Landmarks** help you find the original landing area. Look for a coral crown on Oceanic worlds, for example, or a cluster of glowing parasols on Toxic worlds. A new landing point can put the landmark farther away.
 - **Markets** display local goods under striped awnings. The merchant stays between the display counters. Passing residents are background characters.
 - **Alien ruins** can be observatories, long avenues or crescent courts. Violet markings lead to a guarded vault. Follow the purple diamond. The vault holds two items, including at least one Rare or better piece of equipment, and a Xeno Relic for the cargo hold.

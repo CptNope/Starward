@@ -1,3 +1,5 @@
+import { campKit } from './compound.js';
+import { outcrop } from './outcrops.js';
 import { specimen, understory } from './understory.js';
 import { groundMaterial, waterSurface, surfaceShadows } from './strata.js';
 import { buildVista } from './vistas.js';
@@ -140,6 +142,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     if (biome.id === 'barren' || biome.id === 'crystal') scene.add(starfield(Math.round(Q.stars / 2), Q.drawDist + 40));
     env.sun=lightSurface(scene,env,stream('sunlight'));
     env.piers=[];
+    env.buildings=[];
     // terrain mesh
     const geo = new THREE.PlaneGeometry(SIZE, SIZE, N, N); geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position; const cols = new Float32Array(pos.count * 3);
@@ -150,7 +153,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     }
     geo.setAttribute('color', new THREE.BufferAttribute(cols, 3)); geo.computeVertexNormals();
     const updateTerrain = terrainWindow(geo, pad);
-    scene.add(new THREE.Mesh(geo, groundMaterial(biome.id,planet.seed)));
+    scene.add(new THREE.Mesh(geo, groundMaterial(biome.id,planet.seed,waterY)));
     const water=biome.water ? waterSurface(terrain,env) : null;
     if (water) scene.add(water.mesh);
     // Reserve identical physical footprints before choosing visible meshes.
@@ -187,6 +190,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     boxes.push({ ship:true, minX: pad.x - 5, maxX: pad.x + 5, minZ: pad.z - 5, maxZ: pad.z + 5, top: padY + 4 });
     // outposts
     const terminals = env.towns.map(town => buildTown(scene, town, env, game, boxes));
+    env.roofs=boxes.filter(b=>b.bottom!==undefined && !b.ship);
     for (const [i, s] of sites.entries()) if (s.kind !== 'faction')
       buildSite(scene, s, env, stream(`site-${i}`), U, P, sys, boxes);
     buildLedges(scene,env,boxes);
@@ -300,11 +304,15 @@ function scatterProps(scene, r, biome, height, addCircle, flats, surface, scener
     // Only decorative foliage may vary by graphics preset.
     const count = kind === 'bush' ? Math.round(count0 * Q.props) : count0;
     const roll = r.fork(kind);
-    const model=kind==='rock'
-      ? new THREE.Mesh(new THREE.DodecahedronGeometry(1),mat(new THREE.Color(biome.ground[1]).multiplyScalar(.8).getHex(),{metal:.1,rough:.95}))
-      : specimen(biome.id,kind);
-    const props=new THREE.InstancedMesh(model.geometry,model.material,count);
-    props.name=biome.id+' '+kind;
+    const rock=kind==='rock';
+    const variants=rock?3:1;
+    const batches=Array.from({length:variants},(_,j)=>{
+      const model=rock?outcrop(biome.id,j):specimen(biome.id,kind);
+      const batch=new THREE.InstancedMesh(model.geometry,model.material,Math.ceil(count/variants));
+      batch.name=biome.id+' '+kind+(j?' '+j:'');
+      batch.count=0;
+      return batch;
+    });
     let placed = 0;
     for (let attempt = 0; placed < count && attempt < count * 20; attempt++) {
       const x = roll.range(-440, 440), z = roll.range(-440, 440);
@@ -316,13 +324,15 @@ function scatterProps(scene, r, biome, height, addCircle, flats, surface, scener
       if (kind === 'tree' && (surface.slope(x, z) > 0.45 || (biome.id === 'ocean' && height(x, z) < 2))) continue;
       const i = placed++;
       const s = kind === 'rock' ? roll.range(0.6, 4) : roll.range(0.7, 1.6);
-      Pv.set(x, height(x, z) - (kind === 'rock' ? s * 0.3 : 0), z); QQ.setFromEuler(new THREE.Euler(kind === 'rock' ? roll.next() * 3 : roll.range(-0.1, 0.1), roll.next() * 6.28, 0)); S.set(s, s * (kind === 'rock' ? roll.range(0.5, 1) : 1), s);
-      M.compose(Pv, QQ, S); props.setMatrixAt(i,M);
+      Pv.set(x, height(x, z) - (kind === 'rock' ? s * 0.3 : 0), z); QQ.setFromEuler(new THREE.Euler(rock ? roll.range(-.11,.11) : roll.range(-0.1, 0.1), roll.next() * 6.28, 0)); S.set(s, s * (kind === 'rock' ? roll.range(0.5, 1) : 1), s);
+      // Keep the historic size, yaw and tilt draws independent of mesh choice.
+      const props=batches[i%variants];
+      M.compose(Pv, QQ, S); props.setMatrixAt(props.count++,M);
       const cr = kind === 'rock' ? s * 0.8 : kind === 'tree' || kind === 'cactus' || kind === 'shroom' ? 0.5 * s : kind === 'spike' || kind === 'crystal' ? 0.7 * s : 0;
-      scenery.push({ x, z, r: kind === 'tree' ? 4*s : s });
+      scenery.push({ x, z, r: kind === 'tree' ? 4*s : s, kind });
       if (cr > 0.6) addCircle(x, z, cr);
     }
-    props.count=placed; scene.add(props);
+    scene.add(...batches);
   }
 }
 
@@ -330,20 +340,19 @@ function buildSite(scene, s, env, r, U, P, sys, boxes) {
   const fac = s.faction !== null ? U.factions[s.faction] : null;
   const hostile = s.kind === 'pirate' || (fac && hostileToPlayer(U, P, fac.id));
   const col = fac ? fac.color : 0x8a7a5a;
-  const wallM = mat(0xb8bec8, { metal: 0.5, rough: 0.4 });
-  const trimM = mat(col, { emissive: col, ei: 0.8 });
+  const kit=s.kind==='ruins'?null:campKit(scene,s,col);
   const nB = s.kind === 'ruins' ? 0 : r.int(2, 5);
   for (let i = 0; i < nB; i++) {
     const a = (i / nB) * Math.PI * 2 + r.range(-0.2, 0.2), d = r.range(18, 28);
     const w = r.range(8, 14), dpt = r.range(8, 14), h = r.range(5, 9);
     const x = s.x + Math.cos(a) * d, z = s.z + Math.sin(a) * d;
-    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, dpt), wallM); b.position.set(x, h / 2 - 0.2, z); scene.add(b);
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.5, dpt + 0.6), trimM); roof.position.set(x, h, z); scene.add(roof);
+    kit.bunker(x,z,w,h,dpt,i);
+    env.buildings.push({x,z,r:.78*Math.max(w,dpt),h});
     const lamp = glowSprite(col, 6, 0.8); lamp.position.set(x, h + 1, z); scene.add(lamp);
     boxes.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - dpt / 2, maxZ: z + dpt / 2, top: h });
   }
   if (s.kind !== 'ruins') {
-    const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.6, 12, 8), trimM); beacon.position.set(s.x, 6, s.z); scene.add(beacon);
+    kit.finish();
     const bl = glowSprite(col, 14); bl.position.set(s.x, 12.5, s.z); scene.add(bl);
     boxes.push({ minX: s.x - 0.6, maxX: s.x + 0.6, minZ: s.z - 0.6, maxZ: s.z + 0.6, top: 12 });
     // people
