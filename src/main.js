@@ -74,6 +74,9 @@ class Game {
     this.input.onLockLost = () => { if (this.mode && !this.ui.modal && !this.jumping && !this.touch.active) { this.lockLostAt = performance.now(); this.ui.pause(); } };
     this.input.onKey = () => { if (this.touch.active) { this.touch.active = false; this.input.touchActive = false; document.body.classList.remove('is-touch'); this.touch.refreshVisible(); } };
     this.audio = new Audio();
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.audio.ambience?.update(null,0);
+    });
     this.music = new Music(this);
     if (this.settings.sfxVol !== undefined) this.audio.vol = 0.35 * this.settings.sfxVol;
     this.ui = new UI(this);
@@ -542,6 +545,8 @@ class Game {
       this.title.camera.position.set(Math.sin(t) * 300, 100, 1200); this.title.camera.lookAt(this.title.pl.position);
       this.renderFrame(this.title.scene, this.title.camera);
     } else if (this.mode) this.renderFrame(this.mode.scene, this.mode.camera);
+    const quiet = document.hidden || this.jumping || ui.modal || !this.audio.vol;
+    this.audio.ambience?.update(this.mode, quiet ? 0 : (this.settings.ambienceVol ?? 1));
     this.music.update(raw > 0.25 ? 0.05 : raw);
     inp.endFrame();
   }

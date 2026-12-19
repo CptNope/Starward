@@ -1,3 +1,4 @@
+import { Soundscapes } from './soundscapes.js';
 import { cues } from './sound-cues.js';
 
 // A single local bank of short ComfyUI effects, with synthesized layers
@@ -7,6 +8,7 @@ export class Audio {
   ensure() {
     if (this.ctx) { if (this.ctx.state==='suspended') this.ctx.resume().catch(()=>{}); return; }
     try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.master = this.ctx.createGain(); this.master.gain.value = this.vol; this.master.connect(this.ctx.destination);
+      this.ambience=new Soundscapes(this.ctx,this.master);
       this.ready=fetch('sfx/field.mp3').then(response=>{
         if (!response.ok) throw Error('No SFX bank');
         return response.arrayBuffer();

@@ -620,6 +620,9 @@ In menus, the D-pad or left stick moves the highlight, **A** selects, **B** goes
 
 ## Graphics, saving and troubleshooting
 
+- Open **Pause → Graphics & sound** and adjust **Ambience & engines** to hear footsteps and combat more clearly. The sound effects volume applies to both groups. Music has its own volume.
+- Switch to cockpit view for a quieter engine. On foot, listen for the ship's idle, the settlement crowd or the echo from a nearby ruin. Shelter muffles rain and wind.
+
 - Starward picks a **Low / Medium / High** preset for your device and adjusts render resolution to hold the frame rate. Change it under **Pause → Graphics**, which also has an FPS counter.
 - Texture and terrain detail changes apply the next time you enter a system or land.
 - Progress saves automatically in your browser (and when you dock or jump). Clearing site data erases it. Private browsing windows may not keep saves.

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Environmental audio
+
+- Add 24 local ComfyUI sounds for all eight biomes, weather, landmarks, engines and interior machinery.
+- Blend drive sounds with throttle, speed and cruise. Muffle exterior noise in the cockpit and under shelter. Time boost, gear, touchdown, ramps and pressure doors to gameplay.
+- Add a saved ambience and engine level under sound effects. Fade out when paused or hidden and load the five audio banks on demand.
+
 ## Unreleased — Combat and field HUD
 
 - Give each personal weapon its own recoil and focus settings. Add focus controls for mouse, controller and touch.
@@ -58,6 +64,12 @@
 - Add 72 Blender actions to the eight crew models, with seated meals, bunk rest, console work, repairs, inventory checks and conversation gestures.
 - Bring the same tools and tablets to staffed shelters. Talk to a crew member in an animated close-up while the world stays paused.
 - Add adjustable seats, open occupied berths and a crew mode for the offline animation viewer.
+
+## Unreleased — Environmental audio
+
+- Add 24 local ComfyUI sounds for all eight biomes, weather, landmarks, engines and interior machinery.
+- Blend drive sounds with throttle, speed and cruise. Muffle exterior noise in the cockpit and under shelter. Time boost, gear, touchdown, ramps and pressure doors to gameplay.
+- Add a saved ambience and engine level under sound effects. Fade out when paused or hidden and load the five audio banks on demand.
 
 ## Unreleased — Combat and defeat
 

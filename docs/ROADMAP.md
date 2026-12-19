@@ -53,6 +53,7 @@
 - [x] Exploration polish · Terrain relief, natural rock formations, weather and architecture
 - [x] Exploration polish · Moving foliage, local shadows, mineral extraction and cache feedback
 - [x] Combat polish · Weapon response, cover, impacts, enemy reactions, sound and exploration HUD
+- [x] Sound polish · Eight biome soundscapes, weather, ship engines, landing gear and interior machinery
 - [ ] 0.20 · Prototype settlement emergencies and time-limited relief contracts
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
@@ -429,6 +430,16 @@ Patrols alternate with feeding and rest. A flyer can glide between wingbeats. On
 **HUD.** The surface compass tracks the ship even behind the player. A segmented reticle, magazine strip, directional damage arc and hit readout sit beside the existing radar and hazard alerts. Nearby labels yield to the reticle and walls hide overhead bars.
 
 **Review.** [Combat checks](../tests/feedback.mjs) exercise shot order, pellet isolation, focus, flinch timing, bearings and cue ranges. [Field tests](../tests/field-test.py) cover real shots, cover, touch layout and missing audio. [Input tests](../tests/input-test.py) exercise keyboard, gamepad and touch.
+
+### Sound polish · From orbit to the crew deck
+
+**Flight.** The drive blends idle, thrust and cruise with ship speed and throttle. Larger hulls run lower in pitch. Boost adds a short burst. Switch to the cockpit to hear the engine through the hull and the bridge fans in the foreground. Gear, touchdown and ramp sounds follow the landing animation, with retraction on launch.
+
+**Planets.** Desert sand, ice winds, jungle calls, volcanic rumble, bubbling pools, barren tremors, ocean surf and crystal chimes form the eight local soundscapes. Rain and gusts follow the same fronts as the visible weather. Surf and pools get quieter uphill. Roofs and shelters muffle the sky. A parked ship, occupied settlement or ruin can be located by ear.
+
+**Interiors.** Helm consoles, reactors and fabrication stations blend with ventilation as you walk past them on your own or a visiting ship. Pressure doors respond to player and crew movement. Wrecks retain a slow ventilation sound.
+
+**Review.** The [24 ComfyUI takes](../tools/soundscapes.json) ship in five local banks. [Mix tests](../tests/soundscapes.mjs) cover all eight biomes and hulls, a missing bank and delayed decoding. The [browser test](../tests/soundscape-test.py) checks audible output, settings, cockpit changes, landing, launch and boarding.
 
 **Backlog.** Settlement emergencies and relief contracts remain unstarted.
 

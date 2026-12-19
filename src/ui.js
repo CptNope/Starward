@@ -906,6 +906,7 @@ export class UI {
       <h3>Options</h3><div class="acts col"><button data-a="toggleAuto">Auto-adjust resolution to hold frame rate: ${s.autoQuality ? 'On' : 'Off'}</button><button data-a="toggleBloom">Glow (bloom): ${s.bloom ? 'On' : 'Off'}</button><button data-a="toggleFps">Show FPS: ${s.showFps ? 'On' : 'Off'}</button></div>
       <h3>Sound</h3><div class="muted small">Music${g.music.nowPlaying() ? `: now playing <b>${g.music.nowPlaying()}</b>` : ''}</div><div class="seg">${vol('musicVol', 0.6, s.music === false)}</div>
       <div class="muted small">Sound effects</div><div class="seg">${vol('sfxVol', 1, false)}</div>
+      <div class="muted small">Ambience &amp; engines · relative to sound effects</div><div class="seg">${vol('ambienceVol', 1, false)}</div>
       <div class="acts"><button data-a="${g.player ? 'pauseback' : 'titleback'}">Back</button></div></div>`);
   }
   controls() {
@@ -1022,7 +1023,7 @@ UI.prototype.handlers = {
   toggleFps() { this.game.settings.showFps = !this.game.settings.showFps; this.game.persistSettings(); this.graphics(); },
   toggleAuto() { const g = this.game; g.settings.autoQuality = !g.settings.autoQuality; if (!g.settings.autoQuality) { g.governor.scale = 1; g.applyResolution(); } g.persistSettings(); this.graphics(); },
   gfx() { this.graphics(); },
-  setvol(v) { const g = this.game, [key, val] = v.split(':'), n = +val; if (key === 'musicVol') { g.settings.music = n > 0; if (n > 0) g.settings.musicVol = n; } else { g.settings.sfxVol = n; g.audio.vol = 0.35 * n; if (g.audio.master) g.audio.master.gain.value = g.audio.vol; } g.persistSettings(); this.graphics(); },
+  setvol(v) { const g = this.game, [key, val] = v.split(':'), n = +val; if (key === 'musicVol') { g.settings.music = n > 0; if (n > 0) g.settings.musicVol = n; } else if (key === 'ambienceVol') { g.settings.ambienceVol = n; } else { g.settings.sfxVol = n; g.audio.vol = 0.35 * n; if (g.audio.master) g.audio.master.gain.value = g.audio.vol; } g.persistSettings(); this.graphics(); },
   setq(v) { const g = this.game; g.settings.quality = v === 'auto' ? 'auto' : +v; delete g.settings.autoTier; g.governor.scale = 1; g.setTier(v === 'auto' ? detectTier(g.renderer) : +v, false); g.applyResolution(); g.persistSettings(); this.graphics(); },
   quit() { this.game.save(false); location.reload(); },
   continue() { this.game.loadGame(); },
