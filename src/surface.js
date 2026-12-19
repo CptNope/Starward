@@ -167,7 +167,24 @@ export function makeSurface(U, sys, planet, biome, base = null) {
   // Reserve a clear rally point so a raid boss cannot appear in water or on the pad.
   const [camp] = populate(new RNG(planet.seed).fork('camp'), 1, 40);
   const zones = makeZones(planet.seed, id, baseHeight, waterY, [...flats, ...resources], trails);
+  // A persistent skyline feature. Prefer a clear view across the original
+  // pad, widening the search on crowded coasts. Never move a saved shelter.
+  const bearings = new RNG(planet.seed).fork('skyline');
+  const reserved = [...flats, ...zones, ...resources];
+  let vista;
+  for (let i=0; i<640; i++) {
+    const angle = i<32 ? bearings.range(.1,1.5) : bearings.range(0,Math.PI*2);
+    const d = bearings.range(58,i<128 ? 88 : 190);
+    const x = -Math.sin(angle)*d, z = -Math.cos(angle)*d;
+    const point = {x,z};
+    if (nearTrail(trails,x,z,17) || !mainland(x,z) || !dry(x,z) || slope(x,z)>.39 ||
+        reserved.some(f=>distance(f,point)<(f.r||0)+17) ||
+        (base && distance(base,point)<22) || (camp && distance(camp,point)<26)) continue;
+    vista = {x,z,r:4.2,yaw:angle,span:18};
+    break;
+  }
   function suitable(p) {
+    if (vista && distance(p,vista)<52) return false;
     if (base && distance(base,p) < PAD_CLEAR) return false;
     if (trails && nearTrail(trails, p.x, p.z, 25) && distance(p, origin) > 1) return false;
     if (zones.some(z => distance(p, z) < z.r + 40)) return false;
@@ -199,5 +216,5 @@ export function makeSurface(U, sys, planet, biome, base = null) {
     }
     return sampler(patch);
   }
-  return { sites, arch, trails, zones, amp, noise, waterY, baseHeight, dry, mainland, slope, camp, deposits, caches, resolvePad, levelPad };
+  return { sites, arch, trails, zones, vista, amp, noise, waterY, baseHeight, dry, mainland, slope, camp, deposits, caches, resolvePad, levelPad };
 }

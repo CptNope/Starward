@@ -135,6 +135,7 @@ export function formationSites(surface, planet, pad) {
   const size = { jungle: 12, ocean: 8, desert: 9, ice: 11, volcanic: 8, toxic: 7, barren: 6, crystal: 10 }[planet.biome];
   const reserved = [...surface.sites, ...surface.zones, ...surface.deposits, ...surface.caches];
   if (surface.arch) reserved.push(surface.arch);
+  if (surface.vista) reserved.push(surface.vista);
   if (surface.camp) reserved.push({ ...surface.camp, r: 15 });
   for (let i = 0; i < 950 && list.length < 78; i++) {
     const near = i < 24;

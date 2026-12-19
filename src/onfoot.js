@@ -11,6 +11,7 @@ import { personalStats, changeRep } from './player.js';
 import { bashDuration, bashImpact, bashTarget, magazine, react, viewCombat } from './combat.js';
 import { fallPose, startFall } from './falls.js';
 import { face, travel } from './motion.js';
+import { crewPose } from './crew-poses.js';
 import { bake, buildCharacter, animateCharacter, muzzleWorld, glowSprite, mat, disposeTree } from './models.js';
 import { dockPose, padYaw } from './undercarriage.js';
 import { incline } from './contacts.js';
@@ -152,7 +153,7 @@ export class OnFootMode {
       const c = spec.npc;
       mesh = buildCharacter(this.U.species[c.species], c.seed, 0x428eaa, { role: c.role, companion: true, playerGear: true });
     }
-    else { const sp = this.U.species[spec.npc.species]; const fc = spec.npc.faction !== null ? this.U.factions[spec.npc.faction].color : 0x666666; mesh = buildCharacter(sp, spec.npc.seed, new THREE.Color(fc).multiplyScalar(0.6).getHex(), { role: spec.captain ? 'captain' : spec.npc.role, boss: !!spec.boss, unarmed: !!spec.townId && spec.stationary }); }
+    else { const sp = this.U.species[spec.npc.species]; const fc = spec.npc.faction !== null ? this.U.factions[spec.npc.faction].color : 0x666666; mesh = buildCharacter(sp, spec.npc.seed, new THREE.Color(fc).multiplyScalar(0.6).getHex(), { role: spec.captain ? 'captain' : spec.npc.role, boss: !!spec.boss, unarmed: !!spec.townId && spec.stationary, jointed: spec.townId && spec.stationary ? true : undefined }); }
     mesh.position.copy(spec.pos); mesh.position.y = this.env.height(spec.pos.x, spec.pos.z);
     mesh.rotation.y = this.rng.range(0, 6.28);
     if (spec.townId) {
@@ -509,8 +510,15 @@ export class OnFootMode {
     const env = this.env, me = this.me;
     // Settlement staff hold their posts and never fire a hidden weapon.
     if (a.townId && a.stationary) {
-      if (me.pos.distanceTo(a.pos) < 6) face(a.mesh, Math.atan2(a.pos.x - me.pos.x, a.pos.z - me.pos.z), dt);
-      animateCharacter(a.mesh, dt, {terrain:env.type==='ground' ? env.height : null});
+      const nearby=me.pos.distanceTo(a.pos)<5;
+      a.dutyYaw ??= a.mesh.rotation.y;
+      face(a.mesh,nearby ? Math.atan2(a.pos.x-me.pos.x,a.pos.z-me.pos.z) : a.dutyYaw,dt);
+      const time=this.time+a.npc.seed%13;
+      const job=a.npc.role==='engineer'?'Repair':a.npc.role==='scientist'?'Console':'Inspect';
+      const gesture=nearby ? (time%6<3?'Talk':'Listen') : job;
+      if (a.gesture!==gesture) { a.gesture=gesture; a.gestureTime=0; }
+      a.gestureTime+=dt;
+      crewPose(a.mesh,dt,{terrain:env.height},gesture,a.gestureTime,Math.min(1,a.gestureTime*3));
       return;
     }
     const reload = a.npc?.weapon ? magazine(a, a.npc.weapon.weapon, dt) : 0;

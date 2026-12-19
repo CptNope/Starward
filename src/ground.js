@@ -1,5 +1,6 @@
 import { specimen, understory } from './understory.js';
 import { groundMaterial, waterSurface, surfaceShadows } from './strata.js';
+import { buildVista } from './vistas.js';
 import { buildRuin } from './ruins.js';
 import * as THREE from 'three';
 import { RNG, clamp } from './rng.js';
@@ -14,7 +15,7 @@ import { mineralCatalog } from './survey.js';
 import { makeSurface, SIZE, SEGMENTS, PAD_LIMIT, PAD_CLEAR } from './surface.js';
 import { addArch, dressCoast } from './landmarks.js';
 import { ECOLOGY, formationSites } from './ecology.js';
-import { addAtmosphere } from './atmosphere.js';
+import { addAtmosphere, lightSurface } from './atmosphere.js';
 import { addFormations } from './formations.js';
 import { nearTrail } from './trails.js';
 import { townsFor } from './settlements.js';
@@ -53,6 +54,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
   const profile = ECOLOGY[biome.id], zones = surface.zones;
   const formations = formationSites(surface, planet, pad)
     .filter(f => !base || Math.hypot(f.x-base.x,f.z-base.z) >= f.r+16);
+  if (surface.vista) flats.push(surface.vista);
   if (base) flats.push({ ...base, r: 15 });
 
   // ---- colliders ----
@@ -81,7 +83,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
   };
   // Reuse the same core for projectiles and the camera on every quality preset.
   const shotGrid = new Map();
-  for (const p of formations) {
+  for (const p of surface.vista ? [...formations,surface.vista] : formations) {
     const cover = { x: p.x, z: p.z, r2: (p.r * 0.8) ** 2, top: terrain(p.x, p.z) + p.span * 0.52 };
     for (let i = Math.floor((p.x - p.r) / 20); i <= Math.floor((p.x + p.r) / 20); i++) {
       for (let j = Math.floor((p.z - p.r) / 20); j <= Math.floor((p.z + p.r) / 20); j++) {
@@ -136,9 +138,8 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     scene.background = new THREE.Color(biome.sky);
     scene.fog = new THREE.Fog(biome.fog, Math.min(80, Q.drawDist * 0.35), Q.drawDist + 60);
     if (biome.id === 'barren' || biome.id === 'crystal') scene.add(starfield(Math.round(Q.stars / 2), Q.drawDist + 40));
-    const sun = new THREE.DirectionalLight(0xfff2dd, 2.0); sun.position.set(200, 300, 120); scene.add(sun);
-    scene.add(new THREE.HemisphereLight(biome.sky, biome.ground[1], 0.9));
-    scene.add(new THREE.AmbientLight(0xffffff, 0.15));
+    env.sun=lightSurface(scene,env,stream('sunlight'));
+    env.piers=[];
     // terrain mesh
     const geo = new THREE.PlaneGeometry(SIZE, SIZE, N, N); geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position; const cols = new Float32Array(pos.count * 3);
@@ -154,10 +155,15 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     if (water) scene.add(water.mesh);
     // Reserve identical physical footprints before choosing visible meshes.
     for (const p of formations) addCircle(p.x, p.z, p.r);
+    if (surface.vista) {
+      const {x,z,r}=surface.vista;
+      addCircle(x,z,r);
+      buildVista(scene,env);
+    }
     const detail=understory(scene,env);
     const set = addFormations(scene, env, stream('edges'));
     const weather = addAtmosphere(scene, env, stream('weather'));
-    env.update = (dt, mode) => { updateTerrain(mode.me.pos); set.update(mode.me.pos); detail(mode.me.pos); weather(mode); water?.update(mode.time); env.watch.update(dt); for (const update of terminals) update(); };
+    env.update = (dt, mode) => { updateTerrain(mode.me.pos); set.update(mode.me.pos); detail(mode.me.pos); weather(mode); water?.update(mode.time); env.watch.update(dt); for (const update of terminals) update(dt,mode.me.pos); };
     env.dispose = () => set.dispose();
     // props
     scatterProps(scene, stream('props'), biome, height, addCircle, [...flats, ...formations], surface, env.scenery);

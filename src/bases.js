@@ -41,7 +41,7 @@ export function inspectSite(mode, site) {
   if (![x,z,turn].every(Number.isInteger) || turn < 0 || turn > 3 || Math.max(Math.abs(x),Math.abs(z)) > 405) return 'Outside the survey';
   if (distance(site,me.pos) > 120) return 'Move within 120 m';
   if (Math.hypot(x,z) < 62 || near(env.pad,62)) return 'Keep 62 m clear of landing areas';
-  if (s.sites.some(p => near(p)) || near(s.arch) || near(s.camp,30) ||
+  if (s.sites.some(p => near(p)) || near(s.arch) || near(s.vista,18) || near(s.camp,30) ||
       nearTrail(s.trails,x,z,17) || near(s.trails?.tide,30)) return 'Protected site or trail';
   if (s.zones.some(p => near(p,17))) return 'Hazard perimeter';
   if (s.deposits.some(p => near(p)) || s.caches.some(p => near(p))) return 'Keep resources accessible';

@@ -19,12 +19,18 @@ for (const seed of ['STARWARD', 'shoreline', 'wayfarer']) {
       if (biome.id === 'ocean') assert(s.arch);
       const targets = [...s.sites, ...s.deposits, ...s.caches, s.camp];
       if (s.arch) targets.push(s.arch);
+      const v=s.vista;
+      assert(v && s.dry(v.x,v.z),p.name+' needs a dry landmark');
+      for (const t of [...targets,...s.zones])
+        assert(Math.hypot(t.x-v.x,t.z-v.z)>=(t.r||0)+17);
+      targets.push(v);
       for (const t of targets) assert(s.mainland(t.x, t.z), p.name + ' isolated target');
-      for (const request of [{ x: 0, z: 0 }, { x: -450, z: 450 }, { x: 450, z: -450 }, ...s.sites, s.deposits[0]]) {
+      for (const request of [{ x: 0, z: 0 }, { x: -450, z: 450 }, { x: 450, z: -450 }, ...s.sites, v, s.deposits[0]]) {
         const pad = s.resolvePad(request);
         assert.deepEqual(s.resolvePad(pad), pad);
         assert(Math.abs(pad.x) <= PAD_LIMIT && Math.abs(pad.z) <= PAD_LIMIT);
         assert(s.mainland(pad.x, pad.z));
+        assert(Math.hypot(v.x-pad.x,v.z-pad.z)>=52);
         assert(s.sites.every(t => Math.hypot(pad.x - t.x, pad.z - t.z) >= PAD_CLEAR - 0.01));
         const h = s.levelPad(pad), y = h(pad.x, pad.z);
         if (biome.water) assert(y > s.waterY);

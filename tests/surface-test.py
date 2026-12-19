@@ -40,12 +40,11 @@ with sync_playwright() as pw:
             if(!b)return false;
             const {x,z}=b.pos, y=e.height(x,z);
             window.B=b;
-            const arch=f.scene.getObjectByName('Ruined observatory');
-            const side=arch.children[0].geometry.attributes.position;
-            let az=0,high=0;
-            for(let i=0;i<side.count;i++) if (side.getY(i)>high){high=side.getY(i);az=side.getZ(i);}
-            const sign=Math.sign(az);
-            window.ruinShot=()=>shot(x+3.7,y+3.6,z-sign*12,x,y+5.97,z+sign*3,71);
+            const arch=f.scene.children.find(g=>g.userData.ruin);
+            const {back,variant}=arch.userData;
+            window.ruinShot=()=>variant===1
+              ? shot(x+1.7,y+2.7,z-back*24,x,y+6.5,z,69)
+              : shot(x+3.7,y+3.6,z-back*12,x,y+5.97,z+back*3,71);
             window.boxShot=c=>{
               const {x,y,z}=c.pos,a=c.mesh.rotation.y+.65,d=c.relic?3.85:2.35;
               return shot(x+d*Math.sin(a),y+d*.47,z+d*Math.cos(a),x,y+(c.relic ? .55 : .07),z,48);
@@ -69,9 +68,24 @@ with sync_playwright() as pw:
               return shot(x,e.height(x,z)+2.25,z,k.x,e.height(k.x,k.z)+k.span*.32,k.z,62);
             }""")
             assert p.evaluate("""()=>!!F.scene.getObjectByName(E.profile.plant+' understory') &&
-                !!F.scene.getObjectByName('Surface shadows') && !!F.scene.getObjectByName('Ruined observatory') &&
+                !!F.scene.getObjectByName('Surface shadows') && F.scene.children.some(g=>g.userData.ruin) &&
                 !!F.scene.getObjectByName('Shallows')===!!E.biome.water""")
-            if not found and p.evaluate("ruin()"):
+            capture('vista-'+biome,"""()=>{
+              const p=E.surface.vista,a=p.yaw+.24,d=37;
+              const x=p.x+d*Math.sin(a),z=p.z+d*Math.cos(a);
+              return shot(x,Math.max(E.height(x,z)+3,E.height(p.x,p.z)+4),z,
+                p.x,E.height(p.x,p.z)+12,p.z,53);
+            }""")
+            variant=p.evaluate("""()=>{
+              const {x,z}=E.surface.vista;
+              const mesh=F.scene.getObjectByName(E.biome.id+' landmark');
+              if(!mesh || mesh.children.length>2 || !E.blocksShot({x,z,y:E.height(x,z)+2}))
+                throw Error('Missing landmark or collision');
+              if (!ruin()) throw Error('Missing vault');
+              return F.scene.children.find(g=>g.userData.ruin).userData.variant;
+            }""")
+            capture('site-'+str(variant)+'-'+biome,'ruinShot()')
+            if not found:
                 found=True
                 capture('ruin','ruinShot()')
                 capture('relic','boxShot(B)')
@@ -109,7 +123,7 @@ with sync_playwright() as pw:
                 }""")
                 capture('open','boxShot(B)')
             assert not errors,errors
-            print('PASS',tier,biome,found,flush=True)
+            print('PASS',tier,biome,variant,flush=True)
         assert found
         p.close()
     b.close()

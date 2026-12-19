@@ -80,6 +80,34 @@ with sync_playwright() as pw:
             page.wait_for_function("()=>['hab','bazaar','relay'].every(id=>game.mode.scene.getObjectByName('kit-'+id))")
         else:
             assert page.evaluate("()=>['hab','bazaar','relay'].every(id=>game.mode.scene.getObjectByName('proxy-'+id).visible)")
+        page.evaluate("""()=>{
+          const f=game.mode, e=f.env, square=f.scene.getObjectByName(port.name);
+          const crowd=square.getObjectByName('Market visitors'), prev=f.me.pos.clone();
+          at(port.center);
+          e.update(.01,f);
+          if(!crowd.visible) throw Error('No visitors');
+          const walkers=crowd.children.filter(c=>c.isGroup);
+          if(walkers.length<2 || walkers.some(w=>w.userData.gun)) throw Error('Visitor kit');
+          const start=walkers.map(w=>w.position.clone());
+          let walked=false, paused=false;
+          for(let i=0;i<340;i++) {
+            e.update(.1,f);
+            for (const [j,w] of walkers.entries()){
+              if(w.position.distanceTo(start[j])>4) walked=true;
+              if(w.userData.crewProps?.Inspect?.visible) paused=true;
+              const v=square.localToWorld(w.position.clone()), before=v.clone();
+              e.collide(v,.49);
+              if(v.distanceTo(before)>.01)throw Error('Visitor hit a stall');
+            }
+          }
+          if(!walked || !paused) throw Error('Missing errands');
+          f.me.pos.set(port.center.x+105,0,port.center.z);
+          e.update(.1,f);
+          if(crowd.visible) throw Error('Distant crowd');
+          at(port.center);
+          e.update(.05,f);
+          f.me.pos.copy(prev);
+        }""")
         scene('skyline',[26,24,38,0,1,-3,55])
         scene('square',[1,3.1,16,0,2.7,-8,76])
         scene('market',[-1,2.5,3,13,2.25,0,45])

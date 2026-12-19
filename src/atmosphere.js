@@ -71,6 +71,66 @@ function makeFields(env) {
   } };
 }
 
+// Key, skylight, rim, sun altitude and key intensity. World lighting and
+// the disc in the sky use the same direction as the terrain shadows.
+const palettes = {
+  desert:   [0xffd098,0xc4c9ef,0xff8545,.59,2.46],
+  ice:      [0xffeddc,0xb1d9ff,0x4bd5ff,.82,1.84],
+  jungle:   [0xffefb8,0xa7dfce,0x76ffc7,1.34,2.09],
+  volcanic: [0xffae86,0xceacda,0xff4a1a,.48,2.42],
+  toxic:    [0xe3ffbc,0xb8ccd5,0xff83db,.91,1.92],
+  barren:   [0xffe7cd,0x8899cc,0x748aff,.51,2.18],
+  ocean:    [0xfff1cb,0xace6ff,0x58e4ef,1.58,2.07],
+  crystal:  [0xffcafa,0xafbbff,0x55ffff,.66,2.24],
+};
+
+export function lightSurface(scene,env,rng) {
+  const [key,sky,rim,y,power]=palettes[env.biome.id];
+  const angle=rng.range(0,Math.PI*2), x=Math.cos(angle), z=Math.sin(angle);
+  const sun=new THREE.DirectionalLight(key,power);
+  sun.position.set(x,y,z).normalize();
+  scene.add(sun, new THREE.HemisphereLight(sky,env.biome.ground[1],1.04),
+    new THREE.AmbientLight(0xfff7ee,.17));
+  if (Q.tier) {
+    const edge=new THREE.DirectionalLight(rim,.71);
+    edge.position.set(-x,.25,-z);
+    scene.add(edge);
+  }
+  return {x,z,y,dir:sun.position,color:sun.color};
+}
+
+// Reuse two lamps for the nearest plaza or vault. Sites are widely spaced,
+// so both lamps fade to zero before their positions can switch.
+function pools(scene,env) {
+  if (!Q.tier) return ()=>{};
+  const spots=[];
+  for (const t of env.towns) {
+    const c=Math.cos(t.yaw),s=Math.sin(t.yaw);
+    const at=(u,y,v,color)=>[t.center.x+u*c+v*s,y,t.center.z+v*c-u*s,color];
+    spots.push({...t.center, lamps:[at(-7*t.side,3.6,0,0xffaa52),at(0,4,-11,t.district.color)]});
+  }
+  for (const site of env.sites) if (site.kind==='ruins') {
+    spots.push({...site, lamps:[[site.x,2.6,site.z,0x995bff],[site.x,5,site.z+12,0xffbe62]]});
+  }
+  if (!spots.length) return ()=>{};
+  const lights=Array.from({length:2},()=>new THREE.PointLight(0,0,11,2));
+  scene.add(...lights);
+  return pos=>{
+    let next, d=54;
+    for (const spot of spots) {
+      const dist=Math.hypot(pos.x-spot.x,pos.z-spot.z);
+      if (dist<d) { next=spot; d=dist; }
+    }
+    lights.forEach((light,i)=>{
+      light.intensity=56*(1-THREE.MathUtils.smoothstep(d,32,54));
+      if (!next) return;
+      const [x,y,z,color]=next.lamps[i];
+      light.position.set(x,y,z);
+      light.color.setHex(color);
+    });
+  };
+}
+
 // A gradient sky with moving atmospheric bands. Barren and crystal worlds
 // retain their stars. The dome follows the player even at the survey edges.
 function makeSky(env, clock) {
@@ -78,6 +138,7 @@ function makeSky(env, clock) {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthTest: false, depthWrite: false,
     uniforms: {
+      sunDir:{value:env.sun.dir}, sunlight:{value:env.sun.color},
       topColor: { value: new THREE.Color(env.profile.sky) },
       horizon: { value: new THREE.Color(env.biome.fog) },
       lightColor: { value: new THREE.Color(env.biome.sky) },
@@ -91,7 +152,7 @@ function makeSky(env, clock) {
       }`,
     fragmentShader: `
       varying vec3 ray;
-      uniform vec3 topColor,horizon,lightColor;
+      uniform vec3 topColor,horizon,lightColor,sunDir,sunlight;
       uniform float time,clouds;
       uniform sampler2D cloudMap;
       void main(){
@@ -99,14 +160,15 @@ function makeSky(env, clock) {
         float up=max(0., d.y);
         vec3 c=mix(horizon,lightColor,smoothstep(-.06,.24,up));
         c=mix(c,topColor,smoothstep(.05,.86,up));
-        float sun=max(0., dot(d,normalize(vec3(2.,3.,1.2))));
+        float sun=max(0., dot(d,sunDir));
         vec2 q=d.xz/(up+.18);
         vec2 span=q*vec2(.125,.22)+vec2(time*.0018,0.);
         float vapor=texture2D(cloudMap,span).r*.66+texture2D(cloudMap,span*2.35).r*.34;
         float mist=smoothstep(.48,.67,vapor)*smoothstep(0.,.19,up);
         c=mix(c,lightColor*1.22,clouds*.51*mist);
         c+=vec3(.06,.13,.23)*(1.-clouds)*mist*.66;
-        c+=vec3(1.,.84,.62)*(.28*pow(sun,15.)+1.2*smoothstep(.998,.9995,sun));
+        float corona=.23*pow(sun,10.)+.45*pow(sun,110.);
+        c+=sunlight*(corona+1.42*smoothstep(.9988,.9992,sun))*(1.-.41*mist*clouds);
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
       }`,
@@ -227,6 +289,7 @@ function makePlumes(env, rng, clock) {
 
 export function addAtmosphere(scene, env, rng) {
   const clock = { value: 0 };
+  const illuminate=pools(scene,env);
   const fields = makeFields(env);
   const weather = makeWeather(env, rng, clock);
   const plumes = makePlumes(env, rng, clock);
@@ -234,6 +297,7 @@ export function addAtmosphere(scene, env, rng) {
   fields.update(0);
   return mode => {
     clock.value = mode.time;
+    illuminate(mode.me.pos);
     fields.update(mode.time);
     plumes.update(mode.time);
     weather.points.visible = !env.sheltered?.(mode.me.pos);

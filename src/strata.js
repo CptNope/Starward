@@ -116,7 +116,10 @@ export function waterSurface(terrain,env) {
 // The whole landing area shares a single draw. No extra shadow camera.
 export function surfaceShadows(scene,env,terrain) {
   const vertices=[],coords=[],indices=[], step=SIZE/SEGMENTS;
-  function shade(x,z,r,strength,reach=1) {
+  const {x:sx,z:sz,y:altitude}=env.sun;
+  function shade(x,z,r,strength,reach=1,offset=0) {
+    x-=sx*offset;
+    z-=sz*offset;
     const radius=r*reach;
     const n=Math.ceil((radius*2)/step)+1;
     const x0=Math.floor((x-radius)/step)*step,z0=Math.floor((z-radius)/step)*step;
@@ -124,17 +127,21 @@ export function surfaceShadows(scene,env,terrain) {
       const xx=x0+i*step,zz=z0+j*step,dx=xx-x,dz=zz-z;
       const k=vertices.length/3;
       vertices.push(xx,terrain(xx,zz)+.012,zz);
-      coords.push((dx*.86+dz*.51)/radius,(dz*.86-dx*.51)/r,strength);
+      coords.push((dx*sx+dz*sz)/radius,(dz*sx-dx*sz)/r,strength);
       if (i<n && j<n) indices.push(k,k+n+1,k+1,k+n+1,k+n+2,k+1);
     }
   }
-  for(const p of env.scenery) shade(p.x-.24*p.r,p.z-.14*p.r,1.28*p.r,.55,1.32);
-  for(const p of env.formations) shade(p.x-.38*p.r,p.z-.23*p.r,p.r*1.72,.6,1.35);
-  for(const s of env.sites) if(s.kind==='ruins'){
-    for(let i=0;i<10;i++){
-      const a=Math.PI*i/5;
-      shade(s.x+16*Math.cos(a)-.68,s.z+16*Math.sin(a)-.4,2.53,.64,1.7);
-    }
+  for(const p of env.scenery) shade(p.x,p.z,1.28*p.r,.55,1.32,.29*p.r);
+  for(const p of env.formations) shade(p.x,p.z,p.r*1.72,.6,1.35,.45*p.r);
+  for(const p of env.piers) {
+    const offset=Math.min(4,p.h*.34/altitude);
+    shade(p.x,p.z,2.43,.63,1+offset/2.43,offset);
+  }
+  const v=env.surface.vista;
+  if (v) {
+    const offset=8/altitude;
+    shade(v.x,v.z,6.4,.73,1+offset/6.4,offset);
+    shade(v.x,v.z,6.7,.57);
   }
   for(const b of env.ledges) shade(b.minX+1.11,b.minZ+1.31,3.05,.59,1.15);
   const geo=new T.BufferGeometry();

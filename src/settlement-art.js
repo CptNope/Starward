@@ -6,6 +6,7 @@ import { placement } from './kit.js';
 import { genNPC, hostileToPlayer } from './gen/universe.js';
 import { pending, tier, tiers } from './standing.js';
 import { kioskPlot, localDay } from './settlements.js';
+import { dressSquare, plazaLife } from './plaza.js';
 import { RNG } from './rng.js';
 
 const ink = 0x172638, steel = 0x465e71, shell = 0xd4d8cf, amber = 0xf09237, ice = 0x74dfed;
@@ -217,10 +218,13 @@ export function buildTown(scene, town, env, game, boxes) {
       townId:town.id,stationary:!hostile && role!=='soldier',pos:new THREE.Vector3(p.x,0,p.z)});
   }
   for (const [id, poses] of parts) fixture(root,id,...poses);
+  dressSquare(batch,town,box,solid,accent);
   bake(batch);
+  const visitors=hostile ? null : plazaLife(root,town,U);
   // The two lights follow the actual repair and persist through reloads.
   let last = -1, lastColor;
-  const update = () => {
+  const update = (dt,pos) => {
+    visitors?.(dt,pos);
     const ready=pending(player,town.id)>0;
     const color=hostile ? '#ff644c' : ready ? '#ffce55' : tiers[tier(player,town.id)].color;
     if (color!==lastColor) {

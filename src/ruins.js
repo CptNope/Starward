@@ -9,7 +9,8 @@ const strata = {
 };
 const TAU=Math.PI*2;
 
-// A former observatory. Both gates share the old ten bearing positions.
+// Each site shares a sealed central disc. The outer architecture, approach
+// and cover differ. Keep the old seed stream for existing vaults.
 // Reserve the historical two random draws per post before rolling the vault.
 export function buildRuin(scene,site,env,r,boxes) {
   const group=new T.Group(), decor=r.fork('observatory');
@@ -28,11 +29,17 @@ export function buildRuin(scene,site,env,r,boxes) {
     geo.rotateX(-Math.PI/2);
     mesh(geo,m,0,y,0);
   };
-  group.name='Ruined observatory';
   group.position.set(site.x,0,site.z);
   group.userData.variant=decor.int(0,2);
   const variant=group.userData.variant;
   const back=decor.sign();
+  group.name=['Ruined observatory','Processional avenue','Crescent court'][variant];
+  group.userData.ruin=true;
+  group.userData.back=back;
+  const avenue=variant===1, court=variant===2;
+  function solid(x,z,w,d,top,bottom) {
+    boxes.push({minX:site.x+x-w/2,maxX:site.x+x+w/2,minZ:site.z+z-d/2,maxZ:site.z+z+d/2,top,bottom});
+  }
   // Inlaid astrolabe and processional lanes sit flush with the site floor.
   ring(basalt,.021,.01,2.35);
   ring(metal,.025,2.17,2.28);
@@ -41,11 +48,32 @@ export function buildRuin(scene,site,env,r,boxes) {
     const a=i*TAU/24;
     ring(i%3===0?basalt:stone,.016,2.41,3.55,a,.246);
     ring(i%3===0?rune:metal,.028,3.03,3.13,a,.209);
-    if (decor.chance(.72)) ring(stone,.018,13.67,14.68,a,.25);
+    if (!avenue && decor.chance(.72)) ring(stone,.018,13.67,14.68,a,.25);
     if (i%3===0) box(edge,4*Math.sin(a),.011,4*Math.cos(a),.29,.031,.81,a);
   }
   for (const s of [-1,1]) {
-    for (let j=0;j<10;j++) {
+    if (court) {
+      // Three interrupted arcs of stone seating around the open floor.
+      for (let j=0;j<11;j++) {
+        const a=(j+.35)*Math.PI/11;
+        for(let row=0;row<3;row++) {
+          const d=19+row*1.56, x=s*d*Math.sin(a), z=back*d*Math.cos(a);
+          if (Math.abs(x)<4 || (row===2 && decor.chance(.28))) continue;
+          const h=1.15+row*1.28;
+          for(let n=0;n<=row;n++)
+            box(stone,x,n*1.28+.55,z,4.99,1.23,1.78,s*back*a);
+          box(j%3?edge:metal,x,h,z,5.1,.26,1.89,s*back*a);
+          solid(x,z,3.65,3.65,h+.13);
+        }
+      }
+      for(let j=0;j<4;j++) {
+        const a=j*Math.PI/4;
+        ring(stone,.016,6.4,8.7,a+(s>0?0:Math.PI),.74);
+        ring(rune,.026,8.38,8.48,a+(s>0?0:Math.PI),.68);
+      }
+      continue;
+    }
+    for (let j=0;j<(avenue?15:10);j++) {
       const z=s*(4.69+j*1.52);
       if (j>5 && decor.chance(.27)) continue;
       for(const d of [-1,1]) {
@@ -58,7 +86,7 @@ export function buildRuin(scene,site,env,r,boxes) {
   // Ruined side galleries sit beyond the guardian spawn square. The
   // staggered courses keep the sightlines on both central lanes open.
   const patina=mat(env.profile.stone,{metal:0,rough:1});
-  for (const s of [-1,1]) {
+  if (!variant) for (const s of [-1,1]) {
     for (let bay=0;bay<4;bay++) {
       const x=s*(6.8+bay*3.77), z=back*22;
       const count=decor.int(1,4)+(bay===variant?3:0);
@@ -74,11 +102,38 @@ export function buildRuin(scene,site,env,r,boxes) {
   }
   const gate=7.7+variant*.74;
   for(let i=0;i<10;i++) {
-    const angle=i*TAU/10, x=Math.cos(angle)*16,z=Math.sin(angle)*16;
     const original=r.range(2,9), split=r.range(-.15,.15);
-    const pier=Math.abs(z)>14;
-    const h=pier ? gate+(Math.sign(z)===back?3:0) : original*(i%3===variant?1.61:.89);
-    const yaw=pier?0:Math.PI/2-angle;
+    const side=i%2?1:-1, bay=Math.floor(i/2);
+    let angle=i*TAU/10, x=Math.cos(angle)*16,z=Math.sin(angle)*16;
+    const pier=!variant && Math.abs(z)>14;
+    let h=pier ? gate+(Math.sign(z)===back?3:0) : original*(i%3===variant?1.61:.89);
+    let yaw=pier?0:Math.PI/2-angle;
+    if (avenue) {
+      x=side*6.35;
+      z=back*(bay-2)*10;
+      yaw=0;
+      h=[6,10,14,10,18][bay];
+      if (bay===1 && side===back) h=original*.66;
+      // The far pylons carry a pair of sun blades.
+      if (bay===4) {
+        mesh(new T.CylinderGeometry(.08,1.54,6,4),metal,x,h+2.91,z,Math.PI/4);
+        for(const d of [-1,1]) box(white,x,h+1.21,z+d*.87,.11,2.59,.1);
+        solid(x,z,2,2,h+6,h-.13);
+      }
+    } else if (court) {
+      angle=.31+bay*.54;
+      x=side*15.7*Math.sin(angle);
+      z=back*15.7*Math.cos(angle);
+      yaw=side*back*angle;
+      h=[17,13,10,7,4][bay];
+      const length=2.3+bay*.5;
+      // Inclined gold vanes echo the curve of the galleries.
+      const vane=mesh(new T.OctahedronGeometry(1),metal,x,h+length*.69,z,yaw,side*.54);
+      vane.scale.set(.83,length,.55);
+      box(white,x,h+.16,z,2.21,.19,2.21,yaw);
+      solid(x,z,2,2,h+1.5*length,h);
+    }
+    env.piers.push({x:site.x+x,z:site.z+z,h});
     const courses=Math.ceil(h/1.64);
     box(basalt,x,.26,z,2.25,.55,2.25,yaw);
     for(let n=0;n<courses;n++) {
@@ -125,7 +180,45 @@ export function buildRuin(scene,site,env,r,boxes) {
       o.rotation.x=debris.range(-.23,.23);
     }
   }
-  for(const s of [-1,1]){
+  if (avenue) {
+    for (const d of [-1,1]) {
+      for (const k of [-2,-1,0,1]) {
+        const z=back*(10*k+5),x=d*6.35;
+        if ((k===-2 || k===-1) && d===back) continue;
+        const y=k===-2 ? 6 : 10;
+        box(basalt,x,y,z,1.97,1.34,10.32);
+        box(edge,x,y+.72,z,2.43,.4,10.36);
+        box(rune,x,y,z,2.04,.094,9.92);
+        solid(x,z,2,10.3,y+.92,y-.67);
+      }
+      for(let j=0;j<12;j++){
+        const y=8.17+j*.52, x=d*(6.35-j*.36);
+        box(j%3?stone:metal,x,y,0,1.94,.55,1.97);
+        solid(x,0,1.94,1.97,y+.28,y-.28);
+      }
+    }
+    // Faceted pendant hung from the keystone over the vault.
+    box(basalt,0,14,0,13,.91,1.92);
+    box(metal,0,14.6,0,14,.31,2.24);
+    box(metal,0,12.4,0,.18,2.77,.18);
+    mesh(new T.OctahedronGeometry(1.38),rune,0,9.4,0).scale.y=1.62;
+    solid(0,0,13,2,14.76,13.54);
+    solid(0,0,1.71,1.71,11.5,7.3);
+  } else if (court) {
+    // A split crescent borne between the highest pair of pylons.
+    const z=back*15.7*Math.cos(.31);
+    for (const d of [-1,1]) {
+      box(edge,d*4.8,12,z,2.4,1.12,2.31);
+      for (let i=0;i<14;i++) {
+        const a=(i+.5)*.137, x=d*5*Math.sin(a),y=14-5*Math.cos(a);
+        box(i%4?basalt:metal,x,y,z,.79,1.18-i*.052,1.39,0,d*a);
+        box(rune,x,y,z,.72,.13,1.41,0,d*a);
+        solid(x,z,.8,1.4,y+.55,y-.55);
+      }
+    }
+    mesh(new T.OctahedronGeometry(1.58),white,0,13,z).scale.y=1.78;
+    solid(0,z,1.81,1.81,15.6,10.5);
+  } else for(const s of [-1,1]){
     const z=s*Math.sin(TAU/5)*16, full=s===back;
     const h=gate+(full?3:0);
     for (const d of [-1,1]) {

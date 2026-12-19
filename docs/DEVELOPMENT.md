@@ -37,7 +37,9 @@ src/
   ground.js           planet surface environment, props, settlements and wildlife
   strata.js           tiled terrain materials, water and surface shadows
   understory.js       seeded plant and stone batches near the player
-  ruins.js            observatory geometry and collision
+  ruins.js            three ruin plans, cover and collision
+  vistas.js           landmark geometry and terrain dressing from landforms.js
+  plaza.js            market displays and ambient pedestrian routes
   caches.js           container models, opening motion and partial loot transfers
   bases.js            site checks, construction, play-clock production and storage transactions
   routes.js           route schedule, sourcing, budget and saved flight transitions
@@ -226,7 +228,7 @@ Town IDs use the system ID, planet ID and original site index. Local offers use 
 
 See the [Starward Blender skill](../tools/starward-blender/SKILL.md) for rigging, manual edits and export. Run `node tests/motion.mjs` to check the actual GLBs and locomotion controller. Serve the rebuilt dist on port 8766 and run `python tests/motion-test.py` with Playwright and Chrome. Set `MOTION_SHOTS` to a directory to capture the sprint. Test the gear and crew flows after a skeleton change.
 
-Run `node tests/caches.mjs` to check item quality and retries. With dist served on port 8766, run `python tests/surface-test.py` to exercise the observatory, cases and eight biome materials on Medium and Low. Set SURFACE_SHOTS to a directory for captures from staged game cameras. SURFACE_TIERS accepts comma-separated tier numbers.
+Run `node tests/caches.mjs` to check item quality and retries. With dist served on port 8766, run `python tests/surface-test.py` to exercise the three ruin layouts, landmark meshes, cases and eight biome materials on Medium and Low. Set SURFACE_SHOTS to a directory for captures from staged game cameras. SURFACE_TIERS accepts comma-separated tier numbers.
 
 Run `node tests/machinery.mjs` to sample footpad height, ramp access, control travel, recoil and hatch sensors. Use `python tests/machinery-test.py` on the served game for full landing and launch cycles. The [Blender workflow](../tools/starward-blender/SKILL.md#ship-machinery) includes rebuild, hand editing and preview commands.
 

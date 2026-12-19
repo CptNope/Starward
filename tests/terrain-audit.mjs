@@ -59,12 +59,14 @@ for (const s of U.systems) {
       assert.deepEqual(scan,env.deposits.map(d=>[d.pos.x,d.pos.z,d.commodity,d.amount]),planet.name+' survey')
       const signature = {
         ledges: env.ledges, sites: env.sites, pad: env.pad, deposits: env.deposits, crates: env.crates,
-        zones: env.zones, formations: env.formations,
+        zones: env.zones, formations: env.formations, vista: env.surface.vista, piers: env.piers,
         actors: env.actors.map(a => [a.pos, a.kind, a.seed, a.npc?.name, a.team, a.level])
       }
       if (reference) assert.deepEqual(signature,reference,planet.name+' changed on '+preset.name)
       else {
         reference=signature
+        assert(env.surface.vista,planet.name+' missing vista')
+        assert.equal(env.piers.length,env.sites.filter(s=>s.kind==='ruins').length*10)
         checkPaths(env, planet.name + ' ' + planet.biome)
         depositsChecked+=env.deposits.length
         actorsChecked+=env.actors.length

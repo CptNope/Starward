@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Planetary landmarks and settlement life
+
+- Give every biome a distinctive skyline formation and lighting palette. Keep the sky and projected ground shadows aligned.
+- Explore three ruin layouts with different approaches and cover around the original guarded vault.
+- Add shop awnings, district goods, lit windows and street lamps. Watch residents run errands and service staff switch from work to conversation.
+
 ## Unreleased — Exploration polish
 
 - Give all eight planetary surfaces distinctive ground detail, vegetation and atmospheric shading. Anchor minerals to their seams.

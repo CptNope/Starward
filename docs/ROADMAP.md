@@ -49,6 +49,7 @@
 - [x] Animation 6 · Add per-foot terrain placement, hand contacts and climbing
 - [x] Animation 7 · Animate landing gear, ramps, controls and ship machinery
 - [x] Exploration polish · Refine all eight biomes, ruin sites and loot containers
+- [x] Exploration polish · Vary ruin layouts, biome landmarks, lighting and settlement activity
 - [ ] 0.20 · Prototype settlement emergencies and time-limited relief contracts
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
@@ -354,6 +355,35 @@ Patrols alternate with feeding and rest. A flyer can glide between wingbeats. On
 **Loot.** The [Blender cases](../tools/starward-blender/assets/caches.blend) have hinged lids or retracting seals. Locks show a red padlock. Ordinary rolls are unchanged. A generated locked cache includes at least one Uncommon equipment item and a vault includes at least one Rare equipment item. Full packs and holds leave the remainder at the container for the current visit. Retrying pays no duplicate mission credit, XP or cash.
 
 **Review.** The [reward tests](../tests/caches.mjs) check tier floors, normal loot rolls and partial transfers. The [browser review](../tests/surface-test.py) covers eight seeded worlds, vaults, lock denial, retries and opening motions. Run the [route audit](../tests/terrain-audit.mjs) after editing ruin geometry. The [Blender workflow](../tools/starward-blender/SKILL.md#loot-containers) covers re-exporting the moving parts.
+
+### Exploration polish · Landmarks, ruins and settlement life
+
+![Eight biome landmarks from the game](images/biome-landmarks.jpg)
+
+**Landmarks.** A separate seeded search places a distinctive formation near the original landing area. Shifting the pad leaves it in place. The search respects trails, camps, existing bases and resources. The [editable Blender scene](../tools/starward-blender/assets/landmarks.blend) contains eight silhouettes. All presets use the same geometry and central cover, including offline.
+
+| World | Landmark |
+|---|---|
+| Desert | Sandstone hoodoos with eroded necks |
+| Frozen | A fan of blue glacier fins |
+| Jungle | A high canopy with hanging fruit |
+| Volcanic | Basalt vents with incandescent rims |
+| Toxic | A tower of luminous parasols |
+| Barren | A tilted mesa streaked with metal |
+| Oceanic | A branching coral crown above the shore rock |
+| Crystalline | A cluster of split violet prisms |
+
+**Light.** The sky disc, key light and terrain shadows follow a shared solar bearing. Each biome has its own sunlight, skylight and solar altitude. Medium and High add a rim light and reuse two local lights at nearby vaults and settlements.
+
+![An avenue with a suspended violet crystal](images/processional-avenue.jpg)
+
+**Ruins.** The observatory, processional avenue and crescent court have distinct approaches, overhead cover and silhouettes. Each still leads to the original central vault. Old site rolls for vaults and guardians are preserved.
+
+![A settlement market with traders and street lighting](images/market-square.jpg)
+
+**Town life.** Friendly staff check equipment and turn to greet visitors. Unarmed background residents walk between stops and pause for inspections. On Medium and High, two neighbours also chat. Market displays reflect the local economy. Service posts and quest interactions stay in place.
+
+**Review.** Run the [terrain audit](../tests/terrain-audit.mjs) for routes and preset parity. Check [landmarks and ruins](../tests/surface-test.py) and [market routes and services](../tests/settlement-test.py) in the browser. The [Blender skill](../tools/starward-blender/SKILL.md#planetary-landmarks) covers editing the silhouettes.
 
 **Backlog.** Settlement emergencies and relief contracts remain unstarted.
 

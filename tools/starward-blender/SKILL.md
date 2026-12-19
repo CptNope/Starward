@@ -104,6 +104,16 @@ Use the rigid assembly workflow with `--caches` to generate a field case and a r
 
 Frame 1 is closed. Frame 31 is open. Preserve the hinge, base origins and palette shared with machinery. Keep Case and Reliquary stationary. Scrub Lid, WestSeal and EastSeal to check travel and tray clearance. Copy the reviewed caches-data.js to src and keep the matching source scene under assets. Run `node tests/caches.mjs` and the served game’s `python tests/surface-test.py` before shipping.
 
+## Planetary landmarks
+
+[landmarks.py](scripts/landmarks.py) builds all eight static meshes in one scene. Use a fresh stage for regeneration. To export hand edits, first copy [landmarks.blend](assets/landmarks.blend) into that stage, edit the copy and append `--sample` to the command.
+
+```powershell
+& $env:BLENDER -b --factory-startup --python-exit-code 1 -P tools/starward-blender/scripts/landmarks.py -- dist/landmark-stage
+```
+
+Keep one mesh per biome ID. The exporter samples mesh-local vertices, ignores object transforms and reads six-digit hex material names. Prefix luminous slots with `!`. Apply modifiers before sampling and preserve the buried base, the 4.2 m solid footprint and overhead clearance. Copy the reviewed landforms.js to src and the matching .blend to assets. Rebuild and run `python tests/surface-test.py` on the served game. Set SURFACE_SHOTS to inspect scale, contact and illumination.
+
 ## Review in game
 
 Copy only the reviewed GLBs into models, then run `node tests/motion.mjs`. Rebuild the game and serve dist on port 8766. Run `python tests/motion-test.py`, `python tests/combat-test.py` and `python tests/crew-test.py` with Playwright. Set CHROME_PATH for a local Chrome install and MOTION_SHOTS for a gameplay capture. Inspect moving models from the front and side, including transitions, a wall stop, a raised weapon and an unarmed crew task. Verify Low and failed downloads retain procedural characters. Keep names for both wrists, spine, weapon and muzzle attachments stable. Avoid putting the static optimizer after the rig bake as it can discard the skeleton.
