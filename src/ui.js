@@ -1,6 +1,7 @@
 import { lines as spoken } from './voice-cues.js';
 import { appearancePanel } from './appearance-panel.js';
 import { crewView } from './crew-view.js';
+import { awareness } from './stealth.js';
 import { fieldHud } from './field-hud.js';
 import { TIERS, SKILLS, SKILL_TREES, SLOT_LABELS, HULL_CLASSES, DAMAGE_TYPES, SPECIALS, NPC_ROLES } from './data.js';
 import { shipStats, personalStats, canLearn, repLabel, crewCap, cargoUsed, SHIP_SLOTS, PERSONAL_SLOTS, slotAccepts, xpForLevel, changeRep } from './player.js';
@@ -78,8 +79,8 @@ const HINTS = {
     pad: '<b>L stick</b> steer · <b>R stick</b> roll / throttle · <b>RT</b> fire · <b>LT</b> missile · <b>RB</b> boost · <b>Y</b> target · <b>B</b> target ahead · <b>A</b> interact · <b>L3</b> cruise · <b>D-pad ↑</b> cabin · <b>R3</b> camera · <b>Back</b> menu · <b>Start</b> pause',
   },
   foot: {
-    kbm: '<b>WASD</b> move · <b>Mouse</b> look · <b>LMB</b> fire · <b>RMB</b> focus · <b>F</b> bash · <b>R</b> reload · <b>1/2</b> weapons · <b>Space</b> jump · <b>C</b> walk · <b>Shift</b> sprint · <b>E</b> interact · <b>H</b> medkit · <b>Q</b> orders · <b>V</b> view · <b>I</b> inventory · <b>G</b> guide · <b>Esc</b> pause',
-    pad: '<b>L stick</b> move · <b>R stick</b> look · <b>RT</b> fire · <b>LT</b> focus · <b>RB</b> bash · <b>A</b> jump · <b>B</b> interact · <b>X</b> reload · <b>Y</b> swap · <b>L3</b> sprint · <b>R3</b> view · <b>D-pad ↓</b> medkit · <b>D-pad ←</b> orders · <b>Back</b> menu · <b>Start</b> pause',
+    kbm: '<b>WASD</b> move · <b>Mouse</b> look · <b>LMB</b> fire · <b>RMB</b> focus · <b>F</b> bash · <b>R</b> reload · <b>1/2</b> weapons · <b>Space</b> jump · <b>C</b> sneak · <b>Shift</b> sprint · <b>E</b> interact · <b>H</b> medkit · <b>Q</b> orders · <b>V</b> view · <b>I</b> inventory · <b>G</b> guide · <b>Esc</b> pause',
+    pad: '<b>L stick</b> move · <b>R stick</b> look · <b>RT</b> fire · <b>LT</b> focus · <b>LB</b> sneak · <b>RB</b> bash · <b>A</b> jump · <b>B</b> interact · <b>X</b> reload · <b>Y</b> swap · <b>L3</b> sprint · <b>R3</b> view · <b>D-pad ↓</b> medkit · <b>D-pad ←</b> orders · <b>Back</b> menu · <b>Start</b> pause',
   },
 };
 export class UI {
@@ -278,6 +279,15 @@ export class UI {
     const m=this.game.mode;
     if (!m.env.home) {
       fieldHud(m,this.hud);
+      const statusBar=$('#stealth'), info=awareness(m);
+      statusBar.hidden=!info;
+      if (info) {
+        const label=info.label+(info.radius?'  ·  '+(info.label==='Audible'?'':'Noise ')+Math.ceil(info.radius)+' m':'');
+        if (label!==statusBar.firstChild.textContent) statusBar.firstChild.textContent=label;
+        statusBar.style.color=info.color;
+        statusBar.style.setProperty('--sight',Math.round(info.level*100)+'%');
+      }
+      if (this.game.touch.sneakButton) this.game.touch.sneakButton.classList.toggle('active',!!m.touchSneak);
       const w=m.heldWeapon;
       const name=w && d.weapon.length>(this.game.touch.active?16:22)?w.base:d.weapon;
       const status=m.reloading?'RELOADING':m.bashTime?'BASH':m.focus>.5?'FOCUS':w?.weapon.dtype||'';
@@ -309,6 +319,28 @@ export class UI {
     c.strokeStyle = 'rgba(120,200,255,0.25)'; c.lineWidth = 1;
     for (const k of [1, 0.66, 0.33]) { c.beginPath(); c.arc(R, R, R * k - 1, 0, 6.29); c.stroke(); }
     c.beginPath(); c.moveTo(R, 0); c.lineTo(R, W); c.moveTo(0, R); c.lineTo(W, R); c.stroke();
+    if (this.mode==='foot' && this.game.mode.sneaking) {
+      const m=this.game.mode;
+      c.save();
+      c.beginPath();c.arc(R,R,R,0,Math.PI*2);c.clip();
+      for (const b of blips) if (b.fan) {
+        c.save();
+        c.translate(R+b.x*R,R+b.z*R);
+        c.rotate(m.yaw);
+        c.beginPath();c.moveTo(0,0);
+        for (const [x,z] of b.fan.points) c.lineTo(x*R/38,z*R/38);
+        c.closePath();
+        c.strokeStyle=b.alert?'#ff5a43':b.watch?'#ffd15b':'#f5ad65';
+        c.fillStyle=c.strokeStyle;
+        c.globalAlpha=.19;c.fill();c.globalAlpha=.7;c.stroke();
+        c.restore();
+      }
+      if (m.noisePulse?.until>m.time) {
+        c.strokeStyle='#86ebff';
+        c.beginPath();c.arc(R,R,m.noisePulse.radius*R/38,0,Math.PI*2);c.stroke();
+      }
+      c.restore();
+    }
     for (const b of blips) {
       const x = R + b.x * R, y = R + b.z * R;
       c.fillStyle = b.c; c.beginPath(); c.arc(x, y, b.t ? 4 : 2.6, 0, 6.29); c.fill();
@@ -931,7 +963,7 @@ export class UI {
   }
   controls() {
     this.open('pause', `<div class="panel dlg wide"><div class="dn big">Controls</div><div class="cols2"><div><h3>Flying</h3><div class="keys">Mouse — aim; the ship turns to follow (click to capture the mouse)<br>W / S or wheel — throttle · X — all stop<br>A / D — yaw · Q / E — roll<br>Shift — boost · C — cruise drive<br>LMB / Space — guns · RMB / F — missile<br>T — cycle targets · R — target ahead<br>E — dock / board / hail · L — land<br>B — cabin at rest or at landed hatch<br>V — camera (chase, cockpit, wide) · M — galaxy map<br>N — bases and surface construction</div>
-      <div class="acts col"><button data-a="toggleFlight">Mouse flight: ${this.game.settings.flight === 'classic' ? 'Classic (cursor sets turn rate)' : 'Mouse aim (ship follows the cursor)'}</button></div></div><div><h3>On foot</h3><div class="keys">WASD — move · Mouse — look<br>LMB — fire · R — reload · F — bash · 1 / 2 — swap weapon<br>Space — jump · C — walk · Shift — sprint<br>E — talk / loot / mine / exit · H — medkit<br>V — first / third person</div><h3>Menus</h3><div class="keys">I / Tab — inventory · K — skills · J — missions<br>M — galaxy map · Esc / P — pause</div><h3>Gamepad</h3><div class="keys">Sticks fly / move & look · RT fire · LT missile · RB boost/bash · A interact/jump · B target ahead/interact · Y target/swap · X reload · L3 cruise / sprint · R3 camera · D-pad up cabin · Start pause<br>Menus: D-pad moves · A selects · B back · LB / RB tabs</div></div></div><div class="acts"><button data-a="${this.game.player ? 'pauseback' : 'titleback'}">Back</button></div></div>`);
+      <div class="acts col"><button data-a="toggleFlight">Mouse flight: ${this.game.settings.flight === 'classic' ? 'Classic (cursor sets turn rate)' : 'Mouse aim (ship follows the cursor)'}</button></div></div><div><h3>On foot</h3><div class="keys">WASD — move · Mouse — look<br>LMB — fire · R — reload · F — bash · 1 / 2 — swap weapon<br>Space — jump · C — sneak · Shift — sprint<br>E — talk / loot / mine / exit · H — medkit<br>V — first / third person</div><h3>Menus</h3><div class="keys">I / Tab — inventory · K — skills · J — missions<br>M — galaxy map · Esc / P — pause</div><h3>Gamepad</h3><div class="keys">Sticks fly / move & look · RT fire · LT missile · RB boost/bash · A interact/jump · B target ahead/interact · Y target/swap · X reload · L3 cruise / sprint · R3 camera · D-pad up cabin · Start pause<br>Menus: D-pad moves · A selects · B back · LB / RB tabs</div></div></div><div class="acts"><button data-a="${this.game.player ? 'pauseback' : 'titleback'}">Back</button></div></div>`);
   }
   title() {
     const has = this.game.hasSave();
@@ -1079,7 +1111,7 @@ const HUD_HTML = `
   <div id="navlayer"></div><div id="barlayer"></div>
   <div id="bracket" style="display:none"></div><div id="lead" style="display:none"></div>
   <canvas id="heading" width="720" height="116" aria-label="Heading and bearing to ship"></canvas>
-  <div id="objective"></div><div id="dangerArc"></div><div id="confirm"></div>
+  <div id="objective"></div><div id="stealth" hidden><span></span><i></i></div><div id="dangerArc"></div><div id="confirm"></div>
   <div id="crosshair"><i></i><i></i><i></i><i></i></div><div id="vcursor"></div><div id="hitmark"></div>
   <div id="bl"><div id="spd"></div><div class="hb sh" id="b1"><span>Shield</span><div><i></i></div><em></em></div><div class="hb hu" id="b2"><span>Hull</span><div><i></i></div><em></em></div><div class="hb en" id="b3"><span>Energy</span><div><i></i></div><em></em></div></div>
   <canvas id="radar" width="170" height="170"></canvas>

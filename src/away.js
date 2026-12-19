@@ -174,13 +174,13 @@ export function updateCompanion(m, a, dt) {
     support(m, a);
     a.target = null;
     let range = Math.min(34, w.range);
-    if (m.order !== 'quiet') for (const t of m.actors) {
+    if (!m.sneaking && m.order !== 'quiet') for (const t of m.actors) {
       if (!t.alive || t.team !== 'h') continue;
       const d = a.pos.distanceTo(t.pos);
       if (d < range && clearShot(m.env, a.center.clone(), t.center)) { a.target = t; range = d; }
     }
   }
-  const t = m.order !== 'quiet' && a.target?.alive && a.target.team === 'h' ? a.target : null;
+  const t = !m.sneaking && m.order !== 'quiet' && a.target?.alive && a.target.team === 'h' ? a.target : null;
   const reload = magazine(a, w, dt);
   let pitch = 0, kick = 0;
   if (t) {

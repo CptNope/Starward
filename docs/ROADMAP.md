@@ -62,6 +62,7 @@
 - [x] Field equipment · Full-body suits, finishes, faction insignias, equipment packs and visible damage
 - [x] Enemy variety · Faction armor, elite commanders, alien tactics and personal weapon effects
 - [x] Enemy squads · Patrols, shared sightings, cover, coordinated ambushes and interruptible reinforcements
+- [x] Stealth · Guard vision cones, noise investigation, silent takedowns, relay jamming and decoys
 - [ ] 0.20 · Prototype settlement emergencies and time-limited relief contracts
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
@@ -538,6 +539,18 @@ Patrols alternate with feeding and rest. A flyer can glide between wingbeats. On
 **Radio calls.** A rising tone, gold caller label and countdown give the player 2.8 seconds to interrupt. A successful call commits existing reserves or sends up to two defenders from an adjacent ship compartment. Each ground squad or ship gets one attempt per visit. The bridge captain stays at the post. Clearing the deck still depends on the original roster.
 
 **Review.** [Tactical decisions and deck paths](../tests/squads.mjs) · [Raid and boarding tests](../tests/squads-test.py) · [Player guide](PLAYER_GUIDE.md#boarding-and-capturing-ships)
+
+### Stealth and sabotage
+
+![A player behind a searching guard after a decoy sounds](images/stealth.jpg)
+
+**Infiltration.** Hold C or LB, or tap SNEAK. The captain lowers their stance, footsteps get quieter and the away team holds fire. A 38-metre radar shows guard vision cones clipped against nearby cover. The HUD tracks suspicion, detection, searching and recent noise. Guards react to movement, hard landings, mining, bashes and gunfire even with audio muted.
+
+**Silent attacks.** Approach a regular guard from behind and use the bash control when prompted. The contact frame checks awareness, facing, range and cover again. Witnesses investigate the site. The existing defeat, loot and crew credit systems still apply. Commanders and wildlife keep their normal encounters.
+
+**Sabotage.** Violet speakers draw a patrol to a delayed sound. Amber relays disable pending and future calls on that channel for the current visit. Ground squads have separate channels. A ship shares one. Working at a post takes 1.25 seconds and can be interrupted by a hit, combat action or movement away.
+
+**Review.** [Player guide](PLAYER_GUIDE.md#boarding-and-capturing-ships) · [Detection and sabotage checks](../tests/stealth.mjs) · [Raid and boarding walkthrough](../tests/stealth-test.py)
 
 **Backlog.** Settlement emergencies and relief contracts remain unstarted.
 

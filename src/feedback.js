@@ -1,3 +1,4 @@
+import { noise } from './stealth.js';
 import { direction, spatial, terrainUnderfoot } from './field-sound.js';
 export { direction };
 import * as T from 'three';
@@ -35,7 +36,8 @@ export function footstep(m,distance,sprint) {
   m.paces%=gap;
   const surface=terrainUnderfoot(m.env,m.me.pos);
   m.steps=(m.steps||0)+1;
-  m.game.audio.step(surface,sprint?1.2:.79,m.steps);
+  m.game.audio.step(surface,m.sneaking ? .24 : sprint?1.2:.79,m.steps);
+  noise(m,m.me.pos,m.sneaking ? .8 : sprint?20:9);
 }
 
 export function discharge(m,item,origin,owner) {
@@ -43,6 +45,7 @@ export function discharge(m,item,origin,owner) {
   const d=origin.distanceTo(m.me.pos);
   if(!local && d>84)return;
   const [kick,,body]=response(item);
+  if (local || owner?.companion) noise(m,owner.isPlayer?m.me.pos:owner.pos,item.weapon.aoe?56:42,local);
   if(local) {
     m.recoil=Math.min(.087,m.recoil+kick*(1-.46*m.focus));
     m.gunKick=1;
@@ -74,6 +77,7 @@ export function registerHit(m,t,dmg,dtype,p,crit) {
 
 const normal=new T.Vector3();
 export function impact(m,p,target,kind,crit) {
+  if (p.aoe && (p.owner?.isPlayer || p.owner?.companion)) noise(m,p.pos,48,false);
   const d=p.pos.distanceTo(m.me.pos);
   if(d>92)return;
   const shield=kind==='shield'||kind==='break';

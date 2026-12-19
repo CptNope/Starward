@@ -118,6 +118,19 @@ When you knock out a ship, it sometimes ends up **disabled** (shown in gold) ins
    - **Scuttle it** for two pieces of gear, credits and XP.
    - **Leave** it adrift.
 
+**Sneaking past a patrol.** Hold **C** or **LB**, or tap **SNEAK** on touch. Sprinting cancels touch sneak. Your stance lowers, your steps quiet down and companions hold fire. The radar zooms to 38 metres. The shaded wedges estimate guard vision. Walls block sight and reduce hearing range. Stay out of the wedges and let the suspicion meter drain behind cover. A guard looking straight at you from close range can spot you immediately.
+
+**Noise.** The HUD shows the reach of your last loud action in open space. Normal steps carry about 9 metres, sprinting 20 and gunfire at least 42. Hard landings, mining and weapon bashes can also draw attention. A searching squad investigates the source of the noise. Move away before it arrives.
+
+**Silent takedowns.** Approach an unaware guard from behind with a weapon equipped. When the prompt appears, press **F**, **RB** or **BASH** and stay in reach through contact. If the guard turns, the takedown can miss. Witnesses will investigate. Commanders and wildlife are immune to silent takedowns.
+
+**Sabotage.** While sneaking, look for colored squares on the radar. Approach a post and tap **E**, **B** or **USE**. Stay close and keep sneaking for 1.25 seconds. Taking a hit, firing, reloading or moving away interrupts the work.
+
+- **Violet speaker** — Arms a decoy that sounds three seconds later. Move behind the patrol as it turns to investigate.
+- **Amber antenna** — Jams the local squad's radio or the entire hostile ship's channel. It can stop a call in progress. Guards already dispatched stay in the fight.
+
+Each post works once per visit. On ships, look for the decoy near the entrance and the relay beyond the first hatch. Friendly ships and derelicts have no sabotage posts.
+
 **Spotting enemy tactics.** At close range, read the role beside an enemy's name.
 
 | Role | What to watch for |
@@ -355,7 +368,7 @@ ${t(['Role', 'Crew bonus'], NPC_ROLES.map(r => [r.name, cap(r.crew.label)]))}
 ${t(['Key', 'Action'], [['Mouse', 'Aim; the ship follows (click to capture)'], ['W / S · X', 'Throttle · all stop'], ['Scroll wheel', 'Throttle'], ['A / D · Q / E', 'Yaw · roll'], ['Shift · C', 'Boost · cruise'], ['Left mouse / Space', 'Guns'], ['Right mouse / F', 'Missile'], ['T · R', 'Cycle targets · target ahead'], ['E', 'Dock, board, hail'], ['L', 'Land'], ['V', 'Camera: chase, cockpit, wide'], ['B', 'Enter cabin when stopped'], ['M', 'Galaxy map']])}
 ### Keyboard and mouse: on foot
 
-${t(['Key', 'Action'], [['WASD · Mouse', 'Move · look'], ['Left mouse', 'Fire'], ['R', 'Reload'], ['1 / 2', 'Switch weapon'], ['Space · Shift', 'Jump · sprint'], ['E', 'Talk, loot, mine, use fixture or exit'], ['B', 'Enter cabin at landed hatch'], ['H', 'Medkit'], ['Q', 'Team orders'], ['V', 'First / third person']])}
+${t(['Key', 'Action'], [['WASD · Mouse', 'Move · look'], ['Left mouse', 'Fire'], ['R', 'Reload'], ['1 / 2', 'Switch weapon'], ['Hold C · Hold Shift', 'Sneak · sprint'], ['Space', 'Jump or climb a marked edge'], ['F', 'Weapon bash or prompted silent takedown'], ['E', 'Talk, loot, mine, use fixture or exit'], ['B', 'Enter cabin at landed hatch'], ['H', 'Medkit'], ['Q', 'Team orders'], ['V', 'First / third person']])}
 ### Menus
 
 ${t(['Key', 'Menu'], [['I / Tab', 'Inventory'], ['N', 'Bases'], ['K', 'Skills'], ['J', 'Missions'], ['M', 'Galaxy map'], ['G', 'Field Guide'], ['Esc / P', 'Pause']])}
@@ -363,12 +376,12 @@ ${t(['Key', 'Menu'], [['I / Tab', 'Inventory'], ['N', 'Bases'], ['K', 'Skills'],
 
 - **Left thumb:** steer (flying) or move (on foot).
 - **Right thumb:** drag for throttle and roll (flying) or to look (on foot).
-- **Buttons:** FIRE, MSL, BOOST, USE, TARGET, CRUISE when flying; FIRE, JUMP, USE, RELOAD, SWAP, HEAL, SPRINT on foot.
+- Flight buttons include FIRE, MSL, BOOST, USE, TARGET and CRUISE. On foot, use FIRE, AIM, JUMP, USE, RELOAD, SWAP, HEAL, SPRINT, SNEAK and BASH.
 - **Top right:** CABIN, VIEW (camera), MAP, GEAR, MENU.
 
 ### Gamepad (standard layout)
 
-${t(['Input', 'Flying', 'On foot'], [['Left stick', 'Pitch / yaw', 'Move'], ['Right stick', 'Roll / throttle', 'Look'], ['RT · LT', 'Guns · missile', 'Fire'], ['RB', 'Boost', '—'], ['A', 'Interact', 'Jump'], ['B', 'Target ahead', 'Interact'], ['X', '—', 'Reload'], ['Y', 'Target', 'Swap weapon'], ['L3', 'Cruise', 'Sprint'], ['R3', 'Camera', 'First / third person'], ['D-pad up', 'Cabin when stopped', 'Cabin at landed hatch'], ['D-pad down', '—', 'Medkit'], ['D-pad left', '—', 'Team orders'], ['Back · Start', 'Inventory · pause', 'Inventory · pause']])}
+${t(['Input', 'Flying', 'On foot'], [['Left stick', 'Pitch / yaw', 'Move'], ['Right stick', 'Roll / throttle', 'Look'], ['RT · LT', 'Guns · missile', 'Fire'], ['LB', '—', 'Hold to sneak'], ['RB', 'Boost', 'Weapon bash or silent takedown'], ['A', 'Interact', 'Jump'], ['B', 'Target ahead', 'Interact'], ['X', '—', 'Reload'], ['Y', 'Target', 'Swap weapon'], ['L3', 'Cruise', 'Sprint'], ['R3', 'Camera', 'First / third person'], ['D-pad up', 'Cabin when stopped', 'Cabin at landed hatch'], ['D-pad down', '—', 'Medkit'], ['D-pad left', '—', 'Team orders'], ['Back · Start', 'Inventory · pause', 'Inventory · pause']])}
 In menus, the D-pad or left stick moves the highlight, **A** selects, **B** goes back and **LB / RB** switch tabs. On the galaxy map the D-pad picks stars, the triggers zoom and **A** engages the jump drive.
 
 ## Graphics, saving and troubleshooting

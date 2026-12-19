@@ -374,6 +374,17 @@ export function animateCharacter(ch, dt, state = {}) {
   P.breath += dt;
   if (u.motion) playMotion(u, dt, state, ch.rotation.y);
   else fallbackPose(u, dt, state);
+  if (state.crouch>.001 && !state.climb && u.kneeL) {
+    // Bend both legs around their planted feet before terrain correction.
+    const k=state.crouch;
+    u.hips.position.y-=.155*k*(u.motion?1:u.height/2.3);
+    for (const side of ['L','R']) {
+      u['hip'+side].rotateX(.58*k);
+      u['knee'+side].rotateX(-1.16*k);
+      if (u.motion) u['boot'+side].rotateX(.58*k);
+    }
+    u.spine.rotateX(-.16*k);
+  }
   combatPose(u, dt, state);
   if (state.climb) handhold(ch,state.climb);
   else if (state.terrain && state.grounded!==false) plantFeet(ch,state.terrain);

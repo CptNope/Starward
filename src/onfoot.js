@@ -3,6 +3,8 @@ import { exposureAt, applyExposure, avoidZones } from './ecology.js';
 import { localInteraction, localTarget, useLocal } from './dispatch.js';
 import { deploy, command, updateCompanion, rewardTeam, down, rescue, scoutMarkers } from './away.js';
 import { duty, orders } from './crew.js';
+import { noise, silentTarget, takedown, visionFan } from './stealth.js';
+import { placeDevices, devicePrompt, beginSabotage, updateDevices, deviceStatus, deviceBlips } from './sabotage.js';
 import { formSquads, updateSquads, squadHit, holdFire, squadWarning } from './squads.js';
 import { nextStep, safeGround } from './squad-path.js';
 import { trail, contactFx } from './fire-effects.js';
@@ -159,6 +161,7 @@ export class OnFootMode {
     });
     for (const a of env.actors) this.addActor(a);
     formSquads(this);
+    placeDevices(this);
     this.party = deploy(this);
     for (const c of env.crates) this.addCrate(c);
     this.extracting=new Set();
@@ -369,7 +372,12 @@ export class OnFootMode {
       const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
       const steady=!!ps.weapons.length && (inp.mouse(2) || gp?.lt>.4);
       const sprint = !steady && (inp.down('ShiftLeft') || inp.gpDown(10));
-      const pace = sprint ? 1.6 : inp.down('KeyC') ? 2.28 / 9 : 1;
+      if (gp?.touch && inp.gpPressed(4)) this.touchSneak=!this.touchSneak;
+      if (sprint) this.touchSneak=false;
+      const quiet=inp.down('KeyC') || (gp?.touch ? this.touchSneak : inp.gpDown(4));
+      const pace = sprint ? 1.6 : quiet ? 2.28 / 9 : 1;
+      const wasAirborne=!me.onGround;
+      const falling=me.velY;
       const slowdown = this.field?.exposed ? this.field.profile.slow * ps.hazard : 0;
       const spd = ps.move * pace * (1 - slowdown);
       const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
@@ -402,6 +410,10 @@ export class OnFootMode {
         }
         if (env.ceiling && me.pos.y > env.ceiling - 2.4) { me.pos.y = env.ceiling - 2.4; me.velY = Math.min(0, me.velY); }
       }
+      this.sneaking=!!(quiet && !sprint && me.onGround && !climbing && !env.home && !env.peaceful);
+      this.sprinting=sprint;
+      this.crouch=THREE.MathUtils.damp(this.crouch||0,this.sneaking?1:0,14,dt);
+      if (wasAirborne && me.onGround && falling < -4) noise(this,me.pos,13);
       this.pmesh.rotation.y = this.yaw;
       const motion = climbing ? {speed:0} : travel(this.pmesh, dt, me.pos.x-oldX, me.pos.z-oldZ);
       const moving = motion.speed > 0.05;
@@ -431,6 +443,7 @@ export class OnFootMode {
         }
         if (!this.reloading && !this.bashTime) {
           if ((inp.pressed('KeyF') || inp.gpPressed(5)) && !env.peaceful) {
+            this.silentStrike=silentTarget(this);
             this.bashTime = bashDuration;
           } else if (((inp.pressed('KeyR') || inp.gpPressed(2)) && w._mag < w.weapon.mag) || (firing && !this.fireCool && !w._mag)) {
             this.reloadLength = this.reloading = w.weapon.reload * ps.weaponMods.reload;
@@ -441,8 +454,12 @@ export class OnFootMode {
           const before = bashDuration-this.bashTime;
           this.bashTime = Math.max(0,this.bashTime-dt);
           if (before < bashImpact && bashDuration-this.bashTime >= bashImpact) {
-            const target = bashTarget(this);
-            if (target) {
+            const target=this.silentStrike?null:bashTarget(this);
+            if (this.silentStrike) {
+              if (!takedown(this,this.silentStrike)) g.ui.toast('Takedown missed','#ffbf71');
+              this.silentStrike=null;
+            } else if (target) {
+              noise(this,me.pos,12);
               const strike={owner:this.meProxy};
               const kind=registerHit(this,target.proxy,18+2*g.player.level,'kinetic',strike,false);
               this.proj.burst(target.center,new THREE.Vector3(0,1,0),0xffc46c,8,2.6,9);
@@ -456,7 +473,7 @@ export class OnFootMode {
       this.bashPhase = this.bashTime ? 1-this.bashTime/bashDuration : 0;
       const carry = sprint && moving && !shoot && !this.reloading && !this.bashTime &&
         this.time-(this.lastFire ?? -9) > 1.2;
-      animateCharacter(this.pmesh, dt, { ...motion, grounded:me.onGround || !!climbing, velocity:me.velY,
+      animateCharacter(this.pmesh, dt, { ...motion, crouch:this.crouch, grounded:me.onGround || !!climbing, velocity:me.velY,
         climb:climbing, terrain:env.type==='ground' && !support(env,me.pos) ? env.height : null,
         aim:w && !climbing ? (carry ? .3 : 1) : 0, pitch:this.pitch, weapon:w, kick:shoot ? 1 : 0,
         reload:this.reloadPhase, bash:this.bashPhase });
@@ -487,6 +504,7 @@ export class OnFootMode {
       if (this.interact && (inp.pressed('KeyE') || inp.gpPressed(1))) this.doInteract(this.interact);
       if (g.mode !== this || this.intro) return;
     }
+    updateDevices(this);
     updateSquads(this);
     for (const a of this.actors) if (a.alive) {
       if (a.companion) updateCompanion(this, a, dt);
@@ -647,7 +665,11 @@ export class OnFootMode {
         a.cool=Math.max(0,a.cool-dt);
         moveTo=nextStep(a);
         if (a.order==='Patrol' || a.order==='Reserve') speed*=.48;
-        if (!moveTo && a.order==='Search') face(a.mesh,Math.sin(this.time*2)*1.5,dt);
+        if (!moveTo && a.squad.engaged) {
+          const last=a.squad.last;
+          const bearing=Math.atan2(a.pos.x-last.x,a.pos.z-last.z);
+          face(a.mesh,bearing+Math.sin(this.time*2)*.48,dt);
+        }
       } else {
         a.wanderT -= dt;
         if (a.wanderT <= 0) { a.wanderT = 3 + Math.random() * 5; a.wanderTo.copy(a.home).add(new THREE.Vector3((Math.random() - .5) * 16, 0, (Math.random() - .5) * 16)); }
@@ -712,6 +734,8 @@ export class OnFootMode {
   findInteract() {
     const p = this.me.pos;
     if (this.env.home) return this.env.interaction(p);
+    const device=devicePrompt(this);
+    if (device) return device;
     const fallen = this.party.find(a => !a.alive && a.pos.distanceTo(p) < 3.2);
     if (fallen && this.game.player.inventory.some(it => it.kind === 'medkit'))
       return { type: 'revive', a: fallen, label: 'Revive ' + fallen.npc.name + ' · 1 medkit' };
@@ -737,6 +761,7 @@ export class OnFootMode {
   doInteract(it) {
     const g = this.game;
     if (this.env.home) this.env.use(this, it);
+    else if (it.type === 'sabotage') beginSabotage(this,it.device);
     else if (it.type === 'exit') this.env.onExit(this);
     else if (it.type === 'base') g.ui.openMenu('bases');
     else if (it.type === 'revive') rescue(this, it.a);
@@ -761,6 +786,7 @@ export class OnFootMode {
         d.remaining = n - got;
         d.extract(n,d.remaining);
         this.extracting.add(d);
+      noise(this,d.pos,15);
         g.addXP(got + (d.remaining ? 0 : 4), null);
         if (d.remaining) return;
         rewardTeam(this, 4);
@@ -779,7 +805,7 @@ export class OnFootMode {
     if (this.fp) {
       // eyes sit just below the top of the head; the view rifle bobs while walking and kicks when firing
       const h = this.pmesh.userData.height || 2.3;
-      cam.position.set(me.pos.x, me.pos.y + h * 0.86, me.pos.z);
+      cam.position.set(me.pos.x, me.pos.y + h * 0.86 - .22*(this.crouch||0), me.pos.z);
       cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
       cam.rotation.x += this.recoil;
       const vg = this.viewGun, bob = this.walkT || 0;
@@ -789,7 +815,7 @@ export class OnFootMode {
       viewCombat(this, vg, this.heldWeapon);
       return;
     }
-    const head = _v.copy(me.pos); head.y += 1.9;
+    const head = _v.copy(me.pos); head.y += 1.9-.22*(this.crouch||0);
     const dist = this.env.type !== 'ground' ? 3.9 : 4.8;
     const off = new THREE.Vector3(1.1, 0.45, dist);
     off.applyEuler(new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ'));
@@ -818,7 +844,10 @@ export class OnFootMode {
     const jump = this.game.touch.active ? 'JUMP' : this.game.input.padActive ? 'A' : 'Space';
     const cabin = this.kind === 'ground' && this.interact?.type === 'exit';
     const key = this.game.touch.active ? 'CABIN' : this.game.input.padActive ? 'D-pad ↑' : 'B';
-    ui.prompt(edge ? jump + ' · Climb' : this.interact ? 'E · ' + (cabin ? 'Launch  /  ' + key + ' · Enter cabin' : this.interact.label) : null);
+    const strike=!this.bashTime && silentTarget(this);
+    const bash=this.game.touch.active?'BASH':this.game.input.padActive?'RB':'F';
+    const device=deviceStatus(this);
+    ui.prompt(device || (strike ? bash+' · Silent takedown' : edge ? jump + ' · Climb' : this.interact ? 'E · ' + (cabin ? 'Launch  /  ' + key + ' · Enter cabin' : this.interact.label) : null));
     const bars = [];
     for (const a of this.actors) {
       const d = a.pos.distanceTo(me.pos); if (d > 45) continue;
@@ -850,13 +879,21 @@ export class OnFootMode {
     }
     ui.worldBars(clear);
     if (this.exit) { const v = this.exit.pos.clone(); v.y += 3; v.project(this.camera); ui.navMarkers([...(local?.markers || []), ...scoutMarkers(this), ...(v.z < 1 ? [{ name: this.exit.label.replace(/^.*?· /, ''), d: Math.round(this.exit.pos.distanceTo(me.pos)), s: { x: (v.x * .5 + .5) * innerWidth, y: (-v.y * .5 + .5) * innerHeight }, c: '#9fd8ff' }] : [])]); }
-    const blips = this.actors.filter(a => a.pos.distanceTo(me.pos) < 80).map(a => { const rel = a.pos.clone().sub(me.pos).applyAxisAngle(new THREE.Vector3(0, 1, 0), -this.yaw); return { x: rel.x / 80, z: rel.z / 80, y: 0, c: a.team === 'h' ? '#ff4d4d' : '#7ee08a' }; });
-    if (local) blips.push(local.radar);
+    const scale=this.sneaking?38:80;
+    const blips = this.actors.filter(a=>a.alive && a.pos.distanceTo(me.pos)<scale).map(a=>{
+      const rel=a.pos.clone().sub(me.pos).applyAxisAngle(new THREE.Vector3(0,1,0),-this.yaw);
+      const fan=this.sneaking && a.squad ? visionFan(this,a) : null;
+      return {x:rel.x/scale,z:rel.z/scale,y:0,c:a.team==='h'?'#ff4d4d':'#7ee08a',fan,
+        alert:a.target===me,watch:a.suspicion>0};
+    });
+    if (this.sneaking) deviceBlips(this,blips,scale);
+    else if (local) blips.push(local.radar);
     ui.radar(blips);
   }
   savePlayer() { const P = this.game.player; P.hp = Math.min(1, Math.max(0, this.me.hp / this.ps.hpMax)); P.pshield = this.me.shield / this.ps.pShieldMax; }
   showWeapon(item) {
     if (item !== this.heldWeapon) {
+      this.silentStrike=null;
       this.reloading = this.reloadPhase = this.bashPhase = this.bashTime = this.gunKick = 0;
       this.recoil=0;
       this.pmesh.userData.pose.shot = 0;

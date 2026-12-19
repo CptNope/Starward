@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Stealth and sabotage
+
+- Sneak past guards with quieter movement, a lowered stance, a suspicion meter and vision cones on the radar.
+- Let patrols investigate footsteps, landings, shots, blasts and mining. Solid cover muffles noise.
+- Add silent rear takedowns with witness checks, timed decoys and reinforcement relay sabotage.
+- Add keyboard, controller and touch controls, update both guides and test planetary and boarding encounters.
+
 ## Unreleased — Enemy squads
 
 - Add local patrols, shared sightings, flanking and timed ambushes on hostile decks and at planetary sites.

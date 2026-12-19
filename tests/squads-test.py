@@ -61,6 +61,7 @@ with sync_playwright() as pw:
           for (const [i,a] of s.members.entries()){
             const u=x+[-2.7,-4,4,-5,0][i],v=z+[3,1,2,-6,-3][i];
             a.pos.set(u,M.env.height(u,v),v);
+            a.mesh.rotation.y=Math.atan2(u-x,v-z-19);a.suspicion=1;
           }
           window.start=M.time;
           tick(12);
@@ -112,7 +113,7 @@ with sync_playwright() as pw:
           window.roster=M.actors.length;
           const first=s.members[0];
           M.me.pos.set(15,0,0);M.yaw=-Math.PI/2;
-          first.pos.set(30,0,0);
+          first.pos.set(30,0,0);first.mesh.rotation.y=Math.PI/2;first.suspicion=1;
           window.rear=M.actors.filter(a=>a.reserve || a.squad.room.index===2);
           window.captain=M.actors.find(a=>a.captain);
           tick(74);

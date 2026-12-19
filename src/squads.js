@@ -1,5 +1,6 @@
+import { detectPlayer, sees } from './stealth.js';
 import { Vector3 } from 'three';
-import { navigation, gap, floorPoint, patrol, sendTo, visible, coverPosition } from './squad-path.js';
+import { navigation, gap, floorPoint, patrol, sendTo, coverPosition } from './squad-path.js';
 
 const mobile=a=>a.alive && !a.stationary && !a.lance;
 const active=a=>mobile(a) && !a.reserve;
@@ -110,6 +111,7 @@ function backup(m,s) {
 }
 
 function radio(m,s,line,seen) {
+  if (s.radio.jammed) { s.call=null; return; }
   if (s.call) {
     const {caller,end}=s.call;
     if (!caller.alive || !caller.target || !seen) return interrupt(m,s);
@@ -221,17 +223,17 @@ function direct(m,s,a,line,ambush) {
 function scan(m,s) {
   const now=m.time, live=s.members.filter(a=>a.alive);
   if (!live.length) { interrupt(m,s); return; }
-  const targets=[m.me,...m.actors.filter(a=>a.team==='p' && a.alive)];
+  const targets=[m.me,...m.actors.filter(a=>a.team==='p' && a.alive && !(a.companion && m.sneaking && !s.seen))];
+  const dt=Math.min(.3,now-(s.scannedAt??(now-.23)));
+  s.scannedAt=now;
   const sightings=new Map();
   let best=Infinity,contact=null;
   for (const a of live) {
     a.target=null;
-    const eye=chest(a);
     for (const t of targets) {
       if (!t.alive) continue;
       const d=gap(a.pos,t.pos);
-      const range=a.reserve?Math.min(10,a.aggro):a.aggro*(s.engaged?1.16:1);
-      if (d>range || !visible(m.env,eye,chest(t))) continue;
+      if (t.isPlayer ? !detectPlayer(m,a,dt) : !sees(m.env,a,chest(t))) continue;
       a.reserve=false;
       if (!sightings.has(t)) sightings.set(t,[]);
       sightings.get(t).push(a);
@@ -239,6 +241,8 @@ function scan(m,s) {
       if (score<best) { best=score; contact=t; }
     }
   }
+  if (!contact && !s.report && s.heard) s.report=s.heard.point;
+  s.heard=null;
   if (contact || s.report) {
     const point=contact?.pos || s.report;
     const fresh=!s.engaged;
@@ -292,7 +296,7 @@ export function updateSquads(m) {
   for (const s of m.squads) {
     if (m.time<s.nextScan) continue;
     s.nextScan=m.time+.23;
-    if (!s.engaged && !s.report && !s.members.some(a=>a.alive && gap(a.pos,m.me.pos)<78)) continue;
+    if (!s.engaged && !s.report && !s.heard && !s.members.some(a=>a.alive && gap(a.pos,m.me.pos)<78)) continue;
     scan(m,s);
   }
 }

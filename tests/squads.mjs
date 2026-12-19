@@ -8,7 +8,7 @@ import { openLine } from '../src/crew-path.js';
 
 const pos=(x,z)=>new Vector3(x,0,z);
 function unit(x,z,seed=1,id='gate') {
-  return {team:'h',kind:'npc',npc:{seed,faction:1},squadId:id,pos:pos(x,z),home:pos(x,z),
+  return {team:'h',mesh:{rotation:{y:0}},suspicion:1,kind:'npc',npc:{seed,faction:1},squadId:id,pos:pos(x,z),home:pos(x,z),
     aggro:36,height:2.3,radius:.55,hp:100,hpMax:100,alive:true};
 }
 function arena() {
