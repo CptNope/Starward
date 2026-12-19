@@ -69,6 +69,8 @@
 - [x] Polish 4 · Action prompts, decoy status, grouped rewards and touch layouts
 - [x] Polish 5 · Crouch foot contact, weapon grips, reload reach and muzzle alignment
 - [x] Polish 6 · Terrain-following weather, moving ground shade and night sky clarity
+- [x] Polish 7 · Hull-specific windscreens, flight warnings, chase framing and engine exhaust
+- [x] Polish 8 · Distant traffic rendering, instrument refresh, adaptive resolution and frame diagnostics
 - [ ] 0.20 · Prototype settlement emergencies and time-limited relief contracts
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
@@ -617,7 +619,35 @@ These are controlled hearing checks with an undetected player, 2.3 m guard heigh
 
 **Checks.** [Placement and disposal](../tests/ground-air.mjs) · [Surface rendering](../tests/surface-test.py) · [Hazards](../tests/biome-test.py). The STARWARD [terrain audit](../tests/terrain-audit.mjs) compared 154 worlds, 2,210 deposits and 5,728 actor placements across Low, Medium and High. Gameplay placement and hazard data matched across presets. Frame rates on physical phones remain to be measured.
 
-**Next review passes.** Ship presentation and performance remain open.
+### Refinement 7 · Ship presentation and cockpit
+
+![Fighter at low hull integrity with a hostile ship locked over a ringed planet](images/flight-warning.jpg)
+
+**Cockpit.** Each of the eight hull classes has a distinct windscreen. A warning above the radar prioritizes critical hull, depleted shields, low energy and low shields. The instrument cluster fits beside landscape controls or above portrait controls. Navigation labels leave space for the instruments and the reticle. Starting a jump or loading a save with cockpit mode selected now tolerates the brief interval before the new system has a player ship.
+
+**Chase view.** The camera follows closer, backs out on narrow screens and clears the hull immediately on leaving the seat. [Engine sockets](../src/ships.js) fit the ten detailed hull variants. Procedural hulls retain their own outlet positions. Exhaust responds to throttle, boost and cruise. Reflected light reveals panel edges in shadow. Planets have a scattering rim and bands in their rings.
+
+![Chase view of the fighter with three illuminated exhausts](images/flight-chase.jpg)
+
+**Checks.** [Camera and input transitions](../tests/helm-test.py) · [Controls and jumping](../tests/input-test.py) · [Refits, scanner and capture](../tests/refit-test.py) · [Touch panel bounds and warnings](../tests/flight-test.py).
+
+### Refinement 8 · Rendering and frame pacing
+
+**Traffic.** Small distant ships share one [point batch](../src/flight-art.js). They enter below 3.5 projected pixels and return to full detail above 4.5 pixels to prevent flicker. Selected ships and wingmates retain full detail. Simulation, collision, weapons and targeting continue to use the original ships.
+
+**Displays and resolution.** Each panel refreshes independently. Continuous readings can wait up to 80 ms. Target, drive, ammunition and warning changes bypass the timer. Adaptive quality ignores title screens, paused menus and loading stalls. The existing FPS counter includes draw calls, triangles and texture counts. [Automated checks](../tests/flight.mjs) exercise detail switching, loadout variants, alarm priority and resolution recovery.
+
+**Fixed flight comparison.** The [Chrome fixture](../tests/flight-test.py) adds 16 distant fighters at 1280 × 720 with bloom disabled. Counts include the world and cockpit. The baseline is [382b672](https://github.com/CptNope/Starward/commit/382b6728cc230a4f05d0551f2039041c864f71d3).
+
+| Preset | Draws before | Draws after | Triangles before | Triangles after |
+| --- | ---: | ---: | ---: | ---: |
+| Low | 97 | 33 | 26,976 | 11,024 |
+| Medium | 79 | 36 | 100,614 | 22,454 |
+| High | 85 | 42 | 102,954 | 24,794 |
+
+During 120 speed changes over two simulated seconds the two canvases requested 24 texture updates combined, down from 240. Low retained the same geometry and texture counts after 20 cabin returns. Two paired Medium runs in Chrome with SwiftShader gave a 50 ms median frame interval on both builds. The 95th percentile fell from 66.7 to 50.1 ms in these short samples. These measurements cover a fixed view on a software renderer.
+
+**Remaining validation.** Measure sustained frame times and memory on a physical phone and desktop GPU, including a crowded capital ship and a long planetary traversal. The 30 and 60 fps release targets remain unverified.
 
 **Backlog.** Settlement emergencies and relief contracts remain unstarted.
 

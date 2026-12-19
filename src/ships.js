@@ -18,6 +18,21 @@ export function playerHull(p, size, style = finish(p)) {
   return ship;
 }
 
+// Centres, lip depth and radius in the decoded GLB's local frame.
+// Rear orthographic views locate the exhausts. Each nonzero X is mirrored.
+const outlets={
+  'scout-a.glb':       [[0,-.09,.98,.17]],
+  'fighter-a.glb':     [[0,.005,.93,.072],[.363,.006,.919,.036]],
+  'fighter-b.glb':     [[.14,-.035,.98,.06]],
+  'interceptor-a.glb': [[0,-.04,.762,.047],[.34,-.2,.835,.081]],
+  'gunship-a.glb':     [[.35,.1,.784,.076],[.1,.04,.859,.06]],
+  'corvette-a.glb':    [[.418,-.12,.999,.07],[.19,-.312,.882,.042]],
+  'freighter-a.glb':   [[.151,.045,.992,.041],[.425,-.04,.696,.04]],
+  'frigate-a.glb':     [[.145,-.096,.98,.053],[0,-.095,.994,.045]],
+  'dreadnought-a.glb': [[.27,-.124,.89,.027],[.226,-.064,.95,.027],[.17,-.051,.982,.027]],
+  'dreadnought-b.glb': [[.17,-.129,.932,.044],[.078,-.18,.98,.041]],
+};
+
 export function buildShip(seed, size = 1, color = 0x88aaff, cls = 'fighter', paint = null) {
   const r = new RNG(seed);
   const g = new THREE.Group(), k = new THREE.Group(); k.scale.setScalar(size); g.add(k);
@@ -217,11 +232,21 @@ export function buildShip(seed, size = 1, color = 0x88aaff, cls = 'fighter', pai
   if (hero) {
     for (const o of [...g.children]) { g.remove(o); o.geometry.dispose(); }
     g.add(hero); g.userData.hero = hero.userData.heroFile;
-    const stern = bb.max.z / size - 0.02;
-    for (const f of flares) f.p.z = Math.max(f.p.z, stern);
+    const ports=outlets[g.userData.hero];
+    if (ports) {
+      flares.length=0;
+      for (const [x,y,z,r] of ports) for (const side of x ? [-1,1] : [1]) {
+        const p=new THREE.Vector3(side*x,y,z+.01).multiply(hero.scale).add(hero.position);
+        flares.push({p:p.divideScalar(size),s:r*hero.scale.x/size});
+      }
+    } else {
+      const stern=bb.max.z/size-.02;
+      for (const f of flares) f.p.z=Math.max(f.p.z,stern);
+    }
   }
   const fl = glowPoints(flares.map(f => f.p.clone().multiplyScalar(size)), color, 1.05 * size * (flares.reduce((s, f) => s + f.s, 0) / flares.length / 0.4), 0.75); g.add(fl);
   g.userData.engines = [fl];
+  g.userData.nozzles=flares;
   g.userData.radius = Math.max(sz.z * 0.42, sz.x * 0.48);
   g.userData.muzzles = muzzles.slice(-2).map(m => m.multiplyScalar(size));
   g.userData.turrets = turrets.map(t => t.multiplyScalar(size));

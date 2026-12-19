@@ -72,6 +72,8 @@ Danger and loot level rise the farther you travel from your starting system. Unc
 
 Use **V**, **R3** or **VIEW** to cycle into the cockpit. The left panel shows shield, hull and the nearest planet's biome and range. Lock a ship to replace the planet readout with its name and range. Radar sits in the center. The right panel shows speed, throttle, energy, drive mode and missile count.
 
+**Flight warnings.** Look above the radar for the most urgent issue. Hull integrity at 25% or less takes priority, followed by depleted shields, energy at 15% or less and shields at 20% or less. On compact screens, SHD means shield, THR means throttle and PWR means energy.
+
 - **In space**, turn off cruise, cut throttle (**X**) and wait for a full stop clear of hostiles. Enter with **B**, **D-pad up** or **CABIN**.
 - **On a planet**, use the same controls at your landed hatch. **E**, gamepad **B** or **USE** still launches directly.
 - **At a station**, choose **Cabin**. The aft hatch returns to the same station tab. Elsewhere it returns to your landing site or previous flight view.
@@ -390,7 +392,7 @@ In menus, the D-pad or left stick moves the highlight, **A** selects, **B** goes
 
 ## Graphics, saving and troubleshooting
 
-- Starward picks a **Low / Medium / High** preset for your device and adjusts render resolution to hold the frame rate. Change it under **Pause → Graphics**, which also has an FPS counter.
+- Starward picks a **Low / Medium / High** preset for your device and adjusts render resolution to hold the frame rate. Under **Pause → Graphics**, turn on **Show FPS** to see frame rate, quality preset, render scale, draw calls, triangle count and textures in use.
 - Texture and terrain detail changes apply the next time you enter a system or land.
 - Progress saves automatically in your browser (and when you dock or jump). Clearing site data erases it. Private browsing windows may not keep saves.
 - **Choppy?** Switch to Low, turn glow (bloom) off, and close other heavy tabs.

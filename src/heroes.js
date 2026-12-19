@@ -42,17 +42,18 @@ export function heroCount() { return Object.values(sets).flatMap(Object.values).
 
 // One material per (model, hull tone, accent) so ships share programs and textures.
 const matCache = new Map();
-function heroMaterial(base, hullHex, accentHex, painted = false, specialist = false) {
+function heroMaterial(base, hullHex, accentHex, painted = false, specialist = false, hull = false) {
   if (!painted) hullHex &= 0xf0f0f0; // nearby hull tones share a material, so the cache stays small over a long session
-  const key = base.uuid + hullHex + '/' + accentHex + '/' + painted + '/' + specialist;
+  const key = base.uuid + hullHex + '/' + accentHex + '/' + painted + '/' + specialist + '/' + hull;
   if (matCache.has(key)) return matCache.get(key);
   const m = new THREE.MeshStandardMaterial({ map: base.map, metalnessMap: base.metalnessMap, roughnessMap: base.roughnessMap, metalness: 0.35, roughness: 1, aoMap: base.aoMap });
   const uHull = { value: new THREE.Color(hullHex) }, uTint = { value: new THREE.Color(accentHex) };
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uSpecialist = { value: specialist ? 1 : 0 };
+    sh.uniforms.uShip = { value: hull ? 1 : 0 };
     sh.uniforms.uPaint = { value: painted ? 1 : 0 };
     sh.uniforms.uHull = uHull; sh.uniforms.uTint = uTint;
-    sh.fragmentShader = 'uniform float uSpecialist; uniform float uPaint; uniform vec3 uHull; uniform vec3 uTint; float vAccentF = 0.0; float vWarmF = 0.0; vec3 vWarmC = vec3(0.0);\n' + sh.fragmentShader
+    sh.fragmentShader = 'uniform float uSpecialist; uniform float uShip; uniform float uPaint; uniform vec3 uHull; uniform vec3 uTint; float vAccentF = 0.0; float vWarmF = 0.0; vec3 vWarmC = vec3(0.0);\n' + sh.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
         { vec3 c = diffuseColor.rgb; float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
           float sat = (mx - mn) / (mx + 1e-4);
@@ -72,7 +73,10 @@ function heroMaterial(base, hullHex, accentHex, painted = false, specialist = fa
           // bright warm paint (lit windows) glows a little, so stations read at night like the procedural ones
           vWarmF = smoothstep(0.55, 0.8, mx) * smoothstep(0.12, 0.3, c.r - c.b) * step(c.b, c.g);
           vWarmC = c; }`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += uTint * vAccentF * 0.55 + vWarmC * vWarmF * 0.9;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += uTint * vAccentF * 0.55 + vWarmC * vWarmF * 0.9;\n' +
+        // Reflected light on ship panels preserves their colour on
+        // the dark side of a planet. Station and crew materials are shared.
+        '  if (uShip > 0.5) { float edge=pow(max(0.,1.-abs(dot(normal,normalize(vViewPosition)))),3.); totalEmissiveRadiance+=diffuseColor.rgb*.34+vec3(.11,.21,.32)*edge; }');
   };
   m.customProgramCacheKey = () => 'starward-hero';
   m.userData.shared = true;
@@ -86,7 +90,7 @@ export function heroHull(cls, seed, fit, hullHex, accentHex, painted = false) {
   const list = hulls[cls];
   if (!list || !list.length || Q.lambert) return null;
   const h = list[(seed >>> 3) % list.length];
-  const mesh = new THREE.Mesh(h.geometry, heroMaterial(h.material, hullHex, accentHex, painted));
+  const mesh = new THREE.Mesh(h.geometry, heroMaterial(h.material, hullHex, accentHex, painted, false, true));
   const fs = fit.getSize(new THREE.Vector3());
   // match the procedural hull's length, but never let the model get much wider than it
   mesh.scale.setScalar(Math.min(fs.z / h.size.z, 1.15 * fs.x / h.size.x));

@@ -21,7 +21,7 @@ export function fixture(parent, id, ...poses) {
 // The flight displays and the walk-up console share the same instruments.
 export function telemetry(space) {
   const p = space.player, stats = p.st;
-  const percent = (v, max) => Math.max(0, Math.min(100, Math.round(100 * v / max)));
+  const percent = (v, max) => max>0 ? Math.max(0, Math.min(100, Math.round(100 * v / max))) : 0;
   const range = pl => pl.pos.distanceTo(p.pos) - pl.radius;
   const nearest = space.planets.reduce((a, b) => !a || range(b) < range(a) ? b : a, null);
   const target = space.target?.alive ? space.target : null;
@@ -35,6 +35,43 @@ export function telemetry(space) {
     kind: target ? 'LOCK' : nearest?.data.biome || 'SYSTEM',
     range: metres > 9999 ? (metres / 1000).toFixed(1) + ' km' : Math.max(0, Math.round(metres)) + ' m',
   };
+}
+
+// Let continuous numbers settle between uploads but never delay an alarm,
+// a new target, a drive change or a missile launch.
+export function flightWarning(d) {
+  if (d.hull<=25) return 'Hull critical';
+  if (!d.shield) return 'Shields offline';
+  if (d.energy<=15) return 'Low energy';
+  if (d.shield<=20) return 'Low shields';
+  return '';
+}
+
+export function displayClock() {
+  let last, next=0, time=0;
+  return (now,fast,slow)=>{
+    const changed=!last || fast!==last.fast || now<time;
+    time=now;
+    if (!changed && (now<next || slow===last.slow)) return false;
+    last={fast,slow};
+    next=now+.08;
+    return true;
+  };
+}
+
+// Convert a pixel rectangle to the fixed canopy camera. In portrait the
+// instruments sit above the touch buttons instead of underneath them.
+export function panelLayout(w,h,touch) {
+  const portrait=w<h;
+  const compact=w<1024 || touch;
+  const reserve=touch && !portrait ? 232 : 0;
+  const width=w-reserve;
+  const unit=Math.min(width/(compact?12.15:15.8),h*.112);
+  const vertical=Math.max(unit,Math.min(36,unit*1.27));
+  const x=width*.5;
+  const bottom=touch && portrait ? 202 : touch ? 5 : h<520 ? 4 : 17;
+  const y=h-bottom-vertical*1.15;
+  return {x,y,unit,vertical,compact,portrait};
 }
 
 const ink = 0x101927, steel = 0x526880, rim = 0x93a9bc, ice = 0x4de9ff, gold = 0xffa249;
@@ -52,6 +89,7 @@ function display(root, side) {
   map.colorSpace = THREE.SRGBColorSpace;
   map.generateMipmaps = false; map.minFilter = THREE.LinearFilter;
   const panel = new THREE.Mesh(new THREE.PlaneGeometry(4.1, 1.64), new THREE.MeshBasicMaterial({ map }));
+  panel.name=side<0?'Navigation screen':'Drive screen';
   panel.position.set(side * 3.48, -3.76, 0.44);
   root.add(panel);
   const text = (s, x, y, color, size, width, align = 'left') => {
@@ -59,29 +97,36 @@ function display(root, side) {
     ctx.fillStyle = color; ctx.fillText(String(s).toUpperCase(), x, y, width);
   };
   const cyan = '#65ebff', amber = '#ffb05d', white = '#ecfcff';
+  const redraw=displayClock();
+  let small=false;
   const bar = (name, value, y, color) => {
     if (value < 25 && name !== 'THR') color = '#ff5133';
-    text(name, 20, y, color, 34, 150);
+    text(name, 18, y, color, small ? 48 : 38, 163);
     for (let i = 0; i < 20; i++) {
       ctx.fillStyle = i < Math.round(value / 5) ? color : '#25384a';
-      ctx.fillRect(172 + i * 16, y - 25, 12, 26);
+      ctx.fillRect(194 + i * 13, y - 28, 10, 29);
     }
-    text(value + '%', 620, y, white, 38, 118, 'right');
+    text(value + '%', 620, y, value<25 && name!=='THR' ? color : white, small ? 52 : 42, 153, 'right');
   };
-  return d => {
+  return (d,now,compact) => {
+    const fast=side<0 ? [compact,d.kind,d.focus,d.shield<=20,!d.shield,d.hull<=25] :
+      [compact,d.drive,d.missiles,d.energy<=15,d.energy===0];
+    const slow=(side<0 ? [d.range,d.shield,d.hull] : [d.speed,d.throttle,d.energy]).join('/');
+    if (!redraw(now,fast.join('|'),slow)) return;
+    small=compact;
     ctx.fillStyle = '#051221'; ctx.fillRect(0, 0, 640, 256);
     ctx.fillStyle = '#103246'; ctx.fillRect(0, 0, 640, 105);
     if (side < 0) {
-      text(d.kind, 20, 35, cyan, 30, 290);
-      text(d.range, 620, 35, cyan, 30, 252, 'right');
-      text(d.focus, 20, 87, white, 46, 600);
-      bar('SHIELD', d.shield, 165, cyan); bar('HULL', d.hull, 226, amber);
+      text(d.kind, 18, 39, cyan, small?44:36, 304);
+      text(d.range, 620, 39, cyan, small?46:36, 276, 'right');
+      text(d.focus, 18, 91, white, small?51:46, 604);
+      bar(small?'SHD':'SHIELD', d.shield, 165, cyan); bar('HULL', d.hull, 226, amber);
     } else {
-      text(d.speed, 20, 78, white, 76, 210);
-      text('m/s', 239, 77, cyan, 36, 92);
-      text(d.drive, 620, 43, d.drive === 'IMPULSE' ? cyan : amber, 36, 260, 'right');
-      text('MSL  ' + d.missiles, 620, 84, white, 30, 252, 'right');
-      bar('THR', d.throttle, 165, cyan); bar('ENERGY', d.energy, 226, '#d29aff');
+      text(d.speed, 16, 79, white, 84, 212);
+      text('m/s', 242, 79, cyan, small?42:36, 92);
+      text(d.drive, 620, 43, d.drive === 'IMPULSE' ? cyan : amber, small?48:40, 264, 'right');
+      text('MSL ' + d.missiles, 620, 91, d.missiles ? white : amber, small?44:36, 264, 'right');
+      bar('THR', d.throttle, 165, cyan); bar(small?'PWR':'ENERGY', d.energy, 226, '#d29aff');
     }
     map.needsUpdate = true;
   };
@@ -138,8 +183,7 @@ export function dashboard(parent) {
   bake(lens);
   const stick = fixture(root, 'stick', placement(0, 0, 0, 1.28, 2.1, 1));
   const controls=flightControls(root,stick);
-  let previous;
-  return { root, update(space) {
+  return { root, update(space,compact=false,now=space.time) {
     const player = space.game.player;
     slots.forEach((slot, i) => {
       const tier = player.equip[slot]?.tier ?? -1;
@@ -151,15 +195,22 @@ export function dashboard(parent) {
     lens.visible = !!player.surveyLens;
     const d = telemetry(space);
     if (lens.visible && d.kind !== 'LOCK') d.kind += space.game.player.mineralFilter ? ' • SCAN II' : ' • SCAN';
-    const key = JSON.stringify(d);
-    if (previous !== key) { left(d); right(d); previous = key; }
+    left(d,now,compact);
+    right(d,now,compact);
     controls(space);
+    return d;
   } };
 }
 
 function canopy(scene, cls) {
   const frame = new THREE.Group(); scene.add(frame);
-  const broad = cls === 'freighter', high = cls === 'dreadnought' || cls === 'frigate';
+  // Place the joints at a different height and rake for each windscreen.
+  const [x,y,crown,width]={
+    scout:[7.95,1.85,5.9,.27],fighter:[7.48,1.45,4.72,.34],
+    interceptor:[7.2,.35,5.65,.29],gunship:[6.97,2.55,4.96,.48],
+    corvette:[7.47,3.26,5.55,.42],freighter:[8.2,3.3,6.3,.34],
+    frigate:[6.65,3.76,4.35,.48],dreadnought:[6.35,4.28,4.1,.54]
+  }[cls] || [7.48,1.45,4.72,.34];
   const rail = (s, x, y, endX, endY, width) => {
     const angle = -s * Math.atan2(endX - x, endY - y), length = Math.hypot(endX - x, endY - y);
     for (const [offset, w, color, z] of [[0, width, ink, -0.55], [0, width * 0.64, steel, -0.36], [-width * 0.31, 0.04, rim, -0.18]]) {
@@ -167,9 +218,11 @@ function canopy(scene, cls) {
     }
   };
   for (const s of [-1, 1]) {
-    const x = broad ? 8.2 : high ? 6.35 : 7.48, y = broad ? 3.3 : high ? 4.28 : 1.45;
-    rail(s, 8.74, -3.4, x, y, high ? 0.48 : 0.34);
-    rail(s, x, y, broad ? 6.3 : high ? 4.1 : 4.72, 4.93, 0.46);
+    rail(s, 8.74, -3.4, x, y, width);
+    rail(s, x, y, crown, 4.93, width+.08);
+    beam(frame,ink,s*x,y,-.03,width+.23,.68,.18);
+    for(const i of [-1,1]) beam(frame,rim,s*x,y+i*.22,.08,width,.045,.04);
+    beam(frame,ice,s*x,y,.08,width*.72,.057,.04,0,true);
     rail(s, 8.94, -1.65, 5.87, -3.22, 0.68);
     for (let i = 0; i < 4; i++) beam(frame, i ? ice : gold, s * (7.94 - 0.23 * i), -2.33 - 0.118 * i, -0.06, 0.15, 0.08, 0.08, s * 0.47, true);
   }
@@ -199,9 +252,22 @@ export class Cockpit {
   }
   update(space) {
     const touch = space.game.touch.active;
-    this.dash.root.scale.x = touch ? 0.86 : 1;
-    this.dash.root.position.x = touch ? -1.6 : 0;
-    this.dash.update(space);
+    const w=innerWidth,h=innerHeight, hud=space.game.ui.hud;
+    if (this.width!==w || this.height!==h || this.touch!==touch || this.hud!==hud) {
+      this.width=w; this.height=h; this.touch=touch; this.hud=hud;
+      const {x,y,unit,vertical,compact}=panelLayout(w,h,touch);
+      this.compact=compact;
+      const root=this.dash.root;
+      root.scale.set(17.78*unit/w,10*vertical/h,1);
+      root.position.set(17.78*(x/w-.5),5-10*y/h+3.76*root.scale.y,0);
+      hud.style.setProperty('--dial-x',x+'px');
+      hud.style.setProperty('--dial-y',y+'px');
+      hud.style.setProperty('--dial-size',2.06*unit+'px');
+      this.panelTop=y-1.25*vertical;
+      hud.style.setProperty('--panel-top',this.panelTop+'px');
+    }
+    const warning=flightWarning(this.dash.update(space,this.compact));
+    space.game.ui.set('#flight-alert',warning);
   }
   dispose() {
     this.scene.traverse(o => { if (o.isGroup) o.userData.retired = true; });

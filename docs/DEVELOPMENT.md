@@ -307,6 +307,8 @@ Run `node tests/cabin-plan.mjs` to verify access to every station from the fligh
 
 The room list in `cabin-plan.js` drives both navigation and rendering. Keep loadout visuals under their own groups. When swapping equipment, retire the previous group before a pending kit download can attach. Weapon visuals use the original firing anchors. Tier marks, mounts and bins derive from the existing save data.
 
+Run `node tests/flight.mjs` to check hull outlets, traffic detail, instruments and automatic quality. With the built game on port 8766, run `python tests/flight-test.py` to measure a 16-ship flyby and check cockpit controls at desktop and phone sizes. Set `FLIGHT_SHOTS` to a capture folder, `FLIGHT_TIERS=1` for Medium only and `FLIGHT_PROFILE=1` to sample 36 animation-frame intervals after warmup. The timing sample runs the renderer and HUD with a stationary camera, simulated speed changes and no AI updates. Compare builds on the same hardware with the same Chrome flags.
+
 Run `node tests/helm.mjs` for telemetry and access rules. Serve the built game on port 8766 and run `python tests/helm-test.py` with Playwright and Chromium. The script drives touch, keyboard and simulated gamepad input, checks twenty Low cabin round trips and tests missing models. Set HELM_TIERS to a comma-separated subset of 0, 1, 2 and missing. It places the test captain near fixtures and uses a reduced device scale for software rendering.
 
 The cabin is a separate mode above paused flight or ground. The forward window uses one render target per visit. Release it in env.dispose. The flight dashboard renders after bloom and before output, or after the direct world draw with depth cleared. Never attach cabin state to the serialized player.

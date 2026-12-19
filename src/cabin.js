@@ -84,7 +84,8 @@ export function makeCabin(game, parent, origin) {
       game.leaveCabin(mode, it.id === 'helm');
     },
     update(dt,mode) {
-      panel.update(space);
+      // The parent flight clock is paused while the player walks the deck.
+      panel.update(space,false,mode?.time);
       const used = cargoUsed(P), capacity = space.player.st.cargo;
       bays.update(used, capacity, dt);
       env.watch.update(dt);

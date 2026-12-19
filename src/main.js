@@ -100,8 +100,13 @@ class Game {
   get mode() { return this.modes[this.modes.length - 1]; }
   applyResolution() {
     const dpr = Math.max(0.5, Math.min(devicePixelRatio || 1, Q.maxDpr) * this.governor.scale);
-    this.renderer.setPixelRatio(dpr); this.renderer.setSize(innerWidth, innerHeight);
-    this.composer.setPixelRatio(dpr); this.composer.setSize(innerWidth, innerHeight);
+    const width=Math.floor(innerWidth*dpr), height=Math.floor(innerHeight*dpr);
+    if (this.resWidth===innerWidth && this.resHeight===innerHeight && this.resDpr===dpr && this.resTier===this.tier) return;
+    this.resWidth=innerWidth; this.resHeight=innerHeight; this.resDpr=dpr; this.resTier=this.tier;
+    // CSS sizes the canvas. Resize the back buffer once and give the
+    // compositor physical pixels at its original 1:1 pixel ratio.
+    this.renderer.setDrawingBufferSize(innerWidth,innerHeight,dpr);
+    this.composer.setSize(width,height);
   }
   setTier(t, auto) {
     if (t === this.tier) return;
@@ -121,16 +126,22 @@ class Game {
     finally { r.autoClear = auto; }
   }
   renderFrame(scene, camera) {
+    const info=this.renderer.info, measure=this.settings.showFps && info.autoReset;
+    if (measure) { info.autoReset=false; info.reset(); }
     const surface=this.mode?.scene===scene && this.mode.env?.daylight;
     if (surface) surface.prepare(this.renderer,camera);
     else this.renderer.shadowMap.enabled=false;
-    this.helmPass.enabled = !!this.mode?.prepareCockpit?.();
+    this.helmPass.enabled = !!this.mode?.prepareCockpit?.(camera);
     this.ui.hud.classList.toggle('seated', this.helmPass.enabled);
     if (this.mode && this.mode.proj) this.mode.proj.setCamera(camera, this.renderer), this.mode.proj.fxBudget = Q.fx;
     const useBloom = this.settings.bloom && Q.bloom;
     this.bloom.strength = this.mode?.env?.home ? 0.19 : 0.75;
-    if (useBloom) { this.renderPass.scene = scene; this.renderPass.camera = camera; this.composer.render(); }
-    else { this.renderer.render(scene, camera); if (this.helmPass.enabled) this.drawHelm(); }
+    try {
+      if (useBloom) { this.renderPass.scene = scene; this.renderPass.camera = camera; this.composer.render(); }
+      else { this.renderer.render(scene, camera); if (this.helmPass.enabled) this.drawHelm(); }
+    } finally {
+      if (measure) info.autoReset=true;
+    }
   }
   resize() {
     this.applyResolution();
@@ -522,10 +533,20 @@ class Game {
     requestAnimationFrame(() => this.loop());
     const raw = this.clock.getDelta(), dt = Math.min(0.05, raw);
     const inp = this.input, ui = this.ui;
-    this.governor.sample(raw);
+    this.governor.sample(raw,!!this.mode && !ui.modal && !this.jumping && !document.hidden);
     texJobs.run(Q.tier === 0 ? 3 : 5);
     this.touch.refreshVisible();
-    if (this.settings.showFps) { this.fpsT = (this.fpsT || 0) - raw; if (this.fpsT <= 0) { this.fpsT = 0.5; this.fpsEl.style.display = ''; this.fpsEl.textContent = `${this.governor.fps} fps · ${PRESETS[this.tier].name} · ${Math.round(this.renderer.getPixelRatio() * 100) / 100}x`; } } else if (this.fpsEl.style.display !== 'none') this.fpsEl.style.display = 'none';
+    if (this.settings.showFps) {
+      this.fpsT=(this.fpsT||0)-raw;
+      if (this.fpsT<=0) {
+        this.fpsT=.5;
+        const {render,memory}=this.renderer.info;
+        this.fpsEl.style.display='';
+        this.fpsEl.textContent=[this.governor.fps+' fps',PRESETS[this.tier].name,
+          this.renderer.getPixelRatio().toFixed(2)+'×',render.calls+' draws',
+          Math.round(render.triangles/1000)+'k tris',memory.textures+' tex'].join(' · ');
+      }
+    } else if (this.fpsEl.style.display!=='none') this.fpsEl.style.display='none';
     inp.pollGamepad();
     if (ui.modal) ui.gamepadNav(inp, raw);
     ui.refreshHint();

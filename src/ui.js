@@ -391,8 +391,17 @@ export class UI {
     let vis = list.filter(m => m.s && !m.s.behind && m.s.x > -50 && m.s.x < innerWidth + 50 && m.s.y > -50 && m.s.y < (this.game.mode?.seated ? innerHeight * 0.7 : innerHeight + 50));
     if (this.game.mode?.seated || this.mode==='foot') {
       const placed = [];
+      const seated=this.game.mode?.seated;
+      const panelTop=this.game.mode?.cockpit?.panelTop || innerHeight*.71;
       for (const mark of vis.sort((a, b) => a.d - b.d)) {
         const { x, y } = mark.s;
+        if (seated) {
+          if (x<86 || x>innerWidth-86 || y<56 || y>panelTop-48) continue;
+          if (y<137 && (x<320 || this.game.mode.target && x>innerWidth-342)) continue;
+          if (this.game.touch.active && x>innerWidth-312 && y>innerHeight-234) continue;
+          if (Math.abs(x-innerWidth/2)<174 && y>panelTop-118) continue;
+          if (placed.some(m=>Math.abs(m.s.x-x)<176 && Math.abs(m.s.y-y)<44)) continue;
+        }
         if (this.mode==='foot' && (x<63 || x>innerWidth-63 || y<88 || y>innerHeight-52)) continue;
         if (Math.abs(x - innerWidth / 2) < 68 && Math.abs(y - innerHeight / 2) < 42) continue;
         if (!placed.some(m => Math.abs(m.s.x - x) < 122 && Math.abs(m.s.y - y) < 42)) placed.push(mark);
@@ -1151,6 +1160,7 @@ const HUD_HTML = `
   <div id="objective"></div><div id="stealth" hidden><span></span><i></i></div><div id="dangerArc"></div><div id="confirm"></div>
   <div id="crosshair"><i></i><i></i><i></i><i></i></div><div id="vcursor"></div><div id="hitmark"></div>
   <div id="bl"><div id="spd"></div><div class="hb sh" id="b1"><span>Shield</span><div><i></i></div><em></em></div><div class="hb hu" id="b2"><span>Hull</span><div><i></i></div><em></em></div><div class="hb en" id="b3"><span>Energy</span><div><i></i></div><em></em></div></div>
+  <div id="flight-alert" role="status"></div>
   <canvas id="radar" width="170" height="170"></canvas>
   <div id="prompt" style="display:none"></div><div id="lockhint" style="display:none">Click to capture the mouse</div>
   <div id="hint"></div>

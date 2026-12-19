@@ -25,20 +25,26 @@ export function detectTier(renderer) {
 // Watches frame times and nudges render scale; drops a tier if scaling alone can't keep up.
 export class FrameGovernor {
   constructor(game) { this.game = game; this.scale = 1; this.acc = 0; this.n = 0; this.slow = 0; this.fast = 0; this.fps = 60; this.cooldown = 2; }
-  sample(dt) {
-    if (dt <= 0 || dt > 0.25) return;
+  sample(dt, playing=true) {
+    // Loading, unfocused tabs and paused menus are not representative
+    // gameplay samples. Never let two isolated stalls trigger a downgrade.
+    if (!Number.isFinite(dt) || dt<=0 || dt>.25) {
+      this.acc=this.n=this.fast=this.slow=0;
+      return;
+    }
     this.acc += dt; this.n++;
-    this.cooldown -= dt;
+    if (playing) this.cooldown -= dt;
+    else this.fast=this.slow=0;
     if (this.acc < 0.5) return;
     const avg = this.acc / this.n; this.acc = 0; this.n = 0;
     this.fps = Math.round(1 / avg);
     const s = this.game.settings;
-    if (!s.autoQuality || this.cooldown > 0) return;
+    if (!playing || !s.autoQuality || this.cooldown > 0) { this.fast=this.slow=0; return; }
     if (avg > 1 / 48) { this.slow++; this.fast = 0; } else if (avg < 1 / 58) { this.fast++; this.slow = 0; } else { this.slow = 0; this.fast = 0; }
     if (this.slow >= 2) {
       this.slow = 0; this.cooldown = 1.5;
-      if (this.scale > 0.6) { this.scale = Math.max(0.6, this.scale - 0.1); this.game.applyResolution(); }
-      else if (this.game.tier > 0) { this.game.setTier(this.game.tier - 1, true); this.scale = 0.85; this.game.applyResolution(); this.cooldown = 4; }
+      if (this.scale > 0.6) { this.scale = Math.max(.6,Math.round(this.scale*100-10)/100); this.game.applyResolution(); }
+      else if (this.game.tier > 0) { this.scale = 0.85; this.game.setTier(this.game.tier - 1, true); this.cooldown = 4; }
     } else if (this.fast >= 8 && this.scale < 1) {
       this.fast = 0; this.cooldown = 2; this.scale = Math.min(1, this.scale + 0.05); this.game.applyResolution();
     }

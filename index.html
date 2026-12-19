@@ -173,11 +173,45 @@ a{color:var(--acc)}
 /* The live radar sits inside the physical console. */
 #hud.home #bl,#hud.home #tl{background:rgba(3,12,24,.74);border-left:2px solid #58d8ef;padding:8px 10px;border-radius:4px}
 #hud.home #radar,#hud.home #crosshair,#hud.seated #bl{display:none}
-#hud.seated #radar{left:50%;top:87.6%;transform:translate(-50%,-50%);width:min(11.7vw,20.8vh);height:min(11.7vw,20.8vh);background:#051221;border:1px solid #468fa9}
-.is-touch #hud.seated #radar{left:41%;width:min(10vw,20vh);height:min(10vw,20vh)}
-#hud.seated #prompt{bottom:28%;top:auto}
-#hud.seated #hint{background:#040914b8;bottom:0}
-@media(max-height:520px){#hud.seated #hint{display:none}.is-touch #hud.seated #tpanel{top:60px;width:190px}}
+#hud.seated #radar{left:var(--dial-x);top:var(--dial-y);transform:translate(-50%,-50%);width:var(--dial-size);height:var(--dial-size);background:#051221;border:1px solid #468fa9}
+#flight-alert{display:none}
+#hud.seated #flight-alert:not(:empty){display:block;left:var(--dial-x);top:calc(var(--panel-top) - 6px);transform:translate(-50%,-100%);white-space:nowrap;padding:4px 13px;border:1px solid #ff956c;border-radius:4px;background:#260f0df2;color:#ffb89a;letter-spacing:.1em;font:700 12px monospace;text-transform:uppercase}
+#hud.seated #prompt{top:calc(var(--panel-top) - 39px);bottom:auto;transform:translate(-50%,-100%);text-align:center;max-width:65vw}
+#hud.seated #hint{background:#040914df;bottom:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud.seated #tl,#hud.seated #tpanel{background:#071624e8;box-shadow:0 4px 20px #0002;border:1px solid #88ccec40;border-left:3px solid #74e2db;border-radius:3px 9px 9px 3px}
+#hud.seated #tl{padding:8px 13px}
+#hud.seated .nav{background:#061323bb;border-radius:4px;padding:2px 4px;width:172px;margin-left:-86px;overflow:hidden;text-overflow:ellipsis}
+body:has(#hud.seated) #fps{top:25px;bottom:auto;white-space:nowrap;font:11px monospace}
+.is-touch:has(#hud.seated) #fps{top:53px;font-size:10px}
+#hud[data-mode=space]:not(.seated) #bl{background:#061323d9;box-shadow:0 3px 12px #0003;border-left:3px solid #74e2db;padding:8px 12px;border-radius:4px;color:#edf7ff}
+.is-touch #hud.seated #toasts:not(.over){top:54px;bottom:auto;left:50%;width:42vw}
+.is-touch #hud.seated #toasts:not(.over) .toast{font-size:11px;padding:5px 9px}
+.is-touch #hud.seated #toasts:not(.over) .toast:nth-child(n+2){display:none}
+.is-touch #hud.seated #tpanel{top:60px;right:12px;left:auto;transform:none;width:194px;padding:6px 9px;font-size:12px}
+@media(max-height:520px){
+ #hud.seated #hint{display:none}
+ #hud.seated #prompt{font-size:12px;padding:4px 8px;left:var(--dial-x);max-width:55vw}
+ #hud.seated #flight-alert:not(:empty){font-size:10px;padding:3px 8px;top:calc(var(--panel-top) - 3px)}
+ #hud.seated #tl{min-width:0;max-width:30vw;padding:5px 9px;top:9px;left:10px;font-size:11px}
+ #hud.seated #tl .sys{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #hud.seated #tl :is(.xpbar,.lv){display:none}
+ .is-touch #hud.seated #toasts:not(.over){width:38vw;left:47%}
+}
+@media(orientation:portrait){
+ .is-touch #hud.seated::before{content:"";position:absolute;left:0;right:0;bottom:0;height:197px;border-top:2px solid #344a62;background:linear-gradient(125deg,#101f30,#070e16 35%,#15263a);box-shadow:inset 0 9px 0 #050d16}
+ #hud.seated #tl{min-width:0;left:9px;top:60px;width:45vw;padding:6px 8px;font-size:11px}
+ #hud.seated #tl .sys{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #hud.seated #tpanel{top:60px;right:9px;max-width:45vw;padding:5px 8px}
+ #hud.seated #prompt{max-width:90vw;width:max-content;font-size:12px;padding:5px 8px}
+ .is-touch #hud.seated #toasts:not(.over){top:190px;width:88vw}
+}
+@media(orientation:portrait) and (max-height:760px){
+ .is-touch #hud.seated #prompt{top:43%}
+ .is-touch #hud.seated #toasts:not(.over){top:178px}
+ .is-touch #hud.seated #toasts:not(.over) .toast{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+ #hud.seated #hint{display:none}
+}
+
 .refit{margin:12px 0;font-size:14px}
 .refit small{display:block;margin:6px 0;line-height:1.45;color:#c5d9ed}
 .refit .tbl{margin:10px 0;font-variant-numeric:tabular-nums}

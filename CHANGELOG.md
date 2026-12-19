@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Flight visibility and performance
+
+- Give each hull a distinct windscreen, fit the cockpit around touch controls and show urgent flight warnings above the radar.
+- Improve chase framing, match exhaust to engine outlets and reveal hull panels and orbital rings in shadow.
+- Batch distant traffic, refresh instrument screens independently and skip redundant resolution changes. Show draw, triangle and texture counts with FPS.
+- Fix jumping and loading a save when the cockpit is the preferred view.
+
 ## Unreleased — Equipment fit and planetary atmosphere
 
 - Keep boots planted while crouching and fit both hands to the equipped weapon. Move the free hand to the belt on reload.

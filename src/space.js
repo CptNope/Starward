@@ -13,6 +13,7 @@ import { buildStation, stationKind } from './stations.js';
 import { Q } from './quality.js';
 import { buildRocks, updateRocks, spawnWingmen, wingTarget, flyFormation, wingmanDown, spawnSignal, updateSignals } from './spacefeatures.js';
 import { recoil, syncHull } from './loadout.js';
+import { drivePlumes, distantFleet, orbitalLight, ringBands } from './flight-art.js';
 import { Cockpit } from './helm.js';
 import { Projectiles, fireWeapon } from './projectiles.js';
 
@@ -123,6 +124,8 @@ export class SpaceMode {
   init() {
     const g = this.game, sys = this.sys;
     this.scene = new THREE.Scene();
+    this.drawTraffic=distantFleet(this.scene);
+    this.drawExhaust=drivePlumes(this.scene);
     this.camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 1, 210000);
     // sky
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(160000, 24, 12), new THREE.MeshBasicMaterial({ map: nebulaTexture(sys.id * 7 + 3, (sys.id * 0.137) % 1), side: THREE.BackSide, depthWrite: false }));
@@ -142,10 +145,12 @@ export class SpaceMode {
     this.planets = sys.planets.map(p => {
       const biome = BIOMES.find(b => b.id === p.biome);
       const m = new THREE.Mesh(new THREE.SphereGeometry(p.radius, Q.tier ? 48 : 32, Q.tier ? 32 : 20), litMat({ map: planetTexture(p), roughness: 0.9, metalness: 0 }));
+      orbitalLight(m.material,biome);
       m.position.fromArray(p.pos); m.rotation.z = p.incl * 4;
       const atmo = glowSprite(biome.sky, p.radius * 2.7, 0.45); m.add(atmo);
       if (p.rings) {
         const ring = new THREE.Mesh(new THREE.RingGeometry(p.radius * 1.4, p.radius * 2.2, Q.tier ? 64 : 32), new THREE.MeshBasicMaterial({ color: biome.ground[2], side: THREE.DoubleSide, transparent: true, opacity: 0.35 }));
+        ringBands(ring.material,p.radius);
         ring.rotation.x = Math.PI / 2 + 0.3; m.add(ring);
       }
       this.scene.add(m);
@@ -787,8 +792,12 @@ export class SpaceMode {
       if (c.life <= 0) { this.scene.remove(c.mesh); disposeTree(c.mesh); this.crates.splice(i, 1); }
     }
   }
-  get seated() { return this.viewMode === 1 && !this.descent && this.player.alive; }
-  prepareCockpit() {
+  // Restoring a saved cockpit preference can query the HUD before init
+  // has installed the player in the destination system.
+  get seated() { return this.viewMode === 1 && !this.descent && !!this.player?.alive; }
+  prepareCockpit(camera=this.camera) {
+    this.drawTraffic(this,camera,this.game.renderer.domElement.height);
+    this.drawExhaust(this);
     const p = this.player;
     p.mesh.visible = p.alive && !this.seated;
     if (!this.seated) return false;
@@ -802,9 +811,18 @@ export class SpaceMode {
   updateCamera(dt) {
     const p = this.player, cam = this.camera;
     const size = p.hc.size * 2.2;
-    const off = [new THREE.Vector3(0, 7 * size, 26 * size), (p.mesh.userData.cockpit || new THREE.Vector3(0, 2.2 * size, 4 * size)).clone(), new THREE.Vector3(0, 13 * size, 52 * size)][this.descent ? 0 : this.viewMode] || new THREE.Vector3(0, 7 * size, 26 * size);
+    // Ease out on narrow screens to keep the wings in frame. Switching
+    // away from the seat starts outside the hull, never inside the model.
+    const off=_v3;
+    if (this.seated) off.copy(p.mesh.userData.cockpit);
+    else if (!this.descent && this.viewMode===2) off.set(0,13,52).multiplyScalar(size);
+    else {
+      const distance=this.descent ? 26 : Math.max(17,11/cam.aspect);
+      off.set(0,distance*.262,distance).multiplyScalar(size);
+    }
     const want = off.applyQuaternion(p.quat).add(p.pos);
-    const k = this.seated ? 1 : 1 - Math.exp(-8 * dt);
+    const k = this.seated || this.wasSeated ? 1 : 1 - Math.exp(-8 * dt);
+    this.wasSeated=this.seated;
     if (!p.alive) { cam.lookAt(p.pos); return; }
     this.camPos.lerp(want, k);
     // keep up to speed (avoid lag at cruise)
@@ -814,7 +832,11 @@ export class SpaceMode {
     if (this.seated) cam.quaternion.copy(p.quat);
     else cam.lookAt(p.forward(_v).multiplyScalar(600).add(p.pos));
     const targetFov = 70 + (p.boosting ? 8 : 0) + this.cruise * 18;
-    cam.fov += (targetFov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix();
+    if (cam.fov!==targetFov) {
+      cam.fov+= (targetFov-cam.fov)*Math.min(1,dt*4);
+      if (Math.abs(targetFov-cam.fov)<.001) cam.fov=targetFov;
+      cam.updateProjectionMatrix();
+    }
     cam.updateMatrixWorld();
     this.sky.position.copy(cam.position); this.stars.position.copy(cam.position);
   }
