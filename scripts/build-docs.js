@@ -118,6 +118,8 @@ When you knock out a ship, it sometimes ends up **disabled** (shown in gold) ins
    - **Scuttle it** for two pieces of gear, credits and XP.
    - **Leave** it adrift.
 
+**Returning to a ship.** Leave a disabled ship and board the same vessel again to resume clearing it. Defeated crew stay down and unclaimed loot stays aboard while that vessel remains in the system. Jumping or loading a save rebuilds space traffic. Collect anything important first. Each Hacking rank gives each original item in a hostile ship cache a 10% chance to add a bonus item, up to 50% at rank five. Opening the cache settles all rolls.
+
 **Sneaking past a patrol.** Hold **C** or **LB**, or tap **SNEAK** on touch. Sprinting cancels touch sneak. Your stance lowers, your steps quiet down and companions hold fire. The radar zooms to 38 metres. The shaded wedges estimate guard vision. Walls block sight and reduce hearing range. Stay out of the wedges and let the suspicion meter drain behind cover. A guard looking straight at you from close range can spot you immediately.
 
 **Noise.** The HUD shows the reach of your last loud action in open space. Normal steps carry about 9 metres, sprinting 20 and gunfire at least 42. Hard landings, mining and weapon bashes can also draw attention. A searching squad investigates the source of the noise. Move away before it arrives.
@@ -214,12 +216,14 @@ A station's shape tells you what it is before you read its name: a **Station** i
 
 Fly close to a planet (the prompt tells you how far you have to go) and press **L**. A **survey map** of the landing zone opens, with settlements, pirate camps and ruins marked. Click anywhere on it to choose where to set down, or pick a site from the list. Your ship then dives into the atmosphere and you watch it settle onto the pad; any key skips the touchdown. Terrain, props, outposts, wildlife and loot are all generated from the planet's seed.
 
-On Oceanic worlds the two trails start at the centre of the survey. Follow single cyan beacons over the dry ridge or double amber beacons across the shorter tidal flats. The shortcut has a timed surge and hunting wildlife. Both routes end at the ore vein beside the basalt arch. If your hold fills up, the remaining ore stays in the vein until you leave the surface.
+On Oceanic worlds the two trails start at the centre of the survey. Follow single cyan beacons over the dry ridge or double amber beacons across the shorter tidal flats. The shortcut has a timed surge and hunting wildlife. Both routes end at the ore vein beside the basalt arch. If your hold fills up, the remaining ore stays in the vein for your next visit.
 
 Orange survey circles mark local hazards. The on-foot HUD shows the distance, safe interval or exit warning. Active hazards interrupt shield recovery. Environmental Training reduces damage. The landing pad is sheltered.
 
 ${t(['Biome', 'Ambient hazard', 'Weather', 'Local hazard', 'Field advice'], BIOMES.map(b => { const e = ECOLOGY[b.id]; return [b.name, b.hazard || 'None', e.weather, e.danger, e.advice]; }))}
 - **Faction settlements** have merchants, medics and engineers. Engineers and scientists can teach you a skill point.
+- **Cover.** Use the solid part of a boulder as cover. Guards can see and shoot over low edges, and leaves offer no protection.
+- **Revisiting a planet.** First landings earn discovery XP once per planet. Mined deposits and opened surface containers are recorded in your save, even if you return at another landing pad. Ore and crystal seams recover on the next landing at least ten minutes of game time after depletion. Relic deposits, vaults and other surface caches stay cleared. Partly collected rewards wait for you. Take loose battlefield drops before launching.
 - **Pirate camps** are hostile and guard caches.
 - **Alien ruins** hold relic vaults guarded by creatures. Relics sell for a fortune.
 - **Deposits** of ore, void crystals and relics can be extracted into your cargo hold.

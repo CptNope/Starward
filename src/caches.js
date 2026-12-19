@@ -75,6 +75,13 @@ export function collectCache(mode,c) {
         c.items.push(genItem(r,{level,tier}));
       }
       while (c.items.length<count) c.items.push(genLoot(r,level,luck));
+      // Add rolls only after generating the base contents. Keep the original
+      // reward floor and don't reroll on a partial pickup or a return visit.
+      if (mode.env.type==='interior' && !mode.env.peaceful && !c.drop && ps.hack>0) {
+        let extras=0;
+        for (let i=0;i<count;i++) if (r.chance(.1*ps.hack)) extras++;
+        for (let i=0;i<extras;i++) c.items.push(genLoot(r,level,luck));
+      }
     }
     c.opened=true;
     c.relicPending=!!c.relic;
@@ -101,6 +108,11 @@ export function collectCache(mode,c) {
 }
 
 export function cacheModel(c) {
+  if (c.opened) {
+    const next=c.empty ? {color:'#596479',kind:'credits'} : preview(c);
+    c.highlight=next.color;
+    c.previewKind=next.kind;
+  }
   const root=new T.Group(), lights=new T.Group(), emblem=new T.Group();
   const color=c.locked?0xff514b:c.relic?0xc87aff:c.missionId?0x40ecff:0xffc348;
   const bright=mat(color,{emissive:color,ei:1.7}), violet=mat(0xad63ff,{emissive:0x9b37ff,ei:1.8});

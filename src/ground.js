@@ -2,6 +2,7 @@ import { sceneryWindow } from './scenery-window.js';
 import { surfaceLight } from './surface-light.js';
 import { windField } from './wind.js';
 import { campKit, raidCover } from './compound.js';
+import { propTransform, rockCover, stemCover, columnCover, coverGrid } from './cover.js';
 import { outcrop } from './outcrops.js';
 import { specimen, understory } from './understory.js';
 import { groundMaterial, waterSurface, surfaceShadows } from './strata.js';
@@ -16,6 +17,7 @@ import { padYaw, deckHeight, parkedHeight, rampAt, rampLane } from './undercarri
 import { playerHull } from './ships.js';
 import { Q } from './quality.js';
 import { HULL_CLASSES } from './data.js';
+import { mineralState } from './exploration.js';
 import { mineralCatalog } from './survey.js';
 import { makeSurface, SIZE, SEGMENTS, PAD_LIMIT, PAD_CLEAR } from './surface.js';
 import { addArch, dressCoast } from './landmarks.js';
@@ -64,8 +66,17 @@ export function makeGroundEnv(game, sys, planet, site = null) {
 
   // ---- colliders ----
   const boxes = []; // {minX,maxX,minZ,maxZ,top}
-  const circles = []; const grid = new Map();
-  const addCircle = (x, z, rad) => { const c = { x, z, r: rad }; circles.push(c); const k = `${Math.floor(x / 20)},${Math.floor(z / 20)}`; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(c); };
+  const grid=new Map(),shotGrid=coverGrid(),naturalCover=[];
+  const addCircle=(x,z,r,shape)=>{
+    const k=Math.floor(x/20)+','+Math.floor(z/20);
+    if (!grid.has(k)) grid.set(k,[]);
+    grid.get(k).push({x,z,r,top:shape.top});
+    shotGrid.add(shape);
+    // Only substantial silhouettes make useful slots. The squad still
+    // checks the actual ray to the threat and an unobstructed peek.
+    if (r>=1.3 && shape.top>height(x,z)+1.3)
+      naturalCover.push({x,z,rx:r,rz:r,top:shape.top,natural:true});
+  };
   const collide = (pos, rad) => {
     for (const b of boxes) {
       if (b.ship && rampLane(pos,pad)) continue;
@@ -83,34 +94,25 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     const gx = Math.floor(pos.x / 20), gz = Math.floor(pos.z / 20);
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
       const list = grid.get(`${gx + a},${gz + b}`); if (!list) continue;
-      for (const c of list) { const dx = pos.x - c.x, dz = pos.z - c.z, d = Math.hypot(dx, dz), m = c.r + rad; if (d < m && d > 1e-4) { pos.x = c.x + dx / d * m; pos.z = c.z + dz / d * m; } }
-    }
-  };
-  // Reuse the same core for projectiles and the camera on every quality preset.
-  const shotGrid = new Map();
-  for (const p of surface.vista ? [...formations,surface.vista] : formations) {
-    const cover = { x: p.x, z: p.z, r2: (p.r * 0.8) ** 2, top: terrain(p.x, p.z) + p.span * 0.52 };
-    for (let i = Math.floor((p.x - p.r) / 20); i <= Math.floor((p.x + p.r) / 20); i++) {
-      for (let j = Math.floor((p.z - p.r) / 20); j <= Math.floor((p.z + p.r) / 20); j++) {
-        const key = i + ',' + j;
-        if (!shotGrid.has(key)) shotGrid.set(key, []);
-        shotGrid.get(key).push(cover);
+      for (const c of list) {
+        if (pos.y>c.top) continue;
+        const dx=pos.x-c.x,dz=pos.z-c.z,d=Math.hypot(dx,dz),m=c.r+rad;
+        if (d>=m) continue;
+        pos.x=c.x+(d>1e-6 ? dx/d : 1)*m;
+        pos.z=c.z+(d>1e-6 ? dz/d : 0)*m;
       }
     }
-  }
+  };
   const blocksShot = (pos) => {
     if (pos.y < height(pos.x, pos.z)) return true;
     if (env.watch?.blocksShot(pos)) return true;
-    const cover = shotGrid.get(Math.floor(pos.x / 20) + ',' + Math.floor(pos.z / 20));
-    if (cover) for (const p of cover) {
-      if (pos.y < p.top && (pos.x - p.x) ** 2 + (pos.z - p.z) ** 2 < p.r2) return true;
-    }
+    if (shotGrid.blocks(pos)) return true;
     for (const b of boxes) if ((!b.ship || rampAt(pos.x-pad.x,pos.z-pad.z)===null) && pos.y < b.top && (b.bottom === undefined || pos.y >= b.bottom) && pos.x > b.minX && pos.x < b.maxX && pos.z > b.minZ && pos.z < b.maxZ) return true;
     return Math.abs(pos.x) > SIZE / 2 || Math.abs(pos.z) > SIZE / 2;
   };
 
   const env = {
-    surface, base, boxes, ledges: [], scenery: [], sheltered: pos => inside(env.base,pos),
+    surface, base, boxes, naturalCover, ledges: [], scenery: [], sheltered: pos => inside(env.base,pos),
     type: 'ground', level, gravity: planet.gravity, hazard: biome.hazard, bound: SIZE / 2 - 30, height, collide, blocksShot,
     title: `${planet.name} — ${biome.name} world · Threat ${planet.hostility}`, actors: [], crates: [], deposits: [], planet, biome,
     onExit: mode => mode.startLaunch(() => game.leaveSurface(mode)),
@@ -118,7 +120,13 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     mineralSites: mineralCatalog(surface.deposits, biome.id, stream('ore-content')),
   };
   env.sys = sys;
+  // Keep the complete catalogue for local survey missions. The lens
+  // only points to deposits which still have something to extract.
   env.towns = townsFor(sys, planet, sites, env.mineralSites);
+  for (const point of env.mineralSites) {
+    const state=mineralState(P,env,point);
+    if (state) Object.assign(point,state);
+  }
   const [mid, low, high] = biome.ground.map(c => new THREE.Color(c));
   const tmp = new THREE.Color(), stone = new THREE.Color(0x77747a);
   const wet = new THREE.Color(biome.id === 'toxic' ? 0x94b82a : 0x118cad);
@@ -162,10 +170,10 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     const water=biome.water ? waterSurface(terrain,env) : null;
     if (water) scene.add(water.mesh);
     // Reserve identical physical footprints before choosing visible meshes.
-    for (const p of formations) addCircle(p.x, p.z, p.r);
+    for (const p of surface.vista ? [...formations,surface.vista] : formations) {
+      addCircle(p.x,p.z,p.r,columnCover(p.x,p.z,p.r*.8,terrain(p.x,p.z)+p.span*.52));
+    }
     if (surface.vista) {
-      const {x,z,r}=surface.vista;
-      addCircle(x,z,r);
       buildVista(scene,env);
     }
     const detail=understory(scene,env);
@@ -192,7 +200,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
       [...flats,...formations],surface,env.scenery,env.wind);
     const nearby=sceneryWindow(props,pad);
     if (arch) {
-      addArch(scene, arch, addCircle);
+      addArch(scene,arch,(x,z,r)=>addCircle(x,z,r,columnCover(x,z,r,17)));
       dressCoast(scene, surface, pad, height, stream('tideline'));
     }
     // landing pad + ship
@@ -260,9 +268,9 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     }
     // deposits & caches
     const loot = stream('cache-content');
-    for (const { x, z, commodity, amount } of env.mineralSites) {
+    for (const { x, z, commodity, amount, remaining, total } of env.mineralSites) {
       const label = { ore: 'Raw Ore', crystal: 'Void Crystals', relic: 'Xeno Relic' }[commodity];
-      env.deposits.push({ pos: new THREE.Vector3(x, 0, z), commodity, amount, label });
+      env.deposits.push({ pos: new THREE.Vector3(x, 0, z), commodity, amount, remaining, total, label });
     }
     for (const p of surface.caches) {
       env.crates.push({ pos: new THREE.Vector3(p.x, 0, p.z), locked: loot.chance(0.3) ? Math.min(5, loot.int(1, 2 + Math.floor(sys.danger / 3))) : 0, level });
@@ -323,7 +331,7 @@ function scatterProps(scene, r, biome, height, addCircle, flats, surface, scener
     desert: [['rock', 60], ['cactus', 50]], ice: [['spike', 70], ['rock', 40]], jungle: [['tree', 220], ['rock', 30], ['bush', 80]],
     volcanic: [['rock', 120], ['spike', 30]], toxic: [['shroom', 110], ['rock', 30]], barren: [['rock', 140]], ocean: [['tree', 165], ['bush', 60], ['rock', 30]], crystal: [['crystal', 120], ['rock', 40]],
   }[biome.id];
-  const M = new THREE.Matrix4(), QQ = new THREE.Quaternion(), S = new THREE.Vector3(), Pv = new THREE.Vector3();
+  const transform=propTransform();
   const all=[];
   const nearFlat = (x, z) => flats.some(f => Math.hypot(x - f.x, z - f.z) < f.r + 6);
   for (const [kind, count0] of kinds) {
@@ -332,8 +340,10 @@ function scatterProps(scene, r, biome, height, addCircle, flats, surface, scener
     const roll = r.fork(kind);
     const rock=kind==='rock';
     const variants=rock?3:1;
+    const geometry=[];
     const batches=Array.from({length:variants},(_,j)=>{
       const model=rock?outcrop(biome.id,j):specimen(biome.id,kind);
+      geometry.push(model.geometry);
       const batch=new THREE.InstancedMesh(model.geometry,model.material,Math.ceil(count/variants));
       batch.name=biome.id+' '+kind+(j?' '+j:'');
       if (batch.isInstancedMesh && kind==='tree') wind.bend(batch,biome.id==='ocean'?6:9,.58);
@@ -352,13 +362,15 @@ function scatterProps(scene, r, biome, height, addCircle, flats, surface, scener
       if (kind === 'tree' && (surface.slope(x, z) > 0.45 || (biome.id === 'ocean' && height(x, z) < 2))) continue;
       const i = placed++;
       const s = kind === 'rock' ? roll.range(0.6, 4) : roll.range(0.7, 1.6);
-      Pv.set(x, height(x, z) - (kind === 'rock' ? s * 0.3 : 0), z); QQ.setFromEuler(new THREE.Euler(rock ? roll.range(-.11,.11) : roll.range(-0.1, 0.1), roll.next() * 6.28, 0)); S.set(s, s * (kind === 'rock' ? roll.range(0.5, 1) : 1), s);
-      // Keep the historic size, yaw and tilt draws independent of mesh choice.
+      // Keep the historic size, tilt and yaw draws in their original order.
+      const pitch=rock ? roll.range(-.11,.11) : roll.range(-.1,.1);
+      const yaw=roll.next()*6.28;
+      const m=transform(x,height(x,z)-(rock?s*.3:0),z,pitch,yaw,s,s*(rock?roll.range(.5,1):1));
       const props=batches[i%variants];
-      M.compose(Pv, QQ, S); props.setMatrixAt(props.count++,M);
+      props.setMatrixAt(props.count++,m);
       const cr = kind === 'rock' ? s * 0.8 : kind === 'tree' || kind === 'cactus' || kind === 'shroom' ? 0.5 * s : kind === 'spike' || kind === 'crystal' ? 0.7 * s : 0;
       scenery.push({ x, z, r: kind === 'tree' ? 4*s : s, kind });
-      if (cr > 0.6) addCircle(x, z, cr);
+      if (cr > .6) addCircle(x,z,cr,rock?rockCover(geometry[i%variants],m):stemCover(kind,biome.id,m));
     }
     all.push(...batches);
   }

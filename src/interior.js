@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RNG } from './rng.js';
 import { genNPC } from './gen/universe.js';
 import { planDeck, CEIL } from './deck.js';
+import { restoreDeck } from './exploration.js';
 import { buildDeck } from './deck-art.js';
 
 function vec(p) { return new THREE.Vector3(p.x, 0, p.z); }
@@ -54,6 +55,7 @@ export function makeInteriorEnv(game, spaceMode, ship, peaceful) {
     actors: [], crates: [], deposits: [], deck, ship, peaceful, onExit: mode => game.leaveInterior(mode),
     build(scene) {
       populateDeck(env, game.U);
+      restoreDeck(env);
       env.update = buildDeck(scene, deck, color, ship.derelict, def.seed);
       return { pos: vec(deck.air), yaw: -Math.PI / 2, exit: { pos: vec(deck.air), r: 2.6, label: 'Return through the airlock' } };
     },

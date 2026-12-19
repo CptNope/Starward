@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { discovery, leaveDeck } from './exploration.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -262,7 +263,9 @@ class Game {
     this.pushFoot(env);
     this.mode.trackBase = !!site?.home;
     setTimeout(() => this.ui.entryFx(false), 250);
-    this.addXP(this.player.landed <= 50 ? 10 : 2, null);
+    if (discovery(this.player,sys,planet)) {
+      this.addXP(Object.keys(this.player.explored).length<=50 ? 10 : 2,null);
+    }
   }
   enterCabin() {
     const m = this.mode, ui = this.ui;
@@ -344,6 +347,7 @@ class Game {
     s.player.mesh.lookAt(pl.pos.clone().addScaledVector(out, pl.radius * 4)); s.player.quat.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI));
     s.player.mesh.lookAt(s.player.pos.clone().addScaledVector(out, 10)); s.player.mesh.rotateY(Math.PI);
     s.camPos.copy(s.player.pos).addScaledVector(out, -40);
+    this.save(false);
     this.ui.toast(`Launched from ${this.landedPlanet.name}`, '#9fd8ff');
   }
   leaveInterior(f) {
@@ -370,7 +374,11 @@ class Game {
       if (!transferHull(P, ship.def.cls, ship.def)) return this.leaveInterior(f);
       this.ui.close();
     }
-    if (!env.peaceful) P.boarded++;
+    if (how==='leave') leaveDeck(f);
+    if (!env.peaceful && !ship.countedBoarding) {
+      ship.countedBoarding=true;
+      P.boarded++;
+    }
     const s = this.popFoot(f);
     this.boardingShip = null;
     if (how === 'claim') {

@@ -131,7 +131,7 @@ export const SKILLS = [
   { id: 'sprint', tree: 'Combat', name: 'Athletics', max: 5, desc: '+5% move speed, higher jumps', fx: { movePct: 0.05 } },
   { id: 'reload', tree: 'Combat', name: 'Quick Hands', max: 3, desc: '-10% reload time', fx: { reloadPct: -0.1 }, req: ['trigger', 1] },
   // Tech
-  { id: 'hacking', tree: 'Tech', name: 'Hacking', max: 5, desc: 'Open locked caches, +10% boarding loot', fx: { hack: 1 } },
+  { id: 'hacking', tree: 'Tech', name: 'Hacking', max: 5, desc: 'Open locked caches, +10% chance per rank of extra loot per item in hostile ship caches', fx: { hack: 1 } },
   { id: 'salvage', tree: 'Tech', name: 'Salvaging', max: 5, desc: '+6% loot quality, +10% drop chance', fx: { luck: 0.06, dropPct: 0.1 } },
   { id: 'scanning', tree: 'Tech', name: 'Scanning', max: 5, desc: '+15% radar range', fx: { radarPct: 0.15 } },
   { id: 'ionlock', tree: 'Tech', name: 'Disabling Strikes', max: 3, desc: '+20% chance ships are disabled (boardable) instead of destroyed', fx: { disable: 0.2 }, req: ['hacking', 1] },

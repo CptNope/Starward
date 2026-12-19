@@ -811,7 +811,7 @@ export class UI {
     if (this.game.player.surveyLens) {
       // Scans resolve 45 m sectors, not individual nodes. Cover the cell diagonal.
       const f = filters[L.filter];
-      const matches = L.env.mineralSites.filter(p => L.filter === 'all' || p.commodity === L.filter);
+      const matches = L.env.mineralSites.filter(p => p.remaining!==0 && (L.filter === 'all' || p.commodity === L.filter));
       const status = $('#scanStatus', this.overlay);
       if (status) {
         status.style.color = f.color;

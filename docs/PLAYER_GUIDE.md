@@ -137,6 +137,8 @@ When you knock out a ship, it sometimes ends up **disabled** (shown in gold) ins
    - **Scuttle it** for two pieces of gear, credits and XP.
    - **Leave** it adrift.
 
+**Returning to a ship.** Leave a disabled ship and board the same vessel again to resume clearing it. Defeated crew stay down and unclaimed loot stays aboard while that vessel remains in the system. Jumping or loading a save rebuilds space traffic. Collect anything important first. Each Hacking rank gives each original item in a hostile ship cache a 10% chance to add a bonus item, up to 50% at rank five. Opening the cache settles all rolls.
+
 **Sneaking past a patrol.** Hold **C** or **LB**, or tap **SNEAK** on touch. Sprinting cancels touch sneak. Your stance lowers, your steps quiet down and companions hold fire. The radar zooms to 38 metres. The shaded wedges estimate guard vision. Walls block sight and reduce hearing range. Stay out of the wedges and let the suspicion meter drain behind cover. A guard looking straight at you from close range can spot you immediately.
 
 **Noise.** The HUD shows the reach of your last loud action in open space. Normal steps carry about 9 metres, sprinting 20 and gunfire at least 42. Hard landings, mining and weapon bashes can also draw attention. A searching squad investigates the source of the noise. Move away before it arrives.
@@ -253,7 +255,7 @@ Fly close to a planet (the prompt tells you how far you have to go) and press **
 
 **Climb onto cover.** Look for a waist-high platform with amber stripes and cyan lights near the ship, at pirate camps or among ruins. Stand close to the middle of an edge and face it. When **Climb** appears, press **Space**, **A** on a controller or **JUMP** on touch. Your hands are busy for 1.2 seconds. Walk off the top to drop down. Jump works normally away from a marked edge.
 
-On Oceanic worlds the two trails start at the centre of the survey. Follow single cyan beacons over the dry ridge or double amber beacons across the shorter tidal flats. The shortcut has a timed surge and hunting wildlife. Both routes end at the ore vein beside the basalt arch. If your hold fills up, the remaining ore stays in the vein until you leave the surface.
+On Oceanic worlds the two trails start at the centre of the survey. Follow single cyan beacons over the dry ridge or double amber beacons across the shorter tidal flats. The shortcut has a timed surge and hunting wildlife. Both routes end at the ore vein beside the basalt arch. If your hold fills up, the remaining ore stays in the vein for your next visit.
 
 Orange survey circles mark local hazards. The on-foot HUD shows the distance, safe interval or exit warning. Active hazards interrupt shield recovery. Environmental Training reduces damage. The landing pad is sheltered.
 
@@ -269,9 +271,11 @@ Orange survey circles mark local hazards. The on-foot HUD shows the distance, sa
 | Crystalline | 2 | Prism motes | Resonance burst | Cross after the violet flash. Resonance bursts hit hard. |
 
 - **Faction settlements** have merchants, medics and engineers. Engineers and scientists can teach you a skill point.
+- **Cover.** Use the solid part of a boulder as cover. Guards can see and shoot over low edges, and leaves offer no protection.
+- **Revisiting a planet.** First landings earn discovery XP once per planet. Mined deposits and opened surface containers are recorded in your save, even if you return at another landing pad. Ore and crystal seams recover on the next landing at least ten minutes of game time after depletion. Relic deposits, vaults and other surface caches stay cleared. Partly collected rewards wait for you. Take loose battlefield drops before launching.
 - **Pirate camps** are hostile and guard caches.
-- **Mining** shows how much you can extract. A partially worked seam still glows. A bare, dark bed is exhausted for this visit. Look for blue crystal tips or a brass ring around a violet relic.
-- **Open cases** project a coloured symbol while rewards are waiting. Make space in your inventory for equipment or the cargo hold for a Xeno Relic, then return before leaving the area.
+- **Mining** shows how much you can extract. A partially worked seam still glows. A bare, dark bed is exhausted. Look for blue crystal tips or a brass ring around a violet relic.
+- **Open cases** project a coloured symbol while rewards are waiting. Make space in your inventory for equipment or the cargo hold for a Xeno Relic, then return to the case.
 - **Weather** can change visibility while you explore. Market awnings and service roofs keep rain off the screen. Watch your hazard indicator and marked field boundaries to judge exposure.
 - **Landmarks** help you find the original landing area. Look for a coral crown on Oceanic worlds, for example, or a cluster of glowing parasols on Toxic worlds. A new landing point can put the landmark farther away.
 - **Markets** display local goods under striped awnings. The merchant stays between the display counters. Passing residents are background characters.
@@ -279,7 +283,7 @@ Orange survey circles mark local hazards. The on-foot HUD shows the distance, sa
 - **Deposits** of ore, void crystals and relics can be extracted into your cargo hold.
 - **Locked caches** show a red padlock. Meet the displayed Hacking rank for at least one Uncommon or better piece of equipment. Locked relic vaults keep the higher vault guarantee.
 
-If your pack or hold fills up, make room and use the open container again. Its prompt lists what remains. Collect it before leaving the area. An empty case stays open and dims.
+If your pack or hold fills up, make room and use the open container again. Its prompt lists what remains. An empty case stays open and dims.
 
 Wildlife comes in many body plans: four-legged beasts, two-legged raptors, low armoured crawlers (some with a scorpion's stinger), spiders, drifting floaters and winged flyers. You can watch them feed or glide from a distance. When one winds up to strike, you have **0.4 seconds** to get out of reach, slip behind it or take solid cover. It commits to a direction, so use the recovery after a miss to counterattack. Beasts and crawlers soak up fire, raptors and flyers are fast, and hurting one animal brings the rest of its pack. A pack of three or more is led by a bigger, tougher **alpha** that is worth more XP and always drops loot. **Ruin Guardians** are stone golems with a glowing core, and the toughest things on any planet.
 
@@ -383,7 +387,7 @@ You earn a skill point every level (two every fifth level). You can also get the
 
 | Skill | Ranks | Per rank | Requires |
 |---|---|---|---|
-| **Hacking** | 5 | Open locked caches, +10% boarding loot | — |
+| **Hacking** | 5 | Open locked caches, +10% chance per rank of extra loot per item in hostile ship caches | — |
 | **Salvaging** | 5 | +6% loot quality, +10% drop chance | — |
 | **Scanning** | 5 | +15% radar range | — |
 | **Disabling Strikes** | 3 | +20% chance ships are disabled (boardable) instead of destroyed | Hacking 1 |

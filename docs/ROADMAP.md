@@ -63,6 +63,8 @@
 - [x] Enemy variety · Faction armor, elite commanders, alien tactics and personal weapon effects
 - [x] Enemy squads · Patrols, shared sightings, cover, coordinated ambushes and interruptible reinforcements
 - [x] Stealth · Guard vision cones, noise investigation, silent takedowns, relay jamming and decoys
+- [x] Polish 1 · Solid terrain cover, guard visibility, projectile impacts and camera clearance
+- [x] Polish 2 · Persistent surface loot, mineral recovery, boarding casualties and Hacking rewards
 - [ ] 0.20 · Prototype settlement emergencies and time-limited relief contracts
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
@@ -420,7 +422,7 @@ Patrols alternate with feeding and rest. A flyer can glide between wingbeats. On
 
 ![Ore, crystal, relic and a depleted bed](images/mineral-beds.jpg)
 
-**Mining.** Veins sit on the slope and match the scanner colours. The prompt includes the available yield. Partial extraction chips the vein down and leaves the rest for another trip to the hold. An exhausted bed stays visible for the current landing. Reusing a stale interaction cannot remove a second deposit or pay another reward.
+**Mining.** Veins sit on the slope and match the scanner colours. The prompt includes the available yield. Partial extraction chips the vein down and leaves the rest for another trip to the hold. The dark bed stays visible while depleted. Reusing a stale interaction cannot remove a second deposit or pay another reward.
 
 **Containers.** When the inventory fills, the open case projects a symbol for the next waiting reward in its rarity colour. The prompt identifies a single remaining item by name and still lists pending relic cargo. Original loot rolls and inventory rules apply.
 
@@ -552,6 +554,22 @@ Patrols alternate with feeding and rest. A flyer can glide between wingbeats. On
 
 **Review.** [Player guide](PLAYER_GUIDE.md#boarding-and-capturing-ships) · [Detection and sabotage checks](../tests/stealth.mjs) · [Raid and boarding walkthrough](../tests/stealth-test.py)
 
+### Refinement 1 · Terrain and combat fairness
+
+The ice boulder on Gamma Vruijuith I at (195.945, 55.797) stopped bodies while a chest-height shot crossed it. [Cover geometry](../src/cover.js) now samples the placed rock triangles into a 40 × 40 height field. Movement keeps the existing footprint with a finite top. Gunfire, sight, camera paths and sneak radar use the solid cover query. Guards check for a protected spot and a clear firing edge. Solid stems, prism cores and basalt arch piers block shots. Decorative foliage stays permeable.
+
+**Checks.** [All 24 outcrop variants](../tests/cover.mjs) · [Original boulder and camera regression](../tests/exploration-test.py) · [Terrain audit](../tests/terrain-audit.mjs) across 154 STARWARD worlds, 2,210 deposits and 5,728 actor placements on three presets.
+
+### Refinement 2 · Rewards and return visits
+
+**Surface.** [Exploration records](../src/exploration.js) save only changes, keyed by planet and location. Unopened sites generate normally. Empty cases stay open. Partial cases retain the exact items and pending relic cargo. Discovery XP pays once per planet. A fully mined ore or crystal seam recovers on a landing at least 600 game seconds later. The scanner omits exhausted seams while mission survey coordinates remain available. Older saves begin tracking on their next visit.
+
+**Boarding.** Reboarding the same ship retains casualties, cache contents and unclaimed drops. The encounter lives on the vessel until it leaves the simulation. Capture and scuttling still require clearing the deck. The existing Hacking perk now adds a 10% chance per rank of a bonus roll for each original item in a hostile ship cache. It leaves guaranteed items intact and excludes enemy drops.
+
+**Checks.** [Save and reward tests](../tests/exploration.mjs) · [Old saves, changed pads, partial loot, depletion, recovery, retreat and capture](../tests/exploration-test.py).
+
+**Next review passes.** Patrol and decoy balance, HUD message priority, animation and equipment fit, biome atmosphere, ship presentation and performance remain open.
+
 **Backlog.** Settlement emergencies and relief contracts remain unstarted.
 
 ## Target trip
@@ -676,7 +694,7 @@ Add nearby interactables to [findInteract](https://github.com/CptNope/Starward/b
 | Upgrade equipped gear | Existing parts and credit quote | Allow through Rare aboard. Keep higher tiers and reforging at stations initially. |
 | Improve survey lens | 2 Void Crystals + 4 parts | Add hazard boundaries and a mineral-type filter to the console. |
 
-Keep basic danger warnings free. Never consume cargo on a failed craft. Prevent repeat clicks, partial charges, duplicate unlocks and salvaging equipped gear. If cargo space is limited, retain the uncollected part of the deposit. [Current mining](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/onfoot.js#L442-L446) removes the entire node on any successful transfer. Check for profitable buy–craft–sell loops and compare the first upgrade time with a station visit.
+Keep basic danger warnings free. Never consume cargo on a failed craft. Prevent repeat clicks, partial charges, duplicate unlocks and salvaging equipped gear. If cargo space is limited, retain the uncollected part of the deposit. [Mining](../src/onfoot.js) retains partial yields across visits. Check for profitable buy–craft–sell loops and compare the first upgrade time with a station visit.
 
 **Saves and ship changes.** Store portable unlocks on the player, give each active hull a stable cabin seed independent of rename, and derive furnishings from installed equipment. Initialize missing fields on [old saves](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/main.js#L125-L146). [Capture replaces the ship object](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/main.js#L250-L268) while [purchase changes its class](https://github.com/CptNope/Starward/blob/0d222862a91fa11e6b4910237f8226a552e55c02/src/main.js#L278-L298). Run both through the same migration and capacity checks, preview lost bunks or excess cargo, and avoid silent losses. Keep the current return-to-space load behavior for the first release. Persist inventory and upgrades, never scene objects. Exact room resume and walking while the ship actively flies can follow later.
 

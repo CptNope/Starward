@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Cover and return visits
+
+- Block shots, sightlines and third-person cameras with the solid parts of scattered terrain. Leave clearance above low cover.
+- Keep opened surface caches, partial loot, mined seams and first-landing XP in the save. Restore ore and crystals on a later landing after ten game minutes.
+- Retain casualties and unclaimed salvage when returning to the same disabled vessel in the current system.
+- Apply the Hacking bonus once per original hostile ship cache item, with a 10% chance per rank.
+
 ## Unreleased — Stealth and sabotage
 
 - Sneak past guards with quieter movement, a lowered stance, a suspicion meter and vision cones on the radar.

@@ -40,6 +40,11 @@ export function depositModel(scene,env,d) {
       Math.cos(a)*r,-.08,-Math.sin(a)*r,a,rng.range(-.17,.17));
     rock.scale.set(.85,rng.range(.51,.82),1.29);
   }
+  root.add(bake(bed));
+  if (d.remaining===0) {
+    root.name='Depleted '+d.label;
+    return null;
+  }
   if(relic) {
     // Fragmented brass gimbal around a violet core.
     for(let i=0;i<3;i++) {
@@ -65,14 +70,19 @@ export function depositModel(scene,env,d) {
       add(new T.CylinderGeometry(ore?.31:.01,radius,h*.24,6),ore?metal:bright,h*1.04);
     }
   }
-  root.add(bake(bed),vein);
+  root.add(vein);
   vein.name='Mineral yield';
   vein.add(bake(art));
   if(ore) fitKit(vein,'seam',[placement(0,-.22,0,3.6,2.5,3.2)],art);
   const halo=glowSprite(color,3.26,.42);
   halo.position.y=1.34;
   vein.add(halo);
-  let total,age=0,start=1,goal=1,burst;
+  let total=d.total,age=0,start=1,goal=1,burst;
+  if (total && d.remaining) {
+    const h=.22+.78*d.remaining/total;
+    vein.scale.set(.68+.32*h,h,.68+.32*h);
+    halo.material.opacity=.42*h;
+  }
   function extract(before,left) {
     total??=before;
     start=vein.scale.y;

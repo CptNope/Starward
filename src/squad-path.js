@@ -99,7 +99,7 @@ export function visible(env,from,to) {
 // the torso and has an open edge from which the defender can shoot again.
 export function coverPosition(env,a,eye) {
   const {nav,members}=a.squad;
-  const objects=env.deck?.fixtures || env.boxes;
+  const objects=env.deck?.fixtures || (env.naturalCover ? env.boxes.concat(env.naturalCover) : env.boxes);
   const slots=[];
   for (const b of objects) {
     if (b.bottom!==undefined || b.ship) continue;
@@ -118,6 +118,9 @@ export function coverPosition(env,a,eye) {
       if (cost>12 || (b.h??b.top)<hide.y+a.height*.57 ||
           members.some(o=>o!==a && o.alive && o.cover && gap(o.cover.hide,hide)<1.65)) continue;
       slots.push({hide,peek,cost});
+      // A rounded boulder may flare out enough to hide the first peek,
+      // especially when the attacker is close to its opposite face.
+      if (b.natural) slots.push({hide,peek:at(sign*(width+2.6)),cost:cost+.35});
     }
   }
   const chest=p=>p.clone().setY(p.y+a.height*.56);

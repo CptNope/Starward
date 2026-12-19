@@ -33,6 +33,7 @@ import { buildCreature, animateCreature } from './creatures.js';
 // at the muzzle for WINDUP seconds before its first shot, so you get a fair warning.
 const WINDUP = 0.8, WINDUP_JITTER = 0.25;
 import { Projectiles, fireWeapon, coverEntry } from './projectiles.js';
+import { recordCache, restoreCache, recordDefeat, recordMining } from './exploration.js';
 import { cacheLabel, cacheModel, collectCache } from './caches.js';
 import { genLoot } from './gen/items.js';
 import { Q } from './quality.js';
@@ -165,7 +166,10 @@ export class OnFootMode {
     this.party = deploy(this);
     for (const c of env.crates) this.addCrate(c);
     this.extracting=new Set();
-    for (const d of env.deposits || []) this.deposits.push(depositModel(this.scene,env,d));
+    for (const d of env.deposits || []) {
+      const site=depositModel(this.scene,env,d);
+      if (site) this.deposits.push(site);
+    }
     this.camPos = this.me.pos.clone().add(new THREE.Vector3(0, 3, 6));
     // Arriving on a planet: watch the ship come down onto the pad before you step out.
     if (env.type === 'ground' && env.shipMesh && !env.skipTouchdown) {
@@ -212,7 +216,8 @@ export class OnFootMode {
     return a;
   }
   addCrate(spec) {
-    const c={...spec,opened:false};
+    const c={opened:false,...spec};
+    restoreCache(this.game.player,this.env,c);
     const {root,update}=cacheModel(c);
     root.position.copy(c.pos);
     root.position.y=this.env.height(c.pos.x,c.pos.z);
@@ -224,7 +229,8 @@ export class OnFootMode {
     c.pos=root.position.clone();
     c.pos.y+=.4;
     c.update=update;
-    this.crates.push(c);
+    if (c.opened) update(.86,this.time);
+    if (!c.empty) this.crates.push(c);
   }
   playerHit(dmg, dtype, src) {
     if (!this.me.alive) return;
@@ -286,6 +292,7 @@ export class OnFootMode {
     if (a.kind==='creature') creatureSound(this,a,'Down');
     a.alive = false;
     if (a.companion) return down(this, a);
+    recordDefeat(this.env,a);
     if (a.tell) a.tell.visible = false;
     if (a.lance) cancelCharge(a);
     const source = src?.owner?.pos;
@@ -770,7 +777,9 @@ export class OnFootMode {
     else if (it.type === 'crate') {
       const c=it.c, index=this.crates.indexOf(c);
       if (index<0) return;
-      if (collectCache(this,c) && !c.drop) rewardTeam(this,5);
+      const first=collectCache(this,c);
+      recordCache(g.player,this.env,c);
+      if (first && !c.drop) rewardTeam(this,5);
       if (c.empty) {
         this.crates.splice(index,1);
         this.opening.push(c);
@@ -784,9 +793,10 @@ export class OnFootMode {
       if (got > 0) {
         g.ui.toast(`+${got} ${d.label}`, '#ffd34d');
         d.remaining = n - got;
+        recordMining(g.player,this.env,d,n);
         d.extract(n,d.remaining);
         this.extracting.add(d);
-      noise(this,d.pos,15);
+        noise(this,d.pos,15);
         g.addXP(got + (d.remaining ? 0 : 4), null);
         if (d.remaining) return;
         rewardTeam(this, 4);
@@ -822,10 +832,9 @@ export class OnFootMode {
     const want = head.clone().add(off);
     // keep camera out of walls
     const step = want.clone().sub(head); const L = step.length(); step.divideScalar(L);
-    const probe = head.clone(); let ok = L;
-    for (let t = 0.3; t <= L; t += 0.25) { probe.copy(head).addScaledVector(step, t); if (this.env.blocksShot(probe)) { ok = t - 0.35; break; } }
-    want.copy(head).addScaledVector(step, Math.max(0.4, ok));
-    cam.position.copy(want);
+    const stop=coverEntry(head,want,this.env.blocksShot);
+    const clear=stop===Infinity?L:Math.max(0,stop*L-.24);
+    cam.position.copy(head).addScaledVector(step,clear);
     cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
     cam.rotation.x += this.recoil;
   }
