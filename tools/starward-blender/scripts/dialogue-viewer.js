@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { loadHeroes } from '../../../src/heroes.js';
 import { crewView } from '../../../src/crew-view.js';
+import { cuts, marks, identity } from '../../../src/head-sculpt.js';
+import { helmets } from '../../../src/headgear.js';
 import { Comms } from '../../../src/comms.js';
 import { lines } from '../../../src/voice-cues.js';
 import { genUniverse } from '../../../src/gen/universe.js';
@@ -23,17 +25,31 @@ resize();
 window.addEventListener('resize',resize);
 const g={renderer,U:genUniverse('STARWARD'),mode:{},settings:{alienVol:.6},audio:{vol:1},ui:{modal:'dialog'}};
 const comms=new Comms(g);
-let npc;
-function select() {
+let npc,back=false;
+function inspect() {
+  const item=$('helmet').value;
+  g.ui.crewView.inspect(item?{base:item,tier:4}:null,back ? Math.PI+.28 : .235);
+  $('turn').textContent=back?'Face front':'Turn around';
+}
+function dress() {
   comms.stop();
   g.ui.crewView?.dispose();
+  npc.look={cut:$('cut').value,mark:$('mark').value};
+  g.ui.crewView=crewView(g,npc,npc.role==='captain');
+  inspect();
+}
+function select() {
   const [name,role,species,trait,seed,choices]=cast[+$('speaker').value];
   npc={name,role,species,traits:[trait],seed};
   $('line').replaceChildren();
   for (const [label,key] of Object.entries(choices)) $('line').add(new Option(label,key));
   $('name').textContent=name;
   $('detail').textContent=[g.U.species[species].name,role,trait].join('  ·  ');
-  g.ui.crewView=crewView(g,npc,role==='captain');
+  const id=identity(g.U.species[species],seed);
+  $('cut').value=id.cut;
+  $('cut').hidden=!id.human;
+  $('mark').value=id.mark;
+  dress();
   document.querySelector('blockquote').textContent='“'+lines[$('line').value].text+'”';
 }
 async function play() {
@@ -61,6 +77,16 @@ async function boot() {
   };
   await loadHeroes();
   cast.forEach(([name],i)=>$('speaker').add(new Option(name,''+i)));
+  for (const key of cuts) $('cut').add(new Option('Hair · '+key,key));
+  for (const key of [...marks,'none']) $('mark').add(new Option('Markings · '+key,key));
+  $('cut').onchange=$('mark').onchange=()=>{
+    $('helmet').value='';
+    back=false;
+    dress();
+  };
+  for (const key of helmets) $('helmet').add(new Option(key,key));
+  $('helmet').onchange=inspect;
+  $('turn').onclick=()=>{back=!back;inspect();};
   select();
   $('play').disabled=false;
   $('play').onclick=$('line').onchange=$('mute').onchange=play;

@@ -108,7 +108,7 @@ export class OnFootMode {
     const spawn = env.build(this.scene, this);
     // player
     const sp = this.U.species[g.player.species || 0];
-    this.pmesh = buildCharacter(sp, g.player.seed || 7, 0x2f6f8f, { role: 'captain', jointed:true, unarmed: env.home, playerGear: true });
+    this.pmesh = buildCharacter(sp, g.player.seed || 7, 0x2f6f8f, { role: 'captain', jointed:true, unarmed: env.home, playerGear: true, fieldHead:true, look:g.player.look });
     this.scene.add(this.pmesh);
     // first-person view: hide your body and show a rifle held in front of the camera
     this.fp = g.settings.footView === 1;
@@ -161,9 +161,9 @@ export class OnFootMode {
     if (spec.kind === 'creature') mesh = buildCreature(spec.seed, spec.level, spec.name === 'Ruin Guardian' ? 'guardian' : null);
     else if (spec.companion) {
       const c = spec.npc;
-      mesh = buildCharacter(this.U.species[c.species], c.seed, 0x428eaa, { role: c.role, companion: true, playerGear: true });
+      mesh = buildCharacter(this.U.species[c.species], c.seed, 0x428eaa, { role: c.role, companion: true, playerGear: true, fieldHead:true, traits:c.traits, suit:c.kit?.suit });
     }
-    else { const sp = this.U.species[spec.npc.species]; const fc = spec.npc.faction !== null ? this.U.factions[spec.npc.faction].color : 0x666666; mesh = buildCharacter(sp, spec.npc.seed, new THREE.Color(fc).multiplyScalar(0.6).getHex(), { role: spec.captain ? 'captain' : spec.npc.role, boss: !!spec.boss, unarmed: !!spec.townId && spec.stationary, jointed: spec.townId && spec.stationary ? true : undefined }); }
+    else { const sp = this.U.species[spec.npc.species]; const fc = spec.npc.faction !== null ? this.U.factions[spec.npc.faction].color : 0x666666; mesh = buildCharacter(sp, spec.npc.seed, new THREE.Color(fc).multiplyScalar(0.6).getHex(), { fieldHead:true, traits:spec.npc.traits, role: spec.captain ? 'captain' : spec.npc.role, boss: !!spec.boss, unarmed: !!spec.townId && spec.stationary, jointed: spec.townId && spec.stationary ? true : undefined }); }
     mesh.position.copy(spec.pos); mesh.position.y = this.env.height(spec.pos.x, spec.pos.z);
     mesh.rotation.y = this.rng.range(0, 6.28);
     if (spec.townId) {

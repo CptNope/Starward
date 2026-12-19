@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Faces and field helmets
+
+- Bring the same character identity to conversations and on-foot scenes with new Blender head meshes, hair, markings and alien features.
+- Add **Character → Appearance** with a saved look and a helmet preview. Equip the player and away team with four suit-specific helmet variants based on ComfyUI concept 3.
+- Fix an empty suit slot breaking first-person glove rendering. Include the editable Blender project, offline studio and equipment checks.
+
 ## Unreleased — Animated conversations
 
 - Show expressive species-specific portraits during crew conversations, station bar encounters, ship hails and conversations on foot.
@@ -88,6 +94,12 @@
 - Add 72 Blender actions to the eight crew models, with seated meals, bunk rest, console work, repairs, inventory checks and conversation gestures.
 - Bring the same tools and tablets to staffed shelters. Talk to a crew member in an animated close-up while the world stays paused.
 - Add adjustable seats, open occupied berths and a crew mode for the offline animation viewer.
+
+## Unreleased — Faces and field helmets
+
+- Bring the same character identity to conversations and on-foot scenes with new Blender head meshes, hair, markings and alien features.
+- Add **Character → Appearance** with a saved look and a helmet preview. Equip the player and away team with four suit-specific helmet variants based on ComfyUI concept 3.
+- Fix an empty suit slot breaking first-person glove rendering. Include the editable Blender project, offline studio and equipment checks.
 
 ## Unreleased — Animated conversations
 

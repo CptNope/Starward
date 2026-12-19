@@ -1,4 +1,5 @@
 import { lines as spoken } from './voice-cues.js';
+import { appearancePanel } from './appearance-panel.js';
 import { crewView } from './crew-view.js';
 import { fieldHud } from './field-hud.js';
 import { TIERS, SKILLS, SKILL_TREES, SLOT_LABELS, HULL_CLASSES, DAMAGE_TYPES, SPECIALS, NPC_ROLES } from './data.js';
@@ -127,6 +128,7 @@ export class UI {
     const g = this.game;
     if (!g.mode) { if (this.modal === 'title' && !$('#ng-name')) return; return this.title(); }
     if (this.modal === 'death') return;
+    if (this.modal === 'appearance') return this.openMenu('character');
     if (this.modal === 'barTalk') return this.openStation(this.station, this.stationMode, 'bar');
     if (this.modal === 'refit') return this.openStation(this.station, this.stationMode, 'shipyard');
     if (this.modal === 'shop') { this.shopOpen = false; return this.close(); }
@@ -435,7 +437,7 @@ export class UI {
   tab_character() {
     const g = this.game, P = g.player, ss = shipStats(P), ps = personalStats(P), sp = g.U.species[P.species || 0];
     const row = (k, v) => `<div class="it-row"><span>${k}</span><b>${v}</b></div>`;
-    return `<div class="cols3"><div><h3>${esc(P.name)}</h3>${row('Species', esc(sp.name))}${row('Level', P.level)}${row('XP', `${fmt(P.xp)} / ${fmt(xpForLevel(P.level))}`)}${row('Credits', fmt(P.credits))}${row('Ships destroyed / disabled', P.kills)}${row('Ships boarded', P.boarded)}${row('Planetfalls', P.landed)}${row('Systems discovered', P.discovered.length)}
+    return `<div class="cols3"><div><h3>${esc(P.name)}</h3><button data-a="appearance">Appearance</button>${row('Species', esc(sp.name))}${row('Level', P.level)}${row('XP', `${fmt(P.xp)} / ${fmt(xpForLevel(P.level))}`)}${row('Credits', fmt(P.credits))}${row('Ships destroyed / disabled', P.kills)}${row('Ships boarded', P.boarded)}${row('Planetfalls', P.landed)}${row('Systems discovered', P.discovered.length)}
       <h3>Personal</h3>${row('Health', Math.round(ps.hpMax))}${row('Armor', Math.round(ps.armor))}${row('Shield', `${Math.round(ps.pShieldMax)} (+${ps.pShieldRegen.toFixed(1)}/s)`)}${row('Move speed', ps.move.toFixed(1))}${row('Weapon damage', pct(ps.weaponMods.dmg - 1))}${row('Crit bonus', pct(ps.weaponMods.crit))}</div>
       <div><h3>Ship · ${esc(P.ship.name)}</h3>${row('Hull', Math.round(ss.hullMax))}${row('Shield', `${Math.round(ss.shieldMax)} (+${ss.shieldRegen.toFixed(1)}/s)`)}${row('Energy', `${Math.round(ss.energyMax)} (+${ss.energyRegen.toFixed(1)}/s)`)}${row('Speed', Math.round(ss.speed))}${row('Turn rate', ss.turn.toFixed(2))}${row('Jump range', ss.jumpRange.toFixed(1) + ' ly')}${row('Armor', Math.round(ss.armor))}${row('Weapon damage', pct(ss.weaponMods.dmg - 1))}${row('Loot quality', pct(ss.luck))}${row('Cargo', ss.cargo)}${row('Gun slots', ss.slots)}</div>
       <div><h3>Crew <small>${P.crew.length}/${crewCap(P)} · up to 2 wingmen</small></h3>${P.crew.length ? P.crew.map((c, i) => { const role = NPC_ROLES.find(r => r.id === c.role); return `<div class="crew"><b>${esc(c.name)}</b> <small>${esc(c.speciesName)} ${role.name} · Lv ${c.level}</small><div class="muted">${c.posting ? 'Base duty · paused' : 'Bonus'} · ${role.crew.label}${c.wing ? ' · <span class="up">flying as wingman</span>' : ''}${c.injured ? ' · <span class="down">recovering (dock to treat)</span>' : ''}</div><button data-a="crew" data-v="${i}/view">Manage · ${c.posting ? 'Base' : c.away ? 'Away team' : c.wing ? 'Wing' : 'Ship'}</button></div>`; }).join('') : '<div class="empty pad">Hire spacers at bars or talk to friendly travelers.</div>'}</div></div>`;
@@ -962,6 +964,7 @@ UI.prototype.handlers = {
   studio() { studio(this); },
   style(action) { studio(this, action); },
   close() { this.close(); },
+  appearance() { appearancePanel(this,esc); },
   tab(v) { this.sel = null; this.openMenu(v); },
   stab(v) { this.sel = null; this.openStation(this.station, this.stationMode, v); },
   sel(v) { this.sel = v || null; this.refreshShopAware(); },

@@ -99,7 +99,7 @@ export function plazaLife(root,town,U) {
   let seconds=0;
   function resident(role,coat,x,z,stops,partner) {
     const sp=U.species[U.factions[town.faction].species];
-    const mesh=buildCharacter(sp,r.int(1,1e9),coat,{role,unarmed:true,jointed:true});
+    const mesh=buildCharacter(sp,r.int(1,1e9),coat,{role,unarmed:true,jointed:true,fieldHead:true});
     mesh.position.set(x*side,.045,z);
     mesh.rotation.y=partner===1 ? Math.PI : 0;
     crowd.add(mesh);

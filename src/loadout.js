@@ -7,6 +7,7 @@ import { placement } from './kit.js';
 import { signs } from './deck-art.js';
 import { playerHull } from './ships.js';
 import { finish } from './career.js';
+import { syncHelmet } from './headgear.js';
 import { Q } from './quality.js';
 
 const ink = 0x162235, alloy = 0x83919e;
@@ -72,9 +73,9 @@ export function weapon(parent, item, personal = false) {
 
 // Fit a gloved grip and sleeve to the view model. Short barrels and stocks
 // can end well inside the frame, especially at wide aspect ratios.
-function grip(view, item) {
+function grip(view, weapon, item) {
   const wrist = group(view, 'Glove');
-  const x = 0.056, z = ['Sidearm', 'SMG'].includes(item.base) ? 0.12 : 0.18;
+  const x = 0.056, z = ['Sidearm', 'SMG'].includes(weapon.base) ? 0.12 : 0.18;
   beam(wrist, ink, x, -0.141, z, 0.17, 0.166, 0.166, 0.17);
   for (let i = 0; i < 3; i++)
     beam(wrist, 0x36465b, -0.012, -0.103 - i * 0.045, z - 0.045, 0.135, 0.041, 0.079, 0.16);
@@ -129,6 +130,7 @@ export function syncPersonal(mode) {
   const token = [key(current), key(p.pequip.suit), key(p.pequip.shieldgen), key(p.pequip.implant), Q.lambert].join('|');
   if (mode.equipmentKey === token) return;
   mode.equipmentKey = token;
+  syncHelmet(mode.pmesh,mode.env?.home ? null : p.pequip.suit);
   for (const o of mode.worn || []) retire(o);
   mode.worn = [];
   if (current && body.gun) {
@@ -138,7 +140,7 @@ export function syncPersonal(mode) {
     const view = weapon(mode.viewGun, current, true);
     view.position.set(0, -0.022, -0.035);
     view.scale.setScalar(0.84);
-    grip(view, p.pequip.suit);
+    grip(view, current, p.pequip.suit);
     mode.worn.push(hand, view);
   }
   const pack = group(body.spine, 'Personal equipment');

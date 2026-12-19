@@ -20,6 +20,30 @@ function loadPart(id) {
       mesh.geometry.userData.shared = mesh.material.userData.shared = true;
       mesh.material.metalness = id === 'seam' ? 0.12 : 0.28;
       mesh.material.roughness = 0.66;
+      // The TRELLIS shell has a teal visor mask in the albedo. A restrained
+      // view-dependent highlight keeps it readable even in unlit cabins.
+      if (id==='helmet') mesh.material.onBeforeCompile=shader=>{
+        shader.uniforms.visorFit={value:fit};
+        shader.vertexShader='uniform mat4 visorFit; varying vec3 domeNormal;\n'+
+          shader.vertexShader.replace('#include <begin_vertex>', `
+            #include <begin_vertex>
+            vec3 shell=(visorFit*vec4(position,1.)).xyz;
+            vec3 dome=(shell-vec3(0.,.54,.04))*vec3(1.36,1.95,1.);
+            domeNormal=normalMatrix*mat3(instanceMatrix)*dome;
+          `);
+        shader.fragmentShader='varying vec3 domeNormal;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>', `
+          #include <emissivemap_fragment>
+          float glass=smoothstep(0.001,0.005,diffuseColor.g-diffuseColor.r*1.42);
+          vec3 dome=normalize(domeNormal);
+          vec3 ray=reflect(-normalize(vViewPosition),dome);
+          float rim=pow(1.0-clamp(dot(dome,normalize(vViewPosition)),0.0,1.0),2.0);
+          float sky=smoothstep(-.02,.84,dome.y);
+          float strip=1.0-smoothstep(.014,.044,abs(dome.y+.10*dome.x*dome.x-.41));
+          vec3 blue=vec3(.006,.021,.054)+vec3(.041,.117,.26)*(sky+rim+.22*max(0.,ray.x));
+          totalEmissiveRadiance+=glass*(blue+vec3(.13,.26,.34)*strip);
+          roughnessFactor=mix(roughnessFactor,.25,glass);
+        `);
+      };
       return { mesh, fit };
     }).catch(() => { assets.delete(id); return null; });
     assets.set(id, task);

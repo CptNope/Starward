@@ -255,6 +255,23 @@ Walk back to your ship and press **E** to launch.
 
 ## Loot and gear
 
+### Customize your captain
+
+Open **Character → Appearance**. Select **Hair** on a human captain or **Markings** on any species to cycle through the choices. Choose **None** to clear the markings. **Apply look** saves your changes. **Cancel** or Escape discards the preview.
+
+With a suit equipped, select **Preview helmet** and **Turn around** to see the equipment and rear tier lights. Your captain wears the helmet automatically outside the home cabin. Away-team members use their issued suits. Conversations show uncovered faces.
+
+| Equipped suit | Helmet fittings |
+|---|---|
+| Flight Suit | Compact ear units and rear fins |
+| Combat Armor | Reinforced jaw guards and vent lights |
+| Exo-Rig | Raised sensor posts and work lights |
+| Vanguard Plate | Heavy brow plates and side shields |
+
+Helmet appearance follows your gear and adds no extra armor bonus.
+
+### Equipment tiers
+
 | Tier | Power | Bonus stats |
 |---|---|---|
 | **Scrap** | ×0.7 | 0 |

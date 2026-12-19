@@ -5,7 +5,7 @@ import { buildSync } from 'esbuild';
 
 const roles=['ranger','pilot','captain','engineer','smuggler'];
 const characters=Object.fromEntries(roles.map(k=>[k,['character-'+k+'.glb']]));
-const assets={};
+const assets={'kit-helmet.glb':readFileSync('models/kit-helmet.glb','base64')};
 for (const file of Object.values(characters).flat()) assets[file]=readFileSync('models/'+file,'base64');
 for (const group of ['greetings','reports','stories','advice']) for (const voice of 'abcd') {
   const file=group+'-'+voice+'.mp3';
@@ -46,6 +46,8 @@ input{accent-color:#85eddb;vertical-align:middle}
 <h1 id="name">Loading crew…</h1><div id="detail"></div>
 <blockquote aria-live="polite"></blockquote>
 <nav><select aria-label="Speaker" id="speaker"></select><select aria-label="Line" id="line"></select></nav>
+<nav style="margin-top:10px"><select id="helmet" aria-label="Suit"><option value="">Helmet off</option></select><button id="turn">Turn around</button></nav>
+<nav style="margin-top:10px"><select id="cut" aria-label="Hair"></select><select id="mark" aria-label="Markings"></select></nav>
 <footer><button id="play" disabled>Play line</button><button id="next">Next →</button>
 <label><input id="mute" type="checkbox"> Mute</label></footer>
 </main>

@@ -4,6 +4,7 @@ import { mouths } from './mouth-cues.js';
 import { voiceFor } from './voice-style.js';
 import { performance, lipPose, stresses, accentAt } from './expression.js';
 import { portraitFace } from './portrait-face.js';
+import { syncHelmet } from './headgear.js';
 import { crewPose } from './crew-poses.js';
 
 // A presentation rig keeps the actual worker, watch clock and path paused
@@ -34,11 +35,16 @@ export function crewView(game, c, hail=false) {
     ring.position.set(0,1.935,1.85);
     scene.add(ring);
   }
-  const face=portraitFace(body,sp,c.seed);
+  const face=portraitFace(body,sp,c.seed,false,c.look);
   const u=body.userData, voice=voiceFor(c);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let time=0, idle=0, reply=null;
   const view = {
+    inspect(suit,yaw=.235) {
+      u.appearance ??= face;
+      syncHelmet(body,suit);
+      body.rotation.y=yaw;
+    },
     expression:performance(c),
     action:'Listen',
     reply(key,waiting,second) {
@@ -98,7 +104,7 @@ export function crewView(game, c, hail=false) {
         u['hand'+arm].rotation.z+=(arm==='L'?-1:1)*.27*accent;
       }
       view.pose=lipPose(talk ? reply.track : '',t);
-      face(p,view.pose,beat,time,movement);
+      face.animate(p,view.pose,beat,time,movement);
       game.renderer.render(scene,camera);
     },
     dispose() { disposeTree(scene); }

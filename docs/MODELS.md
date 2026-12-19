@@ -292,6 +292,16 @@ The [ship machinery](../tools/starward-blender/SKILL.md#ship-machinery) uses rig
   model's triangles nearest it). Concepts must match the body plan (four legs apart for
   `beast`, an A-pose for characters) so the parts line up.
 
+## Faces and field helmets
+
+[The Blender scene](../tools/starward-blender/assets/heads.blend) contains two symmetric head grids and the four sets of fittings. The current on-foot and dialogue rigs hide the source head by using a cached, clipped copy of the bind geometry. They attach the new face at the existing head bone and the collar to the spine. The original GLB remains usable by the animation tools. [Head building instructions](../tools/starward-blender/SKILL.md#heads-and-helmets) cover resampling.
+
+The [ComfyUI concept](../tools/model-pipeline/helmet-prompts.json) used MOSS-Image at 640 px, seed 18942, the third of four candidates. TRELLIS.2 used seed 1, the initial shape pass, a 256 grid, 12,000 target faces and a 1024 px texture. The [helmet](../models/kit-helmet.glb) adds 131,444 bytes on demand and 3,194 triangles per detailed shell. Low and failed downloads use a local shell with the same fittings. The kit loader normalizes the mesh, and the helmet mount faces it toward −Z. The visor shader uses the teal tint from the texture.
+
+```sh
+node tools/model-pipeline/scripts/game_ready.mjs helmet_00001_.glb models/kit-helmet.glb --forward +z --tris 3200 --tex 768 --level 0.85
+```
+
 ## Code
 
 - `src/heroes.js` loads the manifest in the background (`loadHeroes`, skipped on Low), and builds

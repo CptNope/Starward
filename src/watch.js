@@ -33,7 +33,7 @@ export function shipWatch(scene, plan, game, space, parent, bays) {
     for (const c of aboard) {
       if (members.has(c)) continue;
       const mesh = buildCharacter(game.U.species[c.species], c.seed, 0x397999,
-        { role:c.role, unarmed:true, companion:true, jointed:true });
+        { role:c.role, unarmed:true, companion:true, jointed:true, fieldHead:true, traits:c.traits });
       mesh.name = 'crew-' + c.seed;
       scene.add(mesh);
       const phase = c.injured ? 3 : 0, post = station(c, phase);

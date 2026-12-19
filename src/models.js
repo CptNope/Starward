@@ -7,6 +7,7 @@ import { PROFILES, loft, wing } from './geo.js';
 import { combatPose } from './combat.js';
 import { plantFeet, handhold } from './contacts.js';
 import { playMotion } from './motion.js';
+import { fieldHead, rebindHead } from './headgear.js';
 import { heroCharacter, heroRig, heroAvailable } from './heroes.js';
 
 const texCache = {};
@@ -124,6 +125,7 @@ function attachGun(ud, opts, w, dm, lm) {
 }
 
 export function buildCharacter(sp, seed, outfit = 0x445566, opts = {}) {
+  const species=sp;
   const r = new RNG(seed);
   const g = new THREE.Group();
   const jointed = opts.jointed ?? Q.tier > 0; // Low preset folds elbows/knees into one segment each
@@ -157,6 +159,7 @@ export function buildCharacter(sp, seed, outfit = 0x445566, opts = {}) {
     ud.pose = { aim: 0, kick: 0, breath: r.next() * 6 };
     g.userData = ud;
     animateCharacter(g, 0);
+    if (opts.fieldHead) fieldHead(g,species,seed,opts.traits,opts.suit,opts.look);
     return g;
   }
   const segs = []; // [group, Set of child joints to skip when baking]
@@ -238,7 +241,7 @@ export function buildCharacter(sp, seed, outfit = 0x445566, opts = {}) {
   }
   spine.add(_m(new THREE.CylinderGeometry(0.1 * w, 0.12 * w, 0.14 * h, 6), sm, 0, 0.9 * h, 0)); // neck
   const head = _joint(spine, 0, 1.03 * h, 0); ud.head = head; // portrait heads attach after the suit is baked
-  if (opts.portrait) {
+  if (opts.portrait || opts.fieldHead) {
     head.position.y = .82*h; // same 1.87 neck pivot as the Blender armature
   } else {
     let hm;
@@ -321,7 +324,7 @@ export function buildCharacter(sp, seed, outfit = 0x445566, opts = {}) {
   // a ComfyUI-made hero model for this role, when one is loaded, takes over the rig before baking.
   // Keep held equipment separate from skinning and preserve the hand's muzzle anchor.
   const under = (o, p) => { for (let q = o; q; q = q.parent) if (q === p) return true; return false; };
-  const heroFile = !opts.portrait && heroRig('characters', heroKey, seed >>> 0, g, tint, trim, o => under(o, gun));
+  const heroFile = !opts.portrait && !opts.fieldHead && heroRig('characters', heroKey, seed >>> 0, g, tint, trim, o => under(o, gun));
   if (heroFile) ud.hero = heroFile;
   // Keep attachments separate during background loading. An actor can spawn
   // before its GLB has decoded and already be carrying gear when it arrives.
@@ -342,6 +345,7 @@ export function buildCharacter(sp, seed, outfit = 0x445566, opts = {}) {
         ud.spine.add(o);
       }
       if (ud.gun) ud.gun.position.z = -.07;
+      rebindHead(g);
       hips.removeFromParent();
       disposeTree(hips);
       delete ud.tail;
@@ -349,6 +353,7 @@ export function buildCharacter(sp, seed, outfit = 0x445566, opts = {}) {
   }
   ud.pose = { aim: 0, kick: 0, breath: r.next() * 6 };
   g.userData = ud;
+  if (opts.fieldHead) fieldHead(g,species,seed,opts.traits,opts.suit,opts.look);
   return g;
 }
 
@@ -498,6 +503,7 @@ export function starfield(count = Q.stars, radius = 90000) {
 
 export function disposeTree(obj) {
   obj.traverse((o) => {
+    if (o.isGroup && o.userData.helmet) o.userData.retired=true;
     if (o.isInstancedMesh) o.dispose();
     if (o.isSkinnedMesh) o.skeleton.dispose();
     if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();

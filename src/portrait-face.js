@@ -1,19 +1,25 @@
 import * as THREE from 'three';
-import { RNG } from './rng.js';
+import { identity, sculpt } from './head-sculpt.js';
+import { finishHead, sweep } from './head-style.js';
 
-// Only the conversation copy wears an open collar. The original helmet,
-// vertex buffers, skeleton and material of the actor on duty stay intact.
-function openCollar(body) {
+// Cache the clipped bind mesh per suit. Never change the original buffers
+// or the material, skeleton or animation tracks shared by other actors.
+const suits=new WeakMap();
+export function openCollar(body) {
   const suit=body.getObjectByProperty('isSkinnedMesh',true);
   if (!suit) return;
-  const geo=suit.geometry.clone(), pos=geo.attributes.position, index=geo.index.array;
-  geo.userData.shared=false;
+  const source=suit.geometry;
+  if (source.userData.openCollar) return;
+  if (suits.has(source)) { suit.geometry=suits.get(source); return; }
+  const geo=source.clone(), pos=geo.attributes.position, index=geo.index.array;
+  geo.userData={shared:true,openCollar:true};
   // Tuck the cut edge inside the collar. Use the rest pose, so this
   // never depends on which frame of Talk is being sampled.
   const z0=body.userData.hips.position.z;
   const triangles=[];
-  const shoulder=x=>THREE.MathUtils.smoothstep(Math.abs(x),.17,.33);
-  const cut=i=>1.828+.14*shoulder(pos.getX(i));
+  const pilot=body.userData.role==='pilot';
+  const shoulder=x=>THREE.MathUtils.smoothstep(Math.abs(x),pilot ? .234 : .17,.33);
+  const cut=i=>1.828+(pilot ? .015 : .14)*shoulder(pos.getX(i));
   for (let i=0;i<index.length;i+=3) {
     const a=index[i], b=index[i+1], c=index[i+2];
     if (pos.getY(a)<cut(a) || pos.getY(b)<cut(b) || pos.getY(c)<cut(c)) triangles.push(a,b,c);
@@ -29,6 +35,7 @@ function openCollar(body) {
     pos.setXYZ(i,x*scale,Math.min(y,cut(i)),z0+z*scale);
   }
   geo.setIndex(triangles);
+  suits.set(source,geo);
   suit.geometry=geo;
 }
 
@@ -45,7 +52,7 @@ function surface(rows,cols,wrap=false) {
 
 // Layers across a curved lip line. Keep a dark seam between the lips at
 // rest. Teeth recede on rounded vowels and never appear through a seal.
-function mouth(root,skin) {
+function mouth(root,skin,depth) {
   const geo=surface(6,17);
   const colors=[skin.clone().multiplyScalar(.55),0x632e39,0xffefdf,0x200e22,0x9c4050,skin.clone().multiplyScalar(.8)];
   const rgb=[];
@@ -62,7 +69,7 @@ function mouth(root,skin) {
       const y=-.485+smile*(.087*t*t-.018);
       const top=y+arc*(.01+.062*jaw);
       const bottom=y-arc*(.017+.185*jaw);
-      const z=-.987+.55*x*x-.058*round*arc;
+      const z=Math.min(depth(x,y),depth(x,y-.104))-.032-.047*round*arc;
       const point=(j,h,d)=>p.setXYZ(j*17+i,x,h,z+d*arc);
       point(0,top+.042*arc,.02);
       point(1,top,0);
@@ -75,9 +82,11 @@ function mouth(root,skin) {
   };
 }
 
-export function portraitFace(body,sp,seed) {
+export function portraitFace(body,sp,seed,coarse=false,look) {
   openCollar(body);
-  const u=body.userData, r=new RNG(seed), human=sp.id===0;
+  const u=body.userData, id=identity(sp,seed,look);
+  const {human,skin,hair,iris}=id;
+  const shadow=skin.clone().multiplyScalar(.241);
   const mount=new THREE.Group(), head=new THREE.Group();
   u.head.add(mount);
   mount.scale.setScalar(u.motion?1:u.height/2.3);
@@ -86,11 +95,8 @@ export function portraitFace(body,sp,seed) {
   const tall={dome:1.1,flat:.84,long:1.15}[sp.head] || 1;
   head.position.set(0,.238+.128*(tall-1),-.05);
   head.scale.set(.186*wide,.186*tall,.197);
-  const skin=new THREE.Color().setHSL(sp.skin[0],sp.skin[1],sp.skin[2]*r.range(.85,1.1));
   const shade=skin.clone().multiplyScalar(.62);
   const ink=0x101324, gear=0x233447, light=0x76f3e6;
-  const hair=r.pick([0x342239,0x733c27,0x151a2b,0x764333,0x293243,0xb98e65]);
-  const accent=human?hair:new THREE.Color(sp.color2).lerp(skin,.32);
   function mesh(parent,geometry,color,x,y,z,glow=false) {
     const material=glow?new THREE.MeshBasicMaterial({color}):new THREE.MeshStandardMaterial({color,roughness:.79});
     const m=new THREE.Mesh(geometry,material);
@@ -99,7 +105,7 @@ export function portraitFace(body,sp,seed) {
     return m;
   }
   function oval(parent,color,x,y,z,w,h,d,glow=false) {
-    const m=mesh(parent,new THREE.SphereGeometry(1,16,12),color,x,y,z,glow);
+    const m=mesh(parent,new THREE.SphereGeometry(1,coarse?8:24,coarse?6:16),color,x,y,z,glow);
     m.scale.set(w,h,d);
     return m;
   }
@@ -128,100 +134,56 @@ export function portraitFace(body,sp,seed) {
   const clasp=mesh(collar,new THREE.BoxGeometry(.115,.096,.033),gear,0,-.062,-neck*1.075);
   clasp.rotation.x=.28;
   for (const x of [-.028,0,.028]) mesh(clasp,new THREE.BoxGeometry(.014,.036,.007),light,x,0,-.018,true);
-  // Horizontal sections from chin to crown. A moving jaw pulls down
-  // the lower three rings while the nose and temples stay planted.
-  const rows=[[-1.04,.09,.12,-.5],[-.98,.38,.41,-.44],[-.81,.625,.659,-.239],
-    [-.59,.756,.816,-.118],[-.34,.855,.896,-.043],[-.13,.95,.956,.013],
-    [.15,.956,.946,.04],[.41,.968,.986,.05],[.7,.896,.92,.094],
-    [.94,.693,.736,.134],[1.1,.388,.452,.12],[1.16,.001,.001,.12]];
-  const hull=surface(rows.length,24,true), vertices=hull.attributes.position;
-  rows.forEach(([y,w,d,z],j)=>{
-    const crown=sp.head==='dome'&&j>=8 ? 1+(j-7)*.066 : 1;
-    for (let i=0;i<24;i++) {
-      const a=i*Math.PI/12;
-      vertices.setXYZ(24*j+i,w*Math.sin(a)*crown,y*crown,z-d*Math.cos(a));
-    }
-  });
-  hull.computeVertexNormals();
-  mesh(head,hull,skin,0,0,0);
-  const lips=mouth(head,skin);
+  const sculpted=sculpt(sp,id,coarse);
+  const {geo,depth}=sculpted;
+  const hull=mesh(head,geo,0xffffff,0,0,0);
+  hull.material.vertexColors=true;
+  const lips=mouth(head,skin,depth);
   const eyes=[];
-  const iris=human?r.pick([0x3f8184,0x965539,0x5f865d,0x5376b4]):new THREE.Color().setHSL((sp.skin[0]+.45)%1,.86,.66);
-  function eye(x,y,z,size) {
+  function eye(x,y,size) {
+    const side=Math.sign(x), paired=sp.eyes===4 && y<.2;
     const socket=new THREE.Group(), blink=new THREE.Group();
-    socket.position.set(x,y,z);
-    socket.rotation.y=-x*.87;
+    socket.position.set(x,y,depth(x,y)-.025);
+    socket.rotation.y=-x*.94;
     socket.scale.setScalar(size);
     socket.add(blink);
     head.add(socket);
-    oval(blink,ink,0,.012,0,.239,.156,.074);
-    oval(blink,human?0xfff3e9:0x1d2038,0,0,-.027,.217,.131,.072);
-    const pupil=oval(blink,iris,0,0,-.096,.092,.116,.023,!human);
-    oval(pupil,ink,0,0,-.87,human ? .66 : .43,.79,.43);
-    oval(pupil,0xffffff,.42,.45,-1.16,.25,.21,.35,true);
-    // Reserve the gap between the two rows for the upper lids.
-    const paired=sp.eyes===4 && y<.2;
-    const browColor=human?new THREE.Color(hair).multiplyScalar(.46):shade.clone().multiplyScalar(.45);
-    const brow=oval(socket,browColor,0,.237,-.04,.237,paired ? .033 : .051,.053);
-    eyes.push({blink,pupil,brow,paired,side:Math.sign(x)});
+    const white=oval(blink,human?0xfff3df:0x201e36,0,0,-.014,.222,.123,.068);
+    const pos=white.geometry.attributes.position;
+    for (let i=0;i<pos.count;i++) {
+      const a=pos.getX(i);
+      pos.setY(i,pos.getY(i)*(1-.42*a*a)+a*.18*side);
+    }
+    white.geometry.computeVertexNormals();
+    const pupil=oval(blink,ink,0,0,-.074,.099,.116,.026);
+    oval(pupil,iris,0,-.014,-.56,.874,.909,.72,!human);
+    oval(pupil,ink,0,.042,-1.09,human ? .589 : .312,.655,.412);
+    oval(pupil,0xffffff,.412,.419,-1.39,.205,.171,.213,true);
+    if (!coarse) oval(pupil,0xc7effc,-.309,-.341,-1.423,.113,.09,.129,true);
+    const s=side || 1;
+    const upper=[[-.222*s,-.023,-.049],[-.104*s,.099,-.07],[.067*s,.124,-.068],[.196*s,.071,-.057],[.254*s,.058,-.046]];
+    sweep(blink,ink,upper,human ? .021 : .024,.02,.07,coarse?5:14);
+    sweep(blink,shadow,[[-.219*s,-.027,-.039],[-.112*s,-.098,-.057],[.051*s,-.117,-.061],[.211*s,.024,-.04]],.012,.019,.15,coarse?5:12);
+    const browColor=human ? new THREE.Color(hair).multiplyScalar(.62) : shadow;
+    const brow=sweep(socket,browColor,[[-.216*s,0,-.128],[-.074*s,.031,-.113],[.066*s,.05,-.105],[.233*s,-.032,-.066]],
+      (paired ? .027 : .043)*id.arch,.039,.14);
+    eyes.push({blink,pupil,brow,paired,side});
   }
-  if (sp.eyes===1) eye(0,.09,-.922,1.64);
+  if (sp.eyes===1) eye(0,.09,1.68);
   else {
-    for (const s of [-1,1]) eye(s*.38,.045,-.835,human ? .88 : 1.08);
-    if (sp.eyes===3) eye(0,.484,-.935,.74);
-    if (sp.eyes===4) for (const s of [-1,1]) eye(s*.315,.563,-.86,.71);
+    for (const s of [-1,1]) eye(s*.37,.045,human ? .954 : 1.088);
+    if (sp.eyes===3) eye(0,.48,.769);
+    if (sp.eyes===4) for (const s of [-1,1]) eye(s*.315,.556,.74);
   }
-
-  if (human) {
-    oval(head,skin,0,-.103,-.919,.089,.2,.085).rotation.x=.28;
-    oval(head,skin,0,-.245,-.994,.135,.096,.113);
-    for (const s of [-1,1]) oval(head,shade,s*.076,-.298,-1.062,.027,.017,.02);
-    // Swept forelock over a close crop with tapered sideburns.
-    oval(head,hair,0,.398,.238,1.016,.907,.997);
-    const part=r.pick([-1,1]), style=r.int(0,2);
-    for (const s of [-1,1]) {
-      oval(head,hair,s*.88,.329,-.212,.125,.451,.305).rotation.x=.39;
-      oval(head,skin,s*.94,-.13,0,.147,.236,.119);
-    }
-    if (style===0) {
-      oval(head,hair,0,.79,-.257,.976,.437,.73);
-      oval(head,hair,0,1.017,.59,.56,.54,.51);
-    } else {
-      for (let i=0;i<4;i++) {
-        const t=i/3;
-        oval(head,hair,part*(.44-t*.91),.904-.085*t,-.38-.19*t,
-          .51,.314+.077*style,.478).rotation.z=part*(.73-.41*t);
-      }
-      oval(head,hair,-part*.232,.772,-.753,.608,.194,.264).rotation.z=part*.355;
-    }
-  } else {
-    if (sp.head==='crest') for (let i=-2;i<=2;i++) {
-      oval(head,accent,i*.26,.94-.085*Math.abs(i),.375,.214,.736-.14*Math.abs(i),.386).rotation.x=.47;
-    }
-    for (let i=0;i<sp.horns;i++) {
-      const side=sp.horns===1?0:i?1:-1;
-      const horn=mesh(head,new THREE.ConeGeometry(.194,.84,9),accent,side*.669,1.125,.083);
-      horn.rotation.set(.33,0,-.38*side);
-    }
-    for (const s of [-1,1]) {
-      oval(head,shade,s*.071,-.248,-.932,.027,.057,.017).rotation.z=s*.39;
-      for (let i=0;i<3;i++) {
-        const x=.468+i*.09;
-        oval(head,iris,s*x,-.245+i*.036,-.968+x*x*.59,.032,.029,.03,true);
-      }
-      oval(head,accent,s*.945,.214,.23,.179,.44,.242).rotation.z=-s*.54;
-    }
-  }
+  finishHead(head,sp,id,seed,depth,oval,coarse);
   // Matched communications earpieces.
   for (const side of [-1,1]) for (const [x,radius,color] of [[.986,.28,gear],[1.065,.217,ink],[1.117,.131,light]]) {
     mesh(head,new THREE.CylinderGeometry(radius,radius,.092,10),color,side*x,-.105,.073,color===light).rotation.z=Math.PI/2;
   }
 
-  return (p,pose,beat,t,movement) => {
+  function animate(p,pose,beat,t,movement) {
     lips(pose,p.smile);
-    for (let j=0;j<4;j++) for (let i=0;i<24;i++)
-      vertices.setY(24*j+i,rows[j][0]-pose[0]*(.147-.042*j));
-    vertices.needsUpdate=true;
+    sculpted.open(pose[0]);
     const since=(t+(seed%919)*.001)%(3.46+seed%107*.01);
     const blink=1-.96*Math.max(0,1-Math.abs(since-1.55)/.096);
     const look=movement*Math.tanh(4*Math.sin(t*2.33))*.024;
@@ -232,5 +194,6 @@ export function portraitFace(body,sp,seed) {
       brow.position.y=.23+(paired ? Math.min(.041,lift*.42) : lift);
       brow.rotation.z=-side*(p.slant+.06*beat);
     }
-  };
+  }
+  return {animate,head,mount,collar,id};
 }

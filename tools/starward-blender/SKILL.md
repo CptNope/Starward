@@ -55,6 +55,17 @@ Run `node tools/starward-blender/scripts/preview.mjs --crew dist/crew-preview.ht
 
 Build an offline check with `node tools/starward-blender/scripts/dialogue-preview.mjs dist/dialogue.html`. Use the line selector to compare expressions. Review the neck at 1.87 in the rest pose and keep the crown clear of the camera through Talk and Listen. The game attaches an expressive head to a separate portrait instance and fits the collar to the spine. Recheck the cut in [portrait-face.js](../../src/portrait-face.js) when changing suit topology. Rebuild the mouth cues after recording changes using the [dialogue instructions](../../docs/DEVELOPMENT.md#dialogue-animation).
 
+### Heads and helmets
+
+[heads.py](scripts/heads.py) builds the face grids and the right half of each helmet fitting. Use a fresh stage for generation. To edit, copy [heads.blend](assets/heads.blend) into that stage, work in Edit Mode, save the copy and use the second command. Keep the grid indices, object names, triangular fittings and material slots intact. The exporter reads local coordinates and mirrors the positive game X half. Game coordinates map to Blender as (−x, z, y).
+
+```powershell
+& $env:BLENDER -b --factory-startup --python-exit-code 1 -P tools/starward-blender/scripts/heads.py -- dist/heads
+& $env:BLENDER -b --factory-startup --python-exit-code 1 -P tools/starward-blender/scripts/heads.py -- dist/heads --sample
+```
+
+Copy reviewed heads-data.js into src. Keep the scene and sampled data together. The [ComfyUI shell](../../docs/MODELS.md#faces-and-field-helmets) fits the two-unit local frame in src/headgear.js. Rebuild the dialogue preview above, try each suit and turn it around. Check the cheeks, brows, hairline and mouth on human and alien speakers. Run `node tests/appearance.mjs` and `python tests/appearance-test.py` on the rebuilt game served on port 8766.
+
 ## Wildlife
 
 Use the creatures section of models/manifest.json. Start with a fresh stage. Omit the creature names to build all seven.

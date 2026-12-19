@@ -56,7 +56,7 @@ export function baseWatch(scene,game,env) {
     root = new THREE.Group();
     scene.add(root);
     mesh = buildCharacter(game.U.species[worker.species],worker.seed,0xc86c25,
-      {role:worker.role,unarmed:true,companion:true,jointed:true});
+      {role:worker.role,unarmed:true,companion:true,jointed:true,fieldHead:true,traits:worker.traits});
     mesh.name = 'base-crew-'+worker.id;
     const cabin = new THREE.Group();
     cabin.position.set(b.x,b.floor,b.z);

@@ -58,6 +58,7 @@
 - [x] Sound polish · Settlement districts, voiced conversations, crew chatter and ship announcements
 - [x] Voice polish · Kokoro in ComfyUI, personality casting and adjustable alien voices
 - [x] Dialogue polish · Animated close-ups, expressions, lip-sync and conversational gestures
+- [x] Character art · Blender faces, hairstyles, markings and suit-specific helmets
 - [ ] 0.20 · Prototype settlement emergencies and time-limited relief contracts
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
@@ -482,6 +483,20 @@ Patrols alternate with feeding and rest. A flyer can glide between wingbeats. On
 **Timing.** All 66 direct dialogue lines have mouth cues for each of the four character voices. The ComfyUI speech model supplies phone durations. The [timing tool](../tools/mouth-cues.py) matches the recording trim and marks silence. Stressed syllables guide small nods, brows and hand gestures over the Blender Talk and Listen actions. The game follows the audio clock, waits through the chime and uses the same cues silently when sound is unavailable.
 
 **Review.** Build the [offline dialogue studio](../tools/starward-blender/scripts/dialogue-preview.mjs) with the [production instructions](DEVELOPMENT.md#dialogue-animation). [Timing checks](../tests/expression.mjs) cover all 264 tracks and species layouts. The [browser test](../tests/expression-test.py) checks paired lines, hiring, threats and fallback playback. Background chatter and radio callouts stay in the world without opening a portrait.
+
+### Character art · Faces and field equipment
+
+![Captain appearance controls](images/appearance.jpg)
+
+**Appearance.** Choose **Character → Appearance** to try five human hairstyles and five marking patterns, clear the markings or inspect either side of the equipped helmet. Apply saves the selection and updates the captain in active scenes. Cancel leaves the previous look in place. Existing characters derive their initial appearance from their seed.
+
+**Characters.** Two [Blender sculpts](../tools/starward-blender/assets/heads.blend) support the species shapes, horns, fins, eyes, hair and paint. On duty, crew and other characters wear lighter versions of their conversation heads. Close-ups retain blinking, expressions and Kokoro mouth timing.
+
+**Equipment.** The selected [Helmet 3](../tools/model-pipeline/helmet-prompts.json) shell has separate flight, combat, industrial and heavy plate fittings. Players and away teams wear helmets matched to their suits in the field. Removing a suit restores the saved head. The cabin and dialogue views keep faces visible.
+
+![Exo-Rig with twin sensor posts](images/helmet.jpg)
+
+**Review.** [Blender workflow](../tools/starward-blender/SKILL.md#heads-and-helmets) · [Geometry checks](../tests/appearance.mjs) · [Playthrough](../tests/appearance-test.py)
 
 **Backlog.** Settlement emergencies and relief contracts remain unstarted.
 
