@@ -155,6 +155,7 @@ export function dressArmor(actor,spec) {
     if (hips>.253) beam(torso,0x1b2836,0,-.103,0,2*hips,.115,.232);
     crest(chest,style.badge,0,.452,-.29);
     piece(mount(u.hips,'Suit belt'),'Belt');
+    state.ankles={};
     for (const [s,side] of [['L',-1],['R',1]]) {
       const sh=u['sh'+s], el=u['el'+s], hand=u['hand'+s];
       const hip=u['hip'+s], knee=u['knee'+s], boot=u['boot'+s];
@@ -162,9 +163,15 @@ export function dressArmor(actor,spec) {
       piece(mount(el,'Bracer '+s),'Sleeve',side,hand,.34);
       piece(mount(hand,'Gauntlet '+s),'Glove',side);
       piece(mount(hip,'Cuisses '+s),'Thigh',side,knee,.455);
-      piece(mount(knee,'Greave '+s),'Shin',side,boot,.415);
+
       const foot=mount(boot || knee,'Boot '+s);
-      if (!boot) foot.position.y=-.338*unit;
+      if (!boot) {
+        // The fallback has no ankle bone. Give its rigid shoe a pivot
+        // so bending the knee doesn't drive the toe through the floor.
+        foot.position.y=-.33*unit;
+        state.ankles[s]=foot;
+      }
+      piece(mount(knee,'Greave '+s),'Shin',side,boot || foot,.415);
       piece(foot,'Boot',side);
     }
   }

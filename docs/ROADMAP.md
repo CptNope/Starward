@@ -67,6 +67,8 @@
 - [x] Polish 2 · Persistent surface loot, mineral recovery, boarding casualties and Hacking rewards
 - [x] Polish 3 · Patrol-aware speaker placement, investigation and stealth feedback
 - [x] Polish 4 · Action prompts, decoy status, grouped rewards and touch layouts
+- [x] Polish 5 · Crouch foot contact, weapon grips, reload reach and muzzle alignment
+- [x] Polish 6 · Terrain-following weather, moving ground shade and night sky clarity
 - [ ] 0.20 · Prototype settlement emergencies and time-limited relief contracts
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
@@ -597,7 +599,25 @@ These are controlled hearing checks with an undetected player, 2.3 m guard heigh
 
 **Checks.** [Detection and response priority](../tests/stealth.mjs) · [Keyboard, controller and touch prompts](../tests/stealth-test.py) at 1280 × 760, 390 × 844, 844 × 390, 375 × 667 and 667 × 375.
 
-**Next review passes.** Animation and equipment fit, biome atmosphere, ship presentation and performance remain open.
+### Refinement 5 · Animation and equipment fit
+
+![Captain holding a longrifle while crouched on an ice-world landing pad](images/field-grip.jpg)
+
+**Stance.** [Contact solving](../src/contacts.js) keeps the original footfalls as the hips move down and back. A forward lean is balanced at the shoulders to keep a raised weapon level. The lightweight suit gets ankle pivots so its rigid boots can follow sloped ground independently of the greaves.
+
+**Equipment.** The existing Blender animations drive the trigger hand and recoil. The support hand tracks compact, rifle and heavy grips within each rig’s reach, moves to the belt on reload and releases during a bash or mantle. Player and away-team weapons use the barrel’s fitted muzzle. A [cover check](../tests/cover.mjs) keeps shots on the near side of a thin obstacle when a barrel crosses it.
+
+**Checks.** [144 weapon and body combinations](../tests/fit.mjs) cover nine weapons on eight Blender roles and eight fallback configurations. The largest sampled vertical gap or penetration of the lowest boot during a crouch walk was under 5 cm at standard body scale on a flat floor. [Live crouch and reload](../tests/fit-test.py) checks the longrifle on all three presets. The runtime corrections reuse the existing clips and equipment assets.
+
+### Refinement 6 · Biome atmosphere
+
+![Mist settling between the ridges of a jungle valley](images/valley-mist.jpg)
+
+**Weather.** One [instanced layer](../src/ground-air.js) adds windblown sand, spindrift, jungle mist, volcanic smoke, acid haze, regolith dust, shore spray or luminous crystal mist. A height texture fades the layer against terrain and water. It thins near the camera so the player can read nearby threats. The same weather clock drives passing shade and rain-darkened ground. Cloud edges respond to sunlight. Barren and crystal skies keep their stars at a fixed bearing, even at the map edge.
+
+**Checks.** [Placement and disposal](../tests/ground-air.mjs) · [Surface rendering](../tests/surface-test.py) · [Hazards](../tests/biome-test.py). The STARWARD [terrain audit](../tests/terrain-audit.mjs) compared 154 worlds, 2,210 deposits and 5,728 actor placements across Low, Medium and High. Gameplay placement and hazard data matched across presets. Frame rates on physical phones remain to be measured.
+
+**Next review passes.** Ship presentation and performance remain open.
 
 **Backlog.** Settlement emergencies and relief contracts remain unstarted.
 

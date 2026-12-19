@@ -32,7 +32,7 @@ import { buildCreature, animateCreature } from './creatures.js';
 // Aim-in tell: an armed NPC who gets a shot on a new target raises the rifle and charges a glow
 // at the muzzle for WINDUP seconds before its first shot, so you get a fair warning.
 const WINDUP = 0.8, WINDUP_JITTER = 0.25;
-import { Projectiles, fireWeapon, coverEntry } from './projectiles.js';
+import { Projectiles, fireWeapon, coverEntry, barrelOrigin } from './projectiles.js';
 import { recordCache, restoreCache, recordDefeat, recordMining } from './exploration.js';
 import { cacheLabel, cacheModel, collectCache } from './caches.js';
 import { genLoot } from './gen/items.js';
@@ -492,7 +492,10 @@ export class OnFootMode {
         w._mag--; this.fireCool = 1 / (w.weapon.rate * ps.weaponMods.rate);
         // Resolve this frame's input and camera pose before measuring the muzzle.
         this.updateCamera(0);
-        const origin = this.fp ? this.viewGun.userData.muzzle.getWorldPosition(new THREE.Vector3()) : muzzleWorld(this.pmesh).clone();
+        const tip = this.fp ? this.viewGun.userData.muzzle.getWorldPosition(new THREE.Vector3()) : muzzleWorld(this.pmesh).clone();
+        const shoulder=this.fp ? this.camera.position :
+          me.pos.clone().setY(me.pos.y+this.pmesh.userData.height*(.68-.08*this.crouch));
+        const origin=barrelOrigin(shoulder,tip,env.blocksShot);
         this.lastFire = this.time;
         const aim = this.aimPoint();
         fireWeapon(this.proj, w, origin, aim.sub(origin).normalize(), this.meProxy,

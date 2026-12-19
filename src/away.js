@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { readyTeam, fieldStats, duty, duties, grades, rank, gear, experience, injured, revive, orders } from './crew.js';
-import { weapon, retire } from './loadout.js';
+import { heldWeapon, retire } from './loadout.js';
 import { beam } from './helm.js';
 import { dressArmor } from './armor.js';
 import { resetFall, startFall } from './falls.js';
 import { magazine } from './combat.js';
 import { travel } from './motion.js';
 import { animateCharacter, bake, muzzleWorld } from './models.js';
-import { fireWeapon } from './projectiles.js';
+import { fireWeapon, barrelOrigin } from './projectiles.js';
 import { genItem } from './gen/items.js';
 import { RNG } from './rng.js';
 import { openLine, route } from './crew-path.js';
@@ -21,9 +21,7 @@ function clearShot(env, from, to) {
 
 function kit(mesh, c, universe) {
   const u = mesh.userData;
-  const hand = weapon(u.gun, gear(c), true);
-  hand.rotation.x = -Math.PI / 2;
-  hand.position.set(0, -0.19, -0.035);
+  heldWeapon(u,gear(c));
   const rig = new THREE.Group(); rig.scale.setScalar(u.motion ? 1 : u.height / 2.3);
   u.spine.add(rig);
   dressArmor(mesh,{gear:c.kit || {},universe,faction:c.faction,crew:true,hp:c.condition});
@@ -188,7 +186,8 @@ export function updateCompanion(m, a, dt) {
     a.mesh.rotation.y = Math.atan2(-dx, -dz);
     pitch = Math.atan2(t.center.y - a.pos.y - a.height * 0.62, Math.hypot(dx, dz));
     if (!a.reload && a.cool <= 0) {
-      const origin = (muzzleWorld(a.mesh) || a.center).clone(), dest = t.center.clone();
+      const tip = (muzzleWorld(a.mesh) || a.center).clone(), dest = t.center.clone();
+      const origin=barrelOrigin(a.center,tip,m.env.blocksShot);
       if (clearShot(m.env, origin, dest)) {
         fireWeapon(m.proj, item, origin, dest.sub(origin).normalize(), a, { dmg: fieldStats(a.npc).dmg });
         a.cool = 1.35 / w.rate; a.rounds--; kick = 1;

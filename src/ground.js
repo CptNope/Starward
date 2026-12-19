@@ -150,7 +150,25 @@ export function makeGroundEnv(game, sys, planet, site = null) {
   env.build = (scene) => {
     scene.background = new THREE.Color(biome.sky);
     scene.fog = new THREE.Fog(biome.fog, Math.min(80, Q.drawDist * 0.35), Q.drawDist + 60);
-    if (biome.id === 'barren' || biome.id === 'crystal') scene.add(starfield(Math.round(Q.stars / 2), Q.drawDist + 40));
+    if (biome.id === 'barren' || biome.id === 'crystal') {
+      // Distant stars stay at infinity as the camera crosses the map.
+      // Ordinary scene fog used to obscure them or turn them into dark dots.
+      const stars=starfield(Math.round(Q.stars/2),1);
+      stars.name='Night sky';
+      stars.frustumCulled=false;
+      stars.renderOrder=-999;
+      stars.material.fog=false;
+      stars.material.transparent=true;
+      stars.material.blending=THREE.AdditiveBlending;
+      stars.material.onBeforeCompile=shader=>{
+        shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`
+          vec4 mvPosition=vec4(mat3(viewMatrix)*position,1.);
+          gl_Position=(projectionMatrix*mvPosition).xyww;
+          vColor.rgb*=smoothstep(.04,.38,position.y);
+        `);
+      };
+      scene.add(stars);
+    }
     env.sun=lightSurface(scene,env,stream('sunlight'));
     env.daylight=surfaceLight(scene,env);
     env.wind=windField(profile);
@@ -166,7 +184,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     }
     geo.setAttribute('color', new THREE.BufferAttribute(cols, 3)); geo.computeVertexNormals();
     const updateTerrain = terrainWindow(geo, pad);
-    scene.add(new THREE.Mesh(geo, groundMaterial(biome.id,planet.seed,waterY)));
+    scene.add(new THREE.Mesh(geo, groundMaterial(biome.id,planet.seed,waterY,env.wind)));
     const water=biome.water ? waterSurface(terrain,env) : null;
     if (water) scene.add(water.mesh);
     // Reserve identical physical footprints before choosing visible meshes.

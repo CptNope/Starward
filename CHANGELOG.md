@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Equipment fit and planetary atmosphere
+
+- Keep boots planted while crouching and fit both hands to the equipped weapon. Move the free hand to the belt on reload.
+- Match shot origins to barrel lengths and prevent a protruding muzzle from bypassing cover.
+- Add terrain-aware atmospheric layers across eight biomes, with wind-driven shade, wet ground in rain and clearer stars on barren and crystal worlds.
+
 ## Unreleased — Patrols and HUD clarity
 
 - Place decoy speakers within earshot of patrol routes and check deck access from the aisle.

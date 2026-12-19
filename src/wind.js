@@ -37,7 +37,7 @@ export function windField(profile) {
     }
   }
   return {
-    bend,
+    bend,windTime,strength,wind,
     update(t,gust) {windTime.value=t;strength.value=.27+.92*gust;},
     dispose(){for (const m of depths) m.dispose();}
   };

@@ -3,9 +3,18 @@ import { Vector3 } from 'three';
 import { BIOMES } from '../src/data.js';
 import { outcrop } from '../src/outcrops.js';
 import { coverGrid, rockCover, stemCover, propTransform } from '../src/cover.js';
-import { coverEntry, Projectiles } from '../src/projectiles.js';
+import { coverEntry, Projectiles, barrelOrigin } from '../src/projectiles.js';
 import { coverPosition } from '../src/squad-path.js';
 import { sees, visionFan } from '../src/stealth.js';
+
+{
+  const from=new Vector3(0,1.4,0), tip=new Vector3(0,1.5,-1.15);
+  const wall=p=>p.z<-.65 && p.z>-.8;
+  const origin=barrelOrigin(from,tip,wall);
+  assert(origin.z>=-.65 && origin.z<-.64 && !wall(origin));
+  assert.equal(barrelOrigin(from,tip,()=>false),tip);
+  assert.equal(tip.z,-1.15);
+}
 
 const transform=propTransform();
 for (const {id} of BIOMES) for(let variant=0;variant<3;variant++) {

@@ -105,19 +105,22 @@ const patterns={
   `,
 };
 
-export function groundMaterial(id,seed,waterY) {
+export function groundMaterial(id,seed,waterY,wind) {
   const material=litMat({vertexColors:true,roughness:.92,metalness:0,map:surfaceTile()});
   material.name='Strata · '+id;
   material.customProgramCacheKey=()=>'strata-'+id;
   material.onBeforeCompile=shader=>{
     shader.uniforms.shift={value:new T.Vector2(seed%57,seed%91)};
     shader.uniforms.tideLevel={value:waterY};
+    shader.uniforms.windTime=wind.windTime;
+    shader.uniforms.windStrength=wind.strength;
+    shader.uniforms.windDir={value:wind.wind};
     const vary='varying vec2 soil; varying vec2 reliefInfo;\n';
     shader.vertexShader=vary+'uniform vec2 shift; uniform float tideLevel;\n'+shader.vertexShader
       .replace('#include <begin_vertex>',`#include <begin_vertex>
         soil=position.xz+shift;
         reliefInfo=vec2(position.y-tideLevel,length(normal.xz));`);
-    shader.fragmentShader=vary+shader.fragmentShader.replace('#include <map_fragment>','')
+    shader.fragmentShader=vary+'uniform float windTime,windStrength; uniform vec2 windDir;\n'+shader.fragmentShader.replace('#include <map_fragment>','')
       .replace('#include <color_fragment>',`#include <color_fragment>
         float level=reliefInfo.x;
         float viewDepth=1./gl_FragCoord.w;
@@ -138,6 +141,16 @@ export function groundMaterial(id,seed,waterY) {
         relief+=exposed*(.031*bed+.046*grain.r);
         float detail=1.-smoothstep(84.,174.,viewDepth);
         diffuseColor.rgb=mix(diffuseColor.rgb,albedo,detail);
+        // Broad, world-anchored patches move with the wind. Keep direct
+        // sunlight on exposed ridges between the passing cloud banks.
+        float cloud=texture2D(map,(soil-windDir*windTime*3.8)/390.).r;
+        float cover=smoothstep(.41,.69,cloud+windStrength*.065);
+        diffuseColor.rgb*=1.-cover*windStrength*${({barren:'.03',crystal:'.09',ice:'.16',desert:'.15',volcanic:'.24'})[id]||'.29'};
+        ${id==='ocean'||id==='jungle'?`
+          float rain=smoothstep(.49,.91,windStrength)*(1.-exposed);
+          diffuseColor.rgb*=1.-rain*.13;
+          diffuseColor.rgb+=vec3(.03,.063,.08)*rain*smoothstep(.61,.79,fine.b)*closeUp;
+        `:''}
         totalEmissiveRadiance+=glow*detail;`)
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
         // Transform screen-space height derivatives into the local tangent plane.
@@ -174,7 +187,7 @@ export function weathered(material) {
         fp=instanceMatrix*fp;
       #endif
       facePoint=(modelMatrix*fp).xyz;`);
-    shader.fragmentShader=vary+shader.fragmentShader.replace('#include <map_fragment>','')
+    shader.fragmentShader=vary+'uniform float windTime,windStrength; uniform vec2 windDir;\n'+shader.fragmentShader.replace('#include <map_fragment>','')
       .replace('#include <color_fragment>',`#include <color_fragment>
         vec3 w=abs(normalize(cross(dFdx(facePoint),dFdy(facePoint))));
         w/=max(.0001,w.x+w.y+w.z);

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Q } from './quality.js';
 import { SIZE, SEGMENTS } from './surface.js';
 import { surfaceTile } from './strata.js';
+import { groundAir } from './ground-air.js';
 import { zoneState } from './ecology.js';
 
 // Follow the exact terrain triangulation. Only allocate cells around a field.
@@ -222,11 +223,19 @@ function makeSky(env, clock, strength) {
         float mist=smoothstep(.43,.64,vapor+gust*.061)*smoothstep(0.,.16,up);
         float haze=exp(-up*7.);
         vec3 cloud=mix(lightColor*.53,vec3(1.,.97,.92),smoothstep(.34,.61,vapor));
-        c=mix(c,cloud,clouds*.72*mist);
+        // Shade the side of the cloud facing away from the sun.
+        vec2 sunward=normalize(sunDir.xz);
+        float rim=texture2D(cloudMap,span+sunward*.039).r;
+        float shade=smoothstep(.33,.69,rim+gust*.095);
+        cloud*=mix(vec3(1.16,1.09,.97),vec3(.54,.62,.76),shade);
+        cloud+=sunlight*(1.-shade)*pow(sun,6.)*.63;
+        c=mix(c,cloud,clouds*.81*mist);
         c+=vec3(.06,.13,.23)*(1.-clouds)*mist*.66;
         ${skies[env.biome.id]}
         float corona=.23*pow(sun,10.)+.45*pow(sun,110.);
         c+=sunlight*(corona+1.42*smoothstep(.9988,.9992,sun))*(1.-.41*mist*clouds);
+        // Meet the terrain fog at the horizon, including below the skyline.
+        c=mix(horizon,c,smoothstep(-.014,.079,d.y));
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
       }`,
@@ -405,10 +414,11 @@ export function addAtmosphere(scene, env, rng) {
   const veil=['barren','crystal'].includes(env.biome.id) ? .08 :
     ['desert','toxic','ice'].includes(env.biome.id) ? .44 : .31;
   const {near,far}=scene.fog;
+  const air=groundAir(env,clock,strength);
   const fields = makeFields(env);
   const weather = makeWeather(env, rng, clock, strength);
   const plumes = makePlumes(env, rng, clock);
-  scene.add(makeSky(env, clock, strength), fields.mesh, weather.points, plumes.points);
+  scene.add(makeSky(env, clock, strength), air.mesh, fields.mesh, weather.points, plumes.points);
   fields.update(0);
   return mode => {
     clock.value = mode.time;
@@ -418,6 +428,7 @@ export function addAtmosphere(scene, env, rng) {
     sun.intensity=power*(1-dim*.56);
     scene.fog.near=near*(1-dim*1.42);
     scene.fog.far=far*(1-dim);
+    air.update(scene.fog.far);
     illuminate(mode.me.pos);
     fields.update(mode.time);
     plumes.update(mode.time);

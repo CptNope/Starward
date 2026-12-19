@@ -36,6 +36,13 @@ export function coverEntry(a,b,blocked,spacing=.09) {
   return Infinity;
 }
 
+// A long barrel can extend past a thin barricade. Start the shot on
+// the shooter's side of the first obstruction, even in the view model.
+export function barrelOrigin(from,tip,blocked) {
+  const t=coverEntry(from,tip,blocked);
+  return t===Infinity ? tip : from.clone().lerp(tip,t);
+}
+
 const FX_MAX = 1200;
 const FX_VS = `attribute float size; attribute float alpha; attribute vec3 tint; varying vec3 vC; varying float vA; uniform float scale;
 void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = min(size * scale / max(0.1, -mv.z), 512.0); gl_Position = projectionMatrix * mv; vC = tint; vA = alpha; }`;

@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { Q } from './quality.js';
 import { PROFILES, loft, wing } from './geo.js';
 import { combatPose } from './combat.js';
-import { plantFeet, handhold } from './contacts.js';
+import { plantFeet, handhold, braceWeapon } from './contacts.js';
 import { playMotion } from './motion.js';
 import { fieldHead, rebindHead } from './headgear.js';
 import { heroCharacter, heroRig, heroAvailable } from './heroes.js';
@@ -363,6 +363,7 @@ export function buildCharacter(sp, seed, outfit = 0x445566, opts = {}) {
 }
 
 const _damp = THREE.MathUtils.damp;
+const leanAxis=new THREE.Vector3(1,0,0), counterLean=new THREE.Quaternion();
 // Sample the authored rig or drive the lightweight procedural fallback.
 export function animateCharacter(ch, dt, state = {}) {
   const { aim = 0, kick = 0 } = state;
@@ -374,20 +375,23 @@ export function animateCharacter(ch, dt, state = {}) {
   P.breath += dt;
   if (u.motion) playMotion(u, dt, state, ch.rotation.y);
   else fallbackPose(u, dt, state);
-  if (state.crouch>.001 && !state.climb && u.kneeL) {
-    // Bend both legs around their planted feet before terrain correction.
-    const k=state.crouch;
-    u.hips.position.y-=.155*k*(u.motion?1:u.height/2.3);
-    for (const side of ['L','R']) {
-      u['hip'+side].rotateX(.58*k);
-      u['knee'+side].rotateX(-1.16*k);
-      if (u.motion) u['boot'+side].rotateX(.58*k);
-    }
-    u.spine.rotateX(-.16*k);
-  }
+  const crouch=state.grounded===false || state.climb ? 0 : state.crouch||0;
   combatPose(u, dt, state);
   if (state.climb) handhold(ch,state.climb);
-  else if (state.terrain && state.grounded!==false) plantFeet(ch,state.terrain);
+  else {
+    if (crouch) {
+      const lean=.21*crouch;
+      u.spine.rotateX(-lean);
+      u.head.rotateX(lean*.76);
+      // Counter-rotate an aimed weapon so crouching doesn't dip the barrel.
+      counterLean.setFromAxisAngle(leanAxis,lean*P.aim);
+      u.shR.quaternion.premultiply(counterLean);
+      u.shL.quaternion.premultiply(counterLean);
+    }
+    if (state.weapon && u.gun && u.elL) braceWeapon(u,state,.21*crouch);
+    if (state.grounded!==false && (state.terrain || crouch || u.armor?.ankles?.L))
+      plantFeet(ch,state.terrain,crouch);
+  }
 }
 
 function fallbackPose(u, dt, { speed = 0, pitch = 0, forward = 1, right = 0, grounded = true }) {
@@ -402,6 +406,7 @@ function fallbackPose(u, dt, { speed = 0, pitch = 0, forward = 1, right = 0, gro
   u.hipL.rotation.set(swing * forward + P.jump*.6, 0, -.04 + swing * right);
   u.hipR.rotation.set(-swing * forward + P.jump*.16, 0, .04 - swing * right);
   if (u.kneeL) { u.kneeL.rotation.x = -amp * (0.08 + 0.85 * Math.max(0, c)); u.kneeR.rotation.x = -amp * (0.08 + 0.85 * Math.max(0, -c)); }
+  u.head.rotation.x=0;
   u.hips.position.x = u.hips.position.z = 0;
   if (u.kneeL) {
     u.kneeL.rotation.y = u.kneeL.rotation.z = u.kneeR.rotation.y = u.kneeR.rotation.z = 0;

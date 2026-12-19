@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { samplePose } from './combat.js';
+import { samplePose, handling } from './combat.js';
 
 const { clamp, smoothstep: ease } = THREE.MathUtils;
 const v = () => new THREE.Vector3(), q = () => new THREE.Quaternion();
@@ -42,17 +42,24 @@ function solve(a,b,end,target,px,py,pz,weight,rotation) {
 
 const points=[v(),v()], normals=[v(),v()], shift=v();
 const sides=['L','R'];
-export function plantFeet(ch, height) {
+const ankleFor=(u,s)=>u['boot'+s] || u.armor?.ankles?.[s];
+export function plantFeet(ch, height, crouch=0) {
   const u=ch.userData;
   if (!u.kneeL) return;
   const scale=u.height/2.3*ch.scale.y;
-  let lower=0, flat=true;
+  const proxy=!!u.armor?.ankles?.L;
+  let lower=0, flat=!crouch && !proxy;
+  // Sample the authored footfalls before lowering the pelvis. The stance
+  // leg keeps its floor contact, while the swing leg retains its clearance.
+  const drop=.19*scale*crouch;
   for (let i=0;i<2;i++) {
-    const s=sides[i], point=points[i], boot=u['boot'+s];
+    const s=sides[i], point=points[i], boot=ankleFor(u,s);
     if (boot) boot.getWorldPosition(point);
     else u['knee'+s].localToWorld(point.set(0,-.4*u.height/2.3,0));
-    const diff=clamp(height(point.x,point.z)-ch.position.y,-.34*scale,.34*scale);
-    groundNormal(normals[i],height,point.x,point.z,.14*scale);
+    const diff=height?clamp(height(point.x,point.z)-ch.position.y,-.34*scale,.34*scale):0;
+    if (height) groundNormal(normals[i],height,point.x,point.z,.14*scale);
+    else normals[i].copy(up);
+    if (proxy) point.y=Math.max(point.y,ch.position.y+.14*scale);
     if (Math.abs(diff)>.0001 || normals[i].y<.99999) flat=false;
     // Keep the authored toe lift. Lower the pelvis just enough for the
     // downhill leg, leaving vertical space for the opposite knee to flex.
@@ -61,17 +68,71 @@ export function plantFeet(ch, height) {
     point.y+=diff;
   }
   if (flat) return;
-  u.hips.position.y+=lower/(u.motion ? scale : ch.scale.y);
+  const unit=u.motion ? scale : ch.scale.y;
+  u.hips.position.y+=(lower-drop)/unit;
+  // Set the hips back as the knees flex without moving the planted soles.
+  u.hips.position.z+=.09*crouch*scale/unit;
   u.hips.getWorldQuaternion(parent).invert();
   for (let i=0;i<2;i++) {
-    const s=sides[i], boot=u['boot'+s];
+    const s=sides[i], boot=ankleFor(u,s);
     const ankle=boot || (u.ankle ??= {position:v().set(0,-.4*u.height/2.3,0)});
     if (boot) {
-      boot.getWorldQuaternion(orientation);
+      if (proxy) ch.getWorldQuaternion(orientation);
+      else boot.getWorldQuaternion(orientation);
       orientation.premultiply(delta.setFromUnitVectors(up,normals[i])).premultiply(parent);
     }
     solve(u['hip'+s],u['knee'+s],ankle,u.hips.worldToLocal(points[i]),0,0,-1,1,boot ? orientation : null);
   }
+}
+
+// Match the three Blender grip spacings. Project both wrist targets into
+// the actual reach of the arms, including wide procedural shoulders. Keep
+// recoil and aim from the right wrist and release the support arm to reload.
+const support={Compact:.105,Rifle:.232,Heavy:.28};
+const grip=q(),palm=q(),angles=new THREE.Euler(0,0,0,'YXZ'),offset=v(),wrist=v();
+const qPalm=q().setFromEuler(angles.set(-.2,-.45,0));
+export function braceWeapon(u,{weapon,reload=0,bash=0,pitch=0},lean) {
+  const p=u.pose;
+  // Guide the free wrist down to the belt, then give the authored cell
+  // twist or magazine catch full control again before the weapon seats.
+  const fetch=ease(reload,.15,.41)*(1-ease(reload,.44,.66));
+  if (fetch) {
+    const unit=u.motion?1:u.height/2.3;
+    wrist.set(-.316,.015,-.251).multiplyScalar(unit);
+    palm.setFromEuler(angles.set(-.24,-.38,.3));
+    solve(u.shL,u.elL,u.handL,wrist,-.74,-.33,.65,fetch,palm);
+  }
+  const hold=ease(p.aim,.45,.96)*(1-ease(reload,0,.12)+ease(reload,.86,1))
+    *(1-ease(bash,0,.15)+ease(bash,.83,1));
+  if (!hold) return;
+  const style=handling(weapon),unit=u.motion?1:u.height/2.3;
+  const span=THREE.MathUtils.lerp(support[style],support[p.previous]??support[style],p.swap);
+  if (u.motion) {
+    // Reconstruct the animated trigger hand in spine space.
+    grip.copy(u.shR.quaternion).multiply(u.elR.quaternion);
+    wrist.copy(u.handR.position).applyQuaternion(grip)
+      .add(temp.copy(u.elR.position).applyQuaternion(u.shR.quaternion)).add(u.shR.position);
+    grip.multiply(u.handR.quaternion);
+  } else {
+    const angle=pitch*1.23+.16*p.kick+lean;
+    grip.setFromEuler(angles.set(Math.PI/2+angle-.06,.18,0));
+    wrist.set(.115,-.105,-.54+span+.085*p.kick).multiplyScalar(unit)
+      .applyAxisAngle(line.set(1,0,0),angle);
+    wrist.y+=u.shR.position.y;
+  }
+  offset.set(-.078,-span,.015).multiplyScalar(unit).applyQuaternion(grip);
+  // Keep a small bend at full extension. Alternate between the two reach
+  // limits instead of stretching the bracers or pulling the palms apart.
+  for (let pass=0;pass<3;pass++) for (const s of sides) {
+    line.copy(wrist).sub(u['sh'+s].position);
+    if (s==='L') line.add(offset);
+    const reach=u['el'+s].position.length()+u['hand'+s].position.length()-.008*unit;
+    const length=line.length();
+    if (length>reach) wrist.addScaledVector(line,reach/length-1);
+  }
+  solve(u.shR,u.elR,u.handR,wrist,.74,-1,.4,hold,grip);
+  palm.copy(grip).multiply(qPalm);
+  solve(u.shL,u.elL,u.handL,wrist.add(offset),-.74,-1,.4,hold,palm);
 }
 
 // The authored motion supplies weight transfer. Pin each palm to its own

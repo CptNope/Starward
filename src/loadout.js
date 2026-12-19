@@ -69,7 +69,23 @@ export function weapon(parent, item, personal = false) {
       tube(x, radius * 1.1, 0.024, end + i * 0.055, tint, true);
   }
   bake(details);
+  if (personal) root.userData.tip=end-.077;
   return root;
+}
+
+// Both rigs retain the same muzzle object through equipment swaps and
+// late skeleton loads. Measure the bore in the mounted weapon's frame.
+function alignMuzzle(root,socket) {
+  root.updateMatrix();
+  socket.position.set(0,0,root.userData.tip).applyMatrix4(root.matrix);
+}
+
+export function heldWeapon(body,item) {
+  const hand=weapon(body.gun,item,true);
+  hand.rotation.x=-Math.PI/2;
+  hand.position.set(0,-.19,-.035);
+  alignMuzzle(hand,body.muzzle);
+  return hand;
 }
 
 // Fit a gloved grip and sleeve to the view model. Short barrels and stocks
@@ -145,12 +161,11 @@ export function syncPersonal(mode) {
   mode.worn = [];
   let cuff;
   if (current && body.gun) {
-    const hand = weapon(body.gun, current, true);
-    hand.rotation.x = -Math.PI / 2;
-    hand.position.set(0, -0.19, -0.035);
+    const hand = heldWeapon(body,current);
     const view = weapon(mode.viewGun, current, true);
     view.position.set(0, -0.022, -0.035);
     view.scale.setScalar(0.84);
+    alignMuzzle(view,mode.viewGun.userData.muzzle);
     cuff=grip(view, current, p.pequip.suit);
     mode.worn.push(hand, view);
   }

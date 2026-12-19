@@ -73,12 +73,20 @@ with sync_playwright() as pw:
               const camps=f.scene.children.filter(g=>g.name==='Raider compound');
               if(camps.length!==e.sites.filter(s=>s.kind==='pirate').length ||
                 camps.some(g=>g.children.length!==2))throw Error('Camp batches');
+              const air=f.scene.getObjectByName('Ground air · '+e.biome.id);
+              const night=['barren','crystal'].includes(e.biome.id);
+              const stars=f.scene.getObjectByName('Night sky');
+              if(!!stars!==night || stars?.material.fog)throw Error('Sky visibility');
+              if(!air?.geometry.instanceCount || air.material.depthWrite ||
+                 air.material.uniforms.gust!==sky.material.uniforms.gust ||
+                 air.material.uniforms.clock!==curtain.material.uniforms.time)
+                throw Error('Detached ground weather');
               const t=f.time;
               f.time=11; e.update(.02,f);
               const old=f.scene.fog.far, front=sky.material.uniforms.gust;
               if(front!==curtain.material.uniforms.gust || !curtain.visible) throw Error('Weather mismatch');
               f.time=23;e.update(.02,f);
-              if(f.scene.fog.far===old || !(front.value>=0 && front.value<=1))
+              if(air.material.uniforms.clock.value!==23 || f.scene.fog.far===old || !(front.value>=0 && front.value<=1))
                 throw Error('Static weather');
               f.time=11;e.update(.02,f);
               if(f.scene.fog.far!==old)throw Error('Clock drift');
