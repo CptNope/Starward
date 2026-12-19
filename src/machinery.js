@@ -1,6 +1,8 @@
 import * as THREE from 'three';
-import { links, colors } from './machinery-data.js';
+import { links as shipLinks, colors } from './machinery-data.js';
+import { links as caches } from './caches-data.js';
 import { litMat } from './models.js';
+const links={...shipLinks,...caches};
 
 // Rigid links share geometry and a single palette. Only their local transforms
 // change. Inline data also works on Low and before the hull kits finish loading.
@@ -28,7 +30,7 @@ function partGeometry(key) {
 }
 
 export function link(root,key) {
-  const part=new THREE.Mesh(partGeometry(key),litMat({vertexColors:true,metalness:.51,roughness:.39}));
+  const part=new THREE.Mesh(partGeometry(key),litMat({vertexColors:true,metalness:caches[key] ? .21 : .51,roughness:.39}));
   part.name=key;
   root.add(part);
   return sample(part,0);

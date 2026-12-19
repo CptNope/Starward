@@ -94,6 +94,16 @@ node tools/starward-blender/scripts/preview.mjs --machinery dist/machinery.html
 
 Inspect Landing, Launch, Struts, Ramp and Helm in the viewer. Check the stern and both sides. Rebuild and serve dist on port 8766. Run `python tests/machinery-test.py`, `python tests/helm-test.py` and `python tests/cabin-test.py` in Chrome with Playwright. Confirm repainting leaves one landing assembly and weapons return to their rest positions after firing.
 
+## Loot containers
+
+Use the rigid assembly workflow with `--caches` to generate a field case and a relic vault. Use a fresh stage or put a copy of [caches.blend](assets/caches.blend) there and append `--sample` to resample hand edits.
+
+```powershell
+& $env:BLENDER -b --factory-startup --python-exit-code 1 -P tools/starward-blender/scripts/machinery.py -- dist/loot --caches
+```
+
+Frame 1 is closed. Frame 31 is open. Preserve the hinge, base origins and palette shared with machinery. Keep Case and Reliquary stationary. Scrub Lid, WestSeal and EastSeal to check travel and tray clearance. Copy the reviewed caches-data.js to src and keep the matching source scene under assets. Run `node tests/caches.mjs` and the served game’s `python tests/surface-test.py` before shipping.
+
 ## Review in game
 
 Copy only the reviewed GLBs into models, then run `node tests/motion.mjs`. Rebuild the game and serve dist on port 8766. Run `python tests/motion-test.py`, `python tests/combat-test.py` and `python tests/crew-test.py` with Playwright. Set CHROME_PATH for a local Chrome install and MOTION_SHOTS for a gameplay capture. Inspect moving models from the front and side, including transitions, a wall stop, a raised weapon and an unarmed crew task. Verify Low and failed downloads retain procedural characters. Keep names for both wrists, spine, weapon and muzzle attachments stable. Avoid putting the static optimizer after the rig bake as it can discard the skeleton.

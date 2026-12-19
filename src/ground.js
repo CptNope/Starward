@@ -1,8 +1,11 @@
+import { specimen, understory } from './understory.js';
+import { groundMaterial, waterSurface, surfaceShadows } from './strata.js';
+import { buildRuin } from './ruins.js';
 import * as THREE from 'three';
 import { RNG, clamp } from './rng.js';
 import { BIOMES } from './data.js';
 import { genNPC, hostileToPlayer } from './gen/universe.js';
-import { mat, glowSprite, starfield, litMat } from './models.js';
+import { mat, glowSprite, starfield } from './models.js';
 import { padYaw, deckHeight, parkedHeight, rampAt, rampLane } from './undercarriage.js';
 import { playerHull } from './ships.js';
 import { Q } from './quality.js';
@@ -146,16 +149,15 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     }
     geo.setAttribute('color', new THREE.BufferAttribute(cols, 3)); geo.computeVertexNormals();
     const updateTerrain = terrainWindow(geo, pad);
-    scene.add(new THREE.Mesh(geo, litMat({ vertexColors: true, flatShading: true, roughness: 0.95, metalness: 0 })));
-    if (biome.water) {
-      const w = new THREE.Mesh(new THREE.PlaneGeometry(SIZE * 1.2, SIZE * 1.2), litMat({ color: biome.id === 'toxic' ? 0x7a9a20 : 0x17869b, transparent: true, depthWrite: false, opacity: 0.56, roughness: 0.15, metalness: 0.3 }));
-      w.rotation.x = -Math.PI / 2; w.position.y = waterY; scene.add(w);
-    }
+    scene.add(new THREE.Mesh(geo, groundMaterial(biome.id,planet.seed)));
+    const water=biome.water ? waterSurface(terrain,env) : null;
+    if (water) scene.add(water.mesh);
     // Reserve identical physical footprints before choosing visible meshes.
     for (const p of formations) addCircle(p.x, p.z, p.r);
+    const detail=understory(scene,env);
     const set = addFormations(scene, env, stream('edges'));
     const weather = addAtmosphere(scene, env, stream('weather'));
-    env.update = (dt, mode) => { updateTerrain(mode.me.pos); set.update(mode.me.pos); weather(mode); env.watch.update(dt); for (const update of terminals) update(); };
+    env.update = (dt, mode) => { updateTerrain(mode.me.pos); set.update(mode.me.pos); detail(mode.me.pos); weather(mode); water?.update(mode.time); env.watch.update(dt); for (const update of terminals) update(); };
     env.dispose = () => set.dispose();
     // props
     scatterProps(scene, stream('props'), biome, height, addCircle, [...flats, ...formations], surface, env.scenery);
@@ -182,6 +184,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     for (const [i, s] of sites.entries()) if (s.kind !== 'faction')
       buildSite(scene, s, env, stream(`site-${i}`), U, P, sys, boxes);
     buildLedges(scene,env,boxes);
+    surfaceShadows(scene,env,terrain);
     env.watch = baseWatch(scene,game,env);
     const permanent = boxes.length;
     env.refreshBase = () => {
@@ -291,23 +294,11 @@ function scatterProps(scene, r, biome, height, addCircle, flats, surface, scener
     // Only decorative foliage may vary by graphics preset.
     const count = kind === 'bush' ? Math.round(count0 * Q.props) : count0;
     const roll = r.fork(kind);
-    let parts;
-    const g2 = new THREE.Color(biome.ground[2]).getHex(), g1 = new THREE.Color(biome.ground[1]).getHex();
-    if (kind === 'rock') parts = [[new THREE.DodecahedronGeometry(1, 0), mat(new THREE.Color(biome.ground[1]).multiplyScalar(0.8).getHex(), { metal: 0.1, rough: 0.95 }), 0]];
-    if (kind === 'tree') {
-      const coast = biome.id === 'ocean', width = coast ? 2.7 : 4;
-      parts = [
-        [new THREE.CylinderGeometry(0.26, 0.55, 6, 6).translate(0, 2.8, 0), mat(0x65472e, { metal: 0 })],
-        [new THREE.IcosahedronGeometry(1, 0).scale(width, coast ? 1.1 : 2.6, width).translate(0, 5.3, 0), mat(coast ? 0x147757 : 0x245833, { metal: 0 })],
-        [new THREE.IcosahedronGeometry(1, 0).scale(width * 0.82, coast ? 1 : 2.4, width * 0.7).translate(0.65, coast ? 6 : 7.3, -0.2), mat(coast ? 0x75c55b : 0x559c39, { metal: 0 })],
-      ];
-    }
-    if (kind === 'bush') parts = [[new THREE.IcosahedronGeometry(1, 0).translate(0, 0.6, 0), mat(0x4a8a3a, { metal: 0 }), 0]];
-    if (kind === 'cactus') parts = [[new THREE.CylinderGeometry(0.4, 0.45, 3.5, 6).translate(0, 1.75, 0), mat(0x5d8a4a, { metal: 0 }), 0]];
-    if (kind === 'spike') parts = [[new THREE.ConeGeometry(1, 6, 5).translate(0, 3, 0), mat(biome.id === 'ice' ? 0xcfe8ff : 0x2a2020, { metal: 0.5, rough: 0.3 }), 0]];
-    if (kind === 'shroom') parts = [[new THREE.CylinderGeometry(0.25, 0.35, 2.5, 6).translate(0, 1.25, 0), mat(0xd8d0b0, { metal: 0 }), 0], [new THREE.SphereGeometry(1.5, 8, 5, 0, 6.29, 0, 1.6).translate(0, 2.5, 0), mat(g2, { emissive: g2, ei: 0.35, metal: 0 }), 0]];
-    if (kind === 'crystal') parts = [[new THREE.OctahedronGeometry(1, 0).scale(0.6, 2.5, 0.6).translate(0, 2, 0), mat(g2, { emissive: g2, ei: 0.7, metal: 0.8, rough: 0.15 }), 0]];
-    const meshes = parts.map(([geo, m]) => new THREE.InstancedMesh(geo, m, count));
+    const model=kind==='rock'
+      ? new THREE.Mesh(new THREE.DodecahedronGeometry(1),mat(new THREE.Color(biome.ground[1]).multiplyScalar(.8).getHex(),{metal:.1,rough:.95}))
+      : specimen(biome.id,kind);
+    const props=new THREE.InstancedMesh(model.geometry,model.material,count);
+    props.name=biome.id+' '+kind;
     let placed = 0;
     for (let attempt = 0; placed < count && attempt < count * 20; attempt++) {
       const x = roll.range(-440, 440), z = roll.range(-440, 440);
@@ -320,12 +311,12 @@ function scatterProps(scene, r, biome, height, addCircle, flats, surface, scener
       const i = placed++;
       const s = kind === 'rock' ? roll.range(0.6, 4) : roll.range(0.7, 1.6);
       Pv.set(x, height(x, z) - (kind === 'rock' ? s * 0.3 : 0), z); QQ.setFromEuler(new THREE.Euler(kind === 'rock' ? roll.next() * 3 : roll.range(-0.1, 0.1), roll.next() * 6.28, 0)); S.set(s, s * (kind === 'rock' ? roll.range(0.5, 1) : 1), s);
-      M.compose(Pv, QQ, S); for (const mm of meshes) mm.setMatrixAt(i, M);
+      M.compose(Pv, QQ, S); props.setMatrixAt(i,M);
       const cr = kind === 'rock' ? s * 0.8 : kind === 'tree' || kind === 'cactus' || kind === 'shroom' ? 0.5 * s : kind === 'spike' || kind === 'crystal' ? 0.7 * s : 0;
       scenery.push({ x, z, r: kind === 'tree' ? 4*s : s });
       if (cr > 0.6) addCircle(x, z, cr);
     }
-    for (const mm of meshes) { mm.count = placed; scene.add(mm); }
+    props.count=placed; scene.add(props);
   }
 }
 
@@ -333,7 +324,7 @@ function buildSite(scene, s, env, r, U, P, sys, boxes) {
   const fac = s.faction !== null ? U.factions[s.faction] : null;
   const hostile = s.kind === 'pirate' || (fac && hostileToPlayer(U, P, fac.id));
   const col = fac ? fac.color : 0x8a7a5a;
-  const wallM = s.kind === 'ruins' ? mat(0x8a8070, { metal: 0, rough: 1 }) : mat(0xb8bec8, { metal: 0.5, rough: 0.4 });
+  const wallM = mat(0xb8bec8, { metal: 0.5, rough: 0.4 });
   const trimM = mat(col, { emissive: col, ei: 0.8 });
   const nB = s.kind === 'ruins' ? 0 : r.int(2, 5);
   for (let i = 0; i < nB; i++) {
@@ -358,12 +349,7 @@ function buildSite(scene, s, env, r, U, P, sys, boxes) {
     }
     env.crates.push({ pos: new THREE.Vector3(s.x + r.range(-6, 6), 0, s.z + r.range(-6, 6)), locked: hostile ? 0 : r.int(1, 3), level: env.level + 1 });
   } else {
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2, x = s.x + Math.cos(a) * 16, z = s.z + Math.sin(a) * 16, h = r.range(2, 9);
-      const p = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.2, h, 6), wallM); p.position.set(x, h / 2, z); p.rotation.z = r.range(-0.15, 0.15); scene.add(p);
-      boxes.push({ minX: x - 1, maxX: x + 1, minZ: z - 1, maxZ: z + 1, top: h });
-    }
-    const glyph = glowSprite(0xb766ff, 10); glyph.position.set(s.x, 2, s.z); scene.add(glyph);
+    buildRuin(scene,s,env,r,boxes);
     env.crates.push({ pos: new THREE.Vector3(s.x, 0, s.z), relic: true, locked: r.chance(0.5) ? r.int(1, 3) : 0, level: env.level + 2 });
     const seed = r.int(1, 1e9);
     for (let k = 0; k < r.int(3, 6); k++) env.actors.push({ kind: 'creature', seed, level: env.level + 1, team: 'h', aggro: 30, name: 'Ruin Guardian', pos: new THREE.Vector3(s.x + r.range(-20, 20), 0, s.z + r.range(-20, 20)) });

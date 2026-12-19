@@ -238,9 +238,11 @@ Orange survey circles mark local hazards. The on-foot HUD shows the distance, sa
 
 - **Faction settlements** have merchants, medics and engineers. Engineers and scientists can teach you a skill point.
 - **Pirate camps** are hostile and guard caches.
-- **Alien ruins** hold relic vaults guarded by creatures. Relics sell for a fortune.
+- **Alien ruins** have an observatory ring and violet floor markings leading to a guarded vault. Follow the purple diamond. The vault holds two items, including at least one Rare or better piece of equipment, and a Xeno Relic for the cargo hold.
 - **Deposits** of ore, void crystals and relics can be extracted into your cargo hold.
-- **Locked caches** (red) need the Hacking skill.
+- **Locked caches** show a red padlock. Meet the displayed Hacking rank for at least one Uncommon or better piece of equipment. Locked relic vaults keep the higher vault guarantee.
+
+If your pack or hold fills up, make room and use the open container again. Its prompt lists what remains. Collect it before leaving the area. An empty case stays open and dims.
 
 Wildlife comes in many body plans: four-legged beasts, two-legged raptors, low armoured crawlers (some with a scorpion's stinger), spiders, drifting floaters and winged flyers. You can watch them feed or glide from a distance. When one winds up to strike, you have **0.4 seconds** to get out of reach, slip behind it or take solid cover. It commits to a direction, so use the recovery after a miss to counterattack. Beasts and crawlers soak up fire, raptors and flyers are fast, and hurting one animal brings the rest of its pack. A pack of three or more is led by a bigger, tougher **alpha** that is worth more XP and always drops loot. **Ruin Guardians** are stone golems with a glowing core, and the toughest things on any planet.
 

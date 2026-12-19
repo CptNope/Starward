@@ -64,6 +64,18 @@ export function buildLedges(scene, env, boxes) {
     const b={minX:x-1.6,maxX:x+1.6,minZ:z-1.6,maxZ:z+1.6,top,ledge:true};
     env.ledges.push(b); boxes.push(b);
     const skin=ruin ? mat(0x897a6c,{metal:0,rough:1}) : frame;
+    if (ruin) {
+      const basalt=mat(0x413850), glyph=mat(0xb37bff,{emissive:0xa347ff,ei:1.4});
+      for (let j=0;j<4;j++) part(x,y+.16+j*.312,z,3.12-j*.07,.29,3.12-j*.07,j%2?basalt:skin);
+      part(x,top-.08,z,3.2,.16,3.2,skin);
+      for (let i=0;i<4;i++) {
+        const a=i*Math.PI/2, s=Math.sin(a), c=Math.cos(a);
+        part(x+s*1.48,y+.66,z+c*1.48,.49,1.16,.18,basalt,a);
+        part(x+s*1.58,y+.66,z+c*1.58,.078,.85,.05,glyph,a);
+        for (const d of [-1,1]) part(x+s*1.48+d*.43*c,top,z+c*1.48-d*.43*s,.48,.021,.17,rim,a);
+      }
+      return;
+    }
     part(x,y+.6,z,3.04,1.32,3.04,dark);
     part(x,top-.07,z,3.2,.14,3.2,skin);
     part(x,top-.18,z,3.18,.085,3.18,rim);

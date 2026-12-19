@@ -48,6 +48,7 @@
 - [x] Animation 5 · Give wildlife distinct gaits, feeding, flight and attack sequences
 - [x] Animation 6 · Add per-foot terrain placement, hand contacts and climbing
 - [x] Animation 7 · Animate landing gear, ramps, controls and ship machinery
+- [x] Exploration polish · Refine all eight biomes, ruin sites and loot containers
 - [ ] 0.20 · Prototype settlement emergencies and time-limited relief contracts
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
@@ -340,7 +341,21 @@ Patrols alternate with feeding and rest. A flyer can glide between wingbeats. On
 
 **Checks.** [Mechanical checks](../tests/machinery.mjs) sample all eight hulls on three model paths. [Browser checks](../tests/machinery-test.py) exercise control inputs, touchdown, walking up the ramp, boarding, pressure doors, ventilation and takeoff. [Cabin](../tests/cabin-test.py) and [helm](../tests/helm-test.py) tests cover refits, skipping launch and returning to flight.
 
-**Next.** The next roadmap item is settlement emergencies and time-limited relief contracts.
+### Exploration polish · Biomes, ruins and loot
+
+![A desert observatory with a relic vault at the centre](images/observatory.jpg)
+
+**Surface.** Each biome has its own ground patterns, from wind ripples and ice cracks to lava seams and crater rims. Clusters of smaller plants and stone, cloud cover, contact shadows and shoreline foam surround the existing ComfyUI formations. The walking surface uses the same height grid. Nearby decoration follows its own seeded stream and adds no obstacles.
+
+**Ruins.** A broken observatory replaces the ten plain columns. Look for a brass meridian, engraved towers, ruined galleries and a purple diamond over the central vault. Stone cover retains the amber climbing marks. The guardian and vault rolls still use the original site stream.
+
+![A locked field cache among desert formations](images/field-cache.jpg)
+
+**Loot.** The [Blender cases](../tools/starward-blender/assets/caches.blend) have hinged lids or retracting seals. Locks show a red padlock. Ordinary rolls are unchanged. A generated locked cache includes at least one Uncommon equipment item and a vault includes at least one Rare equipment item. Full packs and holds leave the remainder at the container for the current visit. Retrying pays no duplicate mission credit, XP or cash.
+
+**Review.** The [reward tests](../tests/caches.mjs) check tier floors, normal loot rolls and partial transfers. The [browser review](../tests/surface-test.py) covers eight seeded worlds, vaults, lock denial, retries and opening motions. Run the [route audit](../tests/terrain-audit.mjs) after editing ruin geometry. The [Blender workflow](../tools/starward-blender/SKILL.md#loot-containers) covers re-exporting the moving parts.
+
+**Backlog.** Settlement emergencies and relief contracts remain unstarted.
 
 ## Target trip
 

@@ -11,7 +11,7 @@ import { personalStats, changeRep } from './player.js';
 import { bashDuration, bashImpact, bashTarget, magazine, react, viewCombat } from './combat.js';
 import { fallPose, startFall } from './falls.js';
 import { face, travel } from './motion.js';
-import { buildCharacter, animateCharacter, muzzleWorld, glowSprite, mat, disposeTree } from './models.js';
+import { bake, buildCharacter, animateCharacter, muzzleWorld, glowSprite, mat, disposeTree } from './models.js';
 import { dockPose, padYaw } from './undercarriage.js';
 import { incline } from './contacts.js';
 import { edgeAt, support, climbPosition, climbDuration } from './climb.js';
@@ -22,7 +22,8 @@ import { buildCreature, animateCreature } from './creatures.js';
 // at the muzzle for WINDUP seconds before its first shot, so you get a fair warning.
 const WINDUP = 0.8, WINDUP_JITTER = 0.25;
 import { Projectiles, fireWeapon, segSphere } from './projectiles.js';
-import { genLoot, genItem } from './gen/items.js';
+import { cacheLabel, cacheModel, collectCache } from './caches.js';
+import { genLoot } from './gen/items.js';
 import { Q } from './quality.js';
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
@@ -90,7 +91,7 @@ export class OnFootMode {
   constructor(game, env) {
     this.game = game; this.U = game.U; this.env = env; this.kind = env.type; this.time = 0;
     this.fallen = [];
-    this.actors = []; this.crates = []; this.deposits = []; this.yaw = 0; this.pitch = -0.1; this.wIdx = 0;
+    this.actors = []; this.crates = []; this.opening = []; this.deposits = []; this.yaw = 0; this.pitch = -0.1; this.wIdx = 0;
     this.rng = new RNG(Date.now() & 0xffffff);
   }
   init() {
@@ -174,22 +175,41 @@ export class OnFootMode {
     this.actors.push(a);
     return a;
   }
-  addCrate(c) {
-    const color = c.locked ? 0xff5a5a : c.relic ? 0xb766ff : 0xffc94d;
-    const m = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.8, 0.8), mat(0x3a3f48, { metal: 0.6 }));
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.12, 0.85), mat(color, { emissive: color, ei: 1 }));
-    m.add(strip); m.add(glowSprite(color, 2.5, 0.6));
-    m.position.copy(c.pos); m.position.y = this.env.height(c.pos.x, c.pos.z) + 0.4; m.rotation.y = this.rng.range(0, 6);
-    this.scene.add(m);
-    this.crates.push({ ...c, mesh: m, pos: m.position, opened: false });
+  addCrate(spec) {
+    const c={...spec,opened:false};
+    const {root,update}=cacheModel(c);
+    root.position.copy(c.pos);
+    root.position.y=this.env.height(c.pos.x,c.pos.z);
+    root.rotation.y=this.rng.range(0,Math.PI*2);
+    if (this.env.type==='ground') incline(root,this.env.height,1);
+    this.scene.add(root);
+    // Keep the original interaction point through the lid motion.
+    c.mesh=root;
+    c.pos=root.position.clone();
+    c.pos.y+=.4;
+    c.update=update;
+    this.crates.push(c);
   }
   addDeposit(d) {
     const col = d.commodity === 'crystal' ? 0x8f6fff : d.commodity === 'relic' ? 0xffd34d : 0xb08060;
     const m = new THREE.Group();
-    const marker = new THREE.Mesh(new THREE.OctahedronGeometry(1.1, 0), mat(col, { emissive: col, ei: 0.5, metal: 0.8, rough: 0.2 }));
-    marker.scale.set(1, 1.6, 1);
-    m.add(marker, glowSprite(col, 4, 0.5));
+    const marker = new THREE.Group();
+    const ore=mat(col,{emissive:col,ei:.4,metal:.53,rough:.27});
+    const matrix=mat(0x3c373d,{rough:.87});
+    for (let i=0;i<7;i++) {
+      const a=i*2.399, r=i ? .52+.17*(i%3) : 0;
+      const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.82),matrix);
+      rock.position.set(r*Math.cos(a),-1.13,r*Math.sin(a));
+      rock.scale.y=.74;rock.rotation.y=a;
+      const shard=new THREE.Mesh(new THREE.OctahedronGeometry(1),ore);
+      shard.scale.set(.34,i===0?1.54:.77+.17*(i%3),.43);
+      shard.position.copy(rock.position);shard.position.y+=shard.scale.y*.67;
+      shard.rotation.set(0,-a,-r*.47,'YXZ');
+      marker.add(rock,shard);
+    }
+    m.add(bake(marker), glowSprite(col, 3.4, .41));
     m.position.copy(d.pos); m.position.y = this.env.height(d.pos.x, d.pos.z) + 1;
+    m.rotation.y=(d.pos.x*.347+d.pos.z*.719)%6.28;
     this.scene.add(m);
     if (d.commodity === 'ore') fitKit(m, 'seam', [placement(0, -1.22, 0, 3.6, 2.5, 3.2)], marker);
     this.deposits.push({ ...d, mesh: m, pos: m.position });
@@ -446,8 +466,15 @@ export class OnFootMode {
     const targets = [this.meProxy, ...this.actors.map(a => a.proxy)];
     this.proj.update(dt, targets);
     if (this.death) return;
-    for (const c of this.crates) c.mesh.rotation.y += dt * 0.3;
-    for (const d of this.deposits) d.mesh.rotation.y += dt * 0.8;
+    for (const c of this.crates) {
+      if (c.opened || c.pos.distanceToSquared(me.pos)<10000) c.update(dt,this.time);
+    }
+    for (let i=this.opening.length-1;i>=0;i--) {
+      const c=this.opening[i];
+      if (!c.update(dt,this.time)) continue;
+      this.opening.splice(i,1);
+      if (c.drop) { this.scene.remove(c.mesh); disposeTree(c.mesh); }
+    }
     env.update && env.update(dt, this);
     this.updateCamera(dt);
     this.updateHud();
@@ -597,7 +624,7 @@ export class OnFootMode {
     }
     let best = null, bd = 3.2;
     for (const a of this.actors) if (a.team === 'p' && a.npc && !a.companion) { const d = a.pos.distanceTo(p); if (d < bd) { bd = d; best = { type: 'talk', a, label: `Talk to ${a.npc.name} (${a.quartermaster ? 'Quartermaster' : a.npc.roleName})` }; } }
-    for (const c of this.crates) { const d = c.pos.distanceTo(p); if (d < bd) { bd = d; best = { type: 'crate', c, label: c.locked ? `Hack locked cache (Hacking ${c.locked})` : c.drop ? 'Loot' : c.relic ? 'Open relic vault' : 'Open cache' }; } }
+    for (const c of this.crates) { const d = c.pos.distanceTo(p); if (d < bd) { bd = d; best = { type: 'crate', c, label: cacheLabel(c) }; } }
     for (const dp of this.deposits) { const d = dp.pos.distanceTo(p); if (d < bd + 0.8) { bd = d; best = { type: 'mine', d: dp, label: `Extract ${dp.label}` }; } }
     return best;
   }
@@ -610,18 +637,13 @@ export class OnFootMode {
     else if (it.type === 'dispatch' || it.type === 'supplier' || it.type === 'fieldwork') useLocal(this, it);
     else if (it.type === 'talk') g.ui.talk(it.a.npc, this, it.a);
     else if (it.type === 'crate') {
-      const c = it.c;
-      if (c.locked && this.ps.hack < c.locked) return g.ui.toast(`Needs Hacking rank ${c.locked}`, '#ff7a5a');
-      const r = this.rng;
-      const items = c.items || [];
-      if (!c.items) { const n = c.relic ? 2 : 1 + (r.chance(0.4) ? 1 : 0); for (let i = 0; i < n; i++) items.push(genLoot(r, c.level || this.env.level, this.ps.luck + (c.locked ? 0.25 * c.locked : 0) + (c.relic ? 0.5 : 0))); }
-      for (const itm of items) g.giveItem(itm);
-      if (c.credits) g.addCredits(c.credits);
-      if (c.relic) { g.addCargo('relic', 1); g.addXP(40 + this.env.level * 10, 'Relic recovered'); }
-      if (c.locked) g.addXP(15 * c.locked, 'Cache hacked');
-      if (c.missionId) g.missionProgress(c.missionId, 'loot');
-      if (!c.drop) rewardTeam(this, 5);
-      this.scene.remove(c.mesh); disposeTree(c.mesh); this.crates.splice(this.crates.indexOf(c), 1);
+      const c=it.c, index=this.crates.indexOf(c);
+      if (index<0) return;
+      if (collectCache(this,c) && !c.drop) rewardTeam(this,5);
+      if (c.empty) {
+        this.crates.splice(index,1);
+        this.opening.push(c);
+      }
     } else if (it.type === 'mine') {
       const d = it.d;
       const n = d.remaining ?? Math.max(1, Math.round(d.amount * this.ps.mining));

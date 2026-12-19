@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Exploration polish
+
+- Give all eight planetary surfaces distinctive ground detail, vegetation and atmospheric shading. Anchor minerals to their seams.
+- Replace simple ruin pillars with weathered observatories, engraved stone cover and illuminated vaults.
+- Animate field cases and relic seals. Guarantee an Uncommon or better equipment roll for locked caches and a Rare or better one for vaults.
+- Keep items and relics that did not fit available in the open container during the current visit.
+
 ## Unreleased — Ship machinery
 
 - Land on three folding struts and walk up the illuminated boarding ramp. Launch from the pad or the helm to see the doors close and the gear fold away.

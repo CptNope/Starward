@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Q } from './quality.js';
 import { SIZE, SEGMENTS } from './surface.js';
+import { surfaceTile } from './strata.js';
 import { zoneState } from './ecology.js';
 
 // Follow the exact terrain triangulation. Only allocate cells around a field.
@@ -80,7 +81,7 @@ function makeSky(env, clock) {
       topColor: { value: new THREE.Color(env.profile.sky) },
       horizon: { value: new THREE.Color(env.biome.fog) },
       lightColor: { value: new THREE.Color(env.biome.sky) },
-      time: clock, clouds: { value: night ? 0 : 1 },
+      cloudMap:{value:surfaceTile()}, time: clock, clouds: { value: night ? 0 : 1 },
     },
     vertexShader: `
       varying vec3 ray;
@@ -92,6 +93,7 @@ function makeSky(env, clock) {
       varying vec3 ray;
       uniform vec3 topColor,horizon,lightColor;
       uniform float time,clouds;
+      uniform sampler2D cloudMap;
       void main(){
         vec3 d=normalize(ray);
         float up=max(0., d.y);
@@ -99,9 +101,11 @@ function makeSky(env, clock) {
         c=mix(c,topColor,smoothstep(.05,.86,up));
         float sun=max(0., dot(d,normalize(vec3(2.,3.,1.2))));
         vec2 q=d.xz/(up+.18);
-        float band=sin(q.y*8.+q.x*1.5+sin(q.x*4.+time*.045)+time*.06);
-        band+=.4*sin(q.y*21.+q.x*6.+time*.1);
-        c=mix(c,lightColor*1.25,clouds*.3*smoothstep(.18,1.3,band)*smoothstep(0.,.2,up));
+        vec2 span=q*vec2(.125,.22)+vec2(time*.0018,0.);
+        float vapor=texture2D(cloudMap,span).r*.66+texture2D(cloudMap,span*2.35).r*.34;
+        float mist=smoothstep(.48,.67,vapor)*smoothstep(0.,.19,up);
+        c=mix(c,lightColor*1.22,clouds*.51*mist);
+        c+=vec3(.06,.13,.23)*(1.-clouds)*mist*.66;
         c+=vec3(1.,.84,.62)*(.28*pow(sun,15.)+1.2*smoothstep(.998,.9995,sun));
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
