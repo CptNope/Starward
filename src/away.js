@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { readyTeam, fieldStats, duty, duties, grades, rank, gear, experience, injured, revive, orders } from './crew.js';
 import { weapon, retire } from './loadout.js';
-import { fixture, beam } from './helm.js';
-import { placement } from './kit.js';
+import { beam } from './helm.js';
+import { dressArmor } from './armor.js';
 import { resetFall, startFall } from './falls.js';
 import { magazine } from './combat.js';
 import { travel } from './motion.js';
@@ -19,14 +19,14 @@ function clearShot(env, from, to) {
   return true;
 }
 
-function kit(mesh, c) {
+function kit(mesh, c, universe) {
   const u = mesh.userData;
   const hand = weapon(u.gun, gear(c), true);
   hand.rotation.x = -Math.PI / 2;
   hand.position.set(0, -0.19, -0.035);
   const rig = new THREE.Group(); rig.scale.setScalar(u.motion ? 1 : u.height / 2.3);
   u.spine.add(rig);
-  fixture(rig, 'fieldpack', placement(0, 0.02, 0.39, 0.71, 0.78, 0.38));
+  dressArmor(mesh,{gear:c.kit || {},universe,faction:c.faction,crew:true,hp:c.condition});
   return () => {
     if (rig.badge) retire(rig.badge);
     rig.badge = badge(c);
@@ -41,8 +41,6 @@ function badge(c) {
   beam(trim, color, 0, 0.46, 0.612, 0.29, 0.05, 0.02, 0, true);
   for (let i = 0; i <= rank(c); i++)
     beam(trim, color, 0.066 * (i - rank(c) / 2), 0.375, 0.61, 0.04, 0.046, 0.02, 0, true);
-  if (c.kit?.suit) for (const s of [-1, 1])
-    beam(trim, color, s * 0.39, 0.57, 0, 0.15, 0.19, 0.47);
   return bake(trim);
 }
 
@@ -62,7 +60,7 @@ export function deploy(m) {
     a.hp *= c.condition ?? 1;
     a.mesh.name = 'companion-' + c.seed;
     a.mesh.rotation.y = m.yaw;
-    a.refreshBadge = kit(a.mesh, c);
+    a.refreshBadge = kit(a.mesh, c, m.game.U);
     a.refreshBadge();
     return a;
   });

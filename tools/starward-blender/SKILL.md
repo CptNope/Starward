@@ -66,6 +66,17 @@ Build an offline check with `node tools/starward-blender/scripts/dialogue-previe
 
 Copy reviewed heads-data.js into src. Keep the scene and sampled data together. The [ComfyUI shell](../../docs/MODELS.md#faces-and-field-helmets) fits the two-unit local frame in src/headgear.js. Rebuild the dialogue preview above, try each suit and turn it around. Check the cheeks, brows, hairline and mouth on human and alien speakers. Run `node tests/appearance.mjs` and `python tests/appearance-test.py` on the rebuilt game served on port 8766.
 
+### Field armor
+
+Use [armor.py](scripts/armor.py) with a fresh stage. To edit [armor.blend](assets/armor.blend), copy it into the stage, edit in Edit Mode and run the second command. Keep the Base and family object names, material slot order and local axes. The generator displays right-side sections next to the torso. Runtime mirrors the limbs. The source uses Blender coordinates (−x, z, y) and exports joint-local millimeters. Keep faces convex.
+
+```powershell
+& $env:BLENDER -b --factory-startup --python-exit-code 1 -P tools/starward-blender/scripts/armor.py -- dist/armor
+& $env:BLENDER -b --factory-startup --python-exit-code 1 -P tools/starward-blender/scripts/armor.py -- dist/armor --sample
+```
+
+Copy armor-data.js to src and keep the matching editable scene. Use [the studio](../../docs/MODELS.md#field-armor-and-equipment-packs) to check the cuffs, shoulders, pack mounts and boot soles. Run `node tests/armor.mjs` and the served game's `python tests/appearance-test.py`, `python tests/cabin-test.py` and `python tests/crew-test.py` to check upgrades, late rig attachment, shield damage and healing.
+
 ## Wildlife
 
 Use the creatures section of models/manifest.json. Start with a fresh stage. Omit the creature names to build all seven.

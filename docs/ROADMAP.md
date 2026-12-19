@@ -59,6 +59,7 @@
 - [x] Voice polish · Kokoro in ComfyUI, personality casting and adjustable alien voices
 - [x] Dialogue polish · Animated close-ups, expressions, lip-sync and conversational gestures
 - [x] Character art · Blender faces, hairstyles, markings and suit-specific helmets
+- [x] Field equipment · Full-body suits, finishes, faction insignias, equipment packs and visible damage
 - [ ] 0.20 · Prototype settlement emergencies and time-limited relief contracts
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
@@ -497,6 +498,20 @@ Patrols alternate with feeding and rest. A flyer can glide between wingbeats. On
 ![Exo-Rig with twin sensor posts](images/helmet.jpg)
 
 **Review.** [Blender workflow](../tools/starward-blender/SKILL.md#heads-and-helmets) · [Geometry checks](../tests/appearance.mjs) · [Playthrough](../tests/appearance-test.py)
+
+### Field equipment · Armor, markings and wear
+
+![Full-body Exo-Rig in the Appearance screen](images/armor.jpg)
+
+**Field suits.** The [Blender source](../tools/starward-blender/assets/armor.blend) supplies joint-mounted chest, belt, shoulder, forearm, hand, thigh, shin and boot sections. Flight Suit, Combat Armor, Exo-Rig and Vanguard Plate each have their own fittings. The captain, equipped away team and guards use the same joint system. **Character → Appearance** saves a finish and insignia, with front, back, close-up and full-body views.
+
+**Materials and markings.** Choose ceramic, titanium, carbon weave or enamel, or let the suit choose. A faction's color and ideology determine the patch. Auto uses the captain's suit manufacturer where known. The player's [ComfyUI backpack](../models/kit-pack.glb) carries tier indicators for installed gear. Crew retain their duty and rank markings.
+
+**Damage.** Scratches, exposed metal, scorch marks and warning lights follow the wearer's health. Shields absorb hits before they can mark armor. Healing clears the corresponding wear. No new durability resource or combat bonus is involved.
+
+![Critical wear and rear equipment indicators in the offline studio](images/armor-back.jpg)
+
+**Review.** [Production steps](MODELS.md#field-armor-and-equipment-packs) · [Joint and material checks](../tests/armor.mjs) · [Equipment and damage walkthrough](../tests/appearance-test.py)
 
 **Backlog.** Settlement emergencies and relief contracts remain unstarted.
 

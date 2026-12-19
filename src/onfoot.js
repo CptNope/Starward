@@ -3,6 +3,7 @@ import { exposureAt, applyExposure, avoidZones } from './ecology.js';
 import { localInteraction, localTarget, useLocal } from './dispatch.js';
 import { deploy, command, updateCompanion, rewardTeam, down, rescue, scoutMarkers } from './away.js';
 import { duty, orders } from './crew.js';
+import { dressArmor, showDamage } from './armor.js';
 import { syncPersonal, syncHull } from './loadout.js';
 import { depositModel, yieldLeft } from './deposits.js';
 import { RNG, clamp } from './rng.js';
@@ -69,6 +70,7 @@ class Actor {
     const d = DAMAGE_TYPES[dtype] || DAMAGE_TYPES.energy;
     if (this.shield > 0) { const sd = dmg * d.shield; if (sd <= this.shield) { this.shield -= sd; this.aggroOn(src); return; } dmg = (sd - this.shield) / d.shield; this.shield = 0; }
     this.hp -= dmg * d.hull * (100 / (100 + (this.armor || 0) * 4));
+    showDamage(this.mesh,this.hp/this.hpMax);
     this.aggroOn(src);
     if (this.companion) this.npc.condition = Math.max(0, this.hp / this.hpMax);
     if (this.hp <= 0) this.mode.actorDown(this, src);
@@ -158,12 +160,13 @@ export class OnFootMode {
   }
   addActor(spec) {
     let mesh;
+    const guard=spec.npc && !spec.companion && (spec.boss || ['soldier','gunner'].includes(spec.npc.role));
     if (spec.kind === 'creature') mesh = buildCreature(spec.seed, spec.level, spec.name === 'Ruin Guardian' ? 'guardian' : null);
     else if (spec.companion) {
       const c = spec.npc;
-      mesh = buildCharacter(this.U.species[c.species], c.seed, 0x428eaa, { role: c.role, companion: true, playerGear: true, fieldHead:true, traits:c.traits, suit:c.kit?.suit });
+      mesh = buildCharacter(this.U.species[c.species], c.seed, 0x428eaa, { role: c.role, companion: true, playerGear: true, jointed:true, fieldHead:true, traits:c.traits, suit:c.kit?.suit });
     }
-    else { const sp = this.U.species[spec.npc.species]; const fc = spec.npc.faction !== null ? this.U.factions[spec.npc.faction].color : 0x666666; mesh = buildCharacter(sp, spec.npc.seed, new THREE.Color(fc).multiplyScalar(0.6).getHex(), { fieldHead:true, traits:spec.npc.traits, role: spec.captain ? 'captain' : spec.npc.role, boss: !!spec.boss, unarmed: !!spec.townId && spec.stationary, jointed: spec.townId && spec.stationary ? true : undefined }); }
+    else { const sp = this.U.species[spec.npc.species]; const fc = spec.npc.faction !== null ? this.U.factions[spec.npc.faction].color : 0x666666; mesh = buildCharacter(sp, spec.npc.seed, new THREE.Color(fc).multiplyScalar(0.6).getHex(), { fieldHead:true, traits:spec.npc.traits, role: spec.captain ? 'captain' : spec.npc.role, boss: !!spec.boss, unarmed: !!spec.townId && spec.stationary, jointed: guard || (spec.townId && spec.stationary) ? true : undefined }); }
     mesh.position.copy(spec.pos); mesh.position.y = this.env.height(spec.pos.x, spec.pos.z);
     mesh.rotation.y = this.rng.range(0, 6.28);
     if (spec.townId) {
@@ -182,6 +185,8 @@ export class OnFootMode {
       if (al) extra.boss = true;
     }
     const a = new Actor(this, { ...spec, mesh, hp: spec.hp || (spec.npc ? spec.npc.hp : 40 + spec.level * 12), armor: spec.level * 1.5, ...extra });
+    if (guard) dressArmor(mesh,{gear:{suit:{base:spec.boss?'Vanguard Plate':'Combat Armor'}},
+      faction:spec.npc.faction,universe:this.U,pack:false});
     a.proxy = hitProxy(a);
     this.actors.push(a);
     return a;
@@ -212,6 +217,7 @@ export class OnFootMode {
     if(src?.owner?.pos) this.incoming={pos:src.owner.pos.clone(),time:this.time,kind};
     if (this.me.shield > 0) { const sd = dmg * d.shield; if (sd <= this.me.shield) { this.me.shield -= sd; return; } dmg = (sd - this.me.shield) / d.shield; this.me.shield = 0; }
     this.me.hp -= dmg * d.hull * (100 / (100 + this.ps.armor * 4));
+    showDamage(this.pmesh,this.me.hp/this.ps.hpMax);
     if (this.me.hp <= 0) this.die();
     else react(this.pmesh);
   }
@@ -454,7 +460,7 @@ export class OnFootMode {
       if (inp.pressed('KeyV') || inp.gpPressed(11)) this.cycleView();
       this.field = exposureAt(env, me.pos, this.time);
       applyExposure(me, ps, env, this.time, dt, this.field);
-      if (me.hp <= 0) return this.die();
+      if (me.hp <= 0) { showDamage(this.pmesh,0); return this.die(); }
       // interact
       this.interact = climbing ? null : this.findInteract();
       if (this.interact && (inp.pressed('KeyE') || inp.gpPressed(1))) this.doInteract(this.interact);
@@ -467,6 +473,8 @@ export class OnFootMode {
     }
     this.actors = this.actors.filter(a => a.alive);
     distantWildlife(this);
+    showDamage(this.pmesh,me.hp/ps.hpMax);
+    for (const a of this.party) showDamage(a.mesh,a.hp/a.hpMax);
     for (const a of this.party) if (a.fall && a.fall.age < a.fall.duration) fallPose(a.fall, dt);
     for (let i=this.fallen.length-1; i>=0; i--) {
       const f = this.fallen[i];
@@ -819,6 +827,7 @@ export class OnFootMode {
     this.refreshStats();
     this.me.hp = this.game.player.hp * this.ps.hpMax;
     this.me.shield = this.game.player.pshield * this.ps.pShieldMax;
+    showDamage(this.pmesh,this.game.player.hp);
     this.game.ui.setMode('foot');
   }
   dispose() {

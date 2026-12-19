@@ -302,6 +302,19 @@ The [ComfyUI concept](../tools/model-pipeline/helmet-prompts.json) used MOSS-Ima
 node tools/model-pipeline/scripts/game_ready.mjs helmet_00001_.glb models/kit-helmet.glb --forward +z --tris 3200 --tex 768 --level 0.85
 ```
 
+## Field armor and equipment packs
+
+The [armor generator](../tools/starward-blender/scripts/armor.py) builds a segmented base suit and four sets of extra fittings. [The Blender skill](../tools/starward-blender/SKILL.md#field-armor) covers the editable source and sampling commands. Each joint carries a fitted section. Actor geometry and suit geometry stay separate so unequipping restores the original body. Per-wearer materials use object coordinates to hold wear in place during motion.
+
+The captain's [pack](../models/kit-pack.glb) uses the [Pack 3 prompt and seed](../tools/model-pipeline/pack-prompts.json). Four 640 px MOSS-Image concepts preceded the TRELLIS.2 mesh. Use seed 1, the initial shape pass, a 256 grid, 12,000 target faces and a 1024 px texture. The compressed pack adds 145,876 bytes on demand and 3,400 triangles. Low and missing downloads use local geometry.
+
+```sh
+node tools/model-pipeline/scripts/game_ready.mjs pack_00001_.glb models/kit-pack.glb --forward +z --tris 3400 --tex 768 --level 0.85
+node tools/starward-blender/scripts/dialogue-preview.mjs dist/dialogue.html
+```
+
+Open the offline studio and switch suits, finishes, faction, helmet and damage. Check both sides in **Full body** and play a line to inspect elbows and shoulders in motion.
+
 ## Code
 
 - `src/heroes.js` loads the manifest in the background (`loadHeroes`, skipped on Low), and builds

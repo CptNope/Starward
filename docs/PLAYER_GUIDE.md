@@ -268,7 +268,11 @@ With a suit equipped, select **Preview helmet** and **Turn around** to see the e
 | Exo-Rig | Raised sensor posts and work lights |
 | Vanguard Plate | Heavy brow plates and side shields |
 
-Helmet appearance follows your gear and adds no extra armor bonus.
+Select **Full body** to inspect armor from head to toe. **Finish** cycles between the factory choice and ceramic, titanium, carbon weave or enamel. **Insignia** cycles between Auto, Independent and the factions in your universe. Auto uses the suit maker's faction when known. Independent removes the emblem. Your saved choices apply across suits. They have no effect on armor stats, reputation or allegiance.
+
+The backpack shows suit tier in the middle. Side modules appear with a personal shield generator or implant. More illuminated bars mean higher item tiers. Away teams keep their own duty and rank markings.
+
+The armor shows light wear at 80% health, deeper scoring at 50% and critical damage at 25%. The backpack status light changes from teal to yellow, orange and red. Shield-only hits leave the finish intact. Healing reduces the visible damage automatically.
 
 ### Equipment tiers
 

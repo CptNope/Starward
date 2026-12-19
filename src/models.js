@@ -329,11 +329,14 @@ export function buildCharacter(sp, seed, outfit = 0x445566, opts = {}) {
   // Keep attachments separate during background loading. An actor can spawn
   // before its GLB has decoded and already be carrying gear when it arrives.
   const pending = !opts.portrait && !heroFile && !Q.lambert;
-  if (pending && ud.gun) { ud.gun.removeFromParent(); bake(ud.gun); }
+  const separateGun=ud.gun && (pending || opts.fieldHead);
+  if (separateGun) { ud.gun.removeFromParent(); bake(ud.gun); }
   for (const [grp, skip] of segs) bake(grp, skip);
+  if (separateGun) ud.handR.add(ud.gun);
+  // Remember the baked base only, never equipment attached later.
+  ud.uniform=segs.flatMap(([group])=>group.children.filter(child=>child.isMesh));
   if (pending) {
     const suit = new Set(spine.children), hand = ud.handR, left = ud.handL;
-    if (ud.gun) hand.add(ud.gun);
     ud.tryRig = () => {
       if (!heroAvailable('characters', heroKey)) return;
       delete ud.tryRig;
@@ -346,6 +349,8 @@ export function buildCharacter(sp, seed, outfit = 0x445566, opts = {}) {
       }
       if (ud.gun) ud.gun.position.z = -.07;
       rebindHead(g);
+      delete ud.uniform;
+      ud.rebuildArmor?.();
       hips.removeFromParent();
       disposeTree(hips);
       delete ud.tail;

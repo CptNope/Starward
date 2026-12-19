@@ -61,6 +61,10 @@ with sync_playwright() as pw:
                 p.get_by_text('Markings ·',exact=False).first.click()
         p.get_by_text('Hair ·',exact=False).first.click()
         p.get_by_text('Markings ·',exact=False).first.click()
+        p.get_by_text('Finish ·',exact=False).first.click()
+        p.get_by_text('Insignia ·',exact=False).first.click()
+        p.get_by_text('Insignia ·',exact=False).first.click()
+        click('Full body')
         click('Preview helmet · Exo-Rig')
         shot('helmet')
         click('Turn around')
@@ -68,7 +72,9 @@ with sync_playwright() as pw:
         click('Apply look')
         assert p.evaluate("""()=>{
           const a=cabinView.pmesh.userData.appearance;
-          return !a.helmet && a.id.cut==='crop' && a.id.mark===P.look.mark &&
+          const outfit=cabinView.pmesh.userData.armor;
+          return outfit.style.finish==='Ceramic' && outfit.style.badge.id===0 &&
+            !a.helmet && a.id.cut==='crop' && a.id.mark===P.look.mark &&
             JSON.stringify(P.look)===JSON.stringify(JSON.parse(localStorage.getItem('starward-save-v1')).player.look);
         }""")
         p.evaluate("""()=>{
@@ -88,6 +94,28 @@ with sync_playwright() as pw:
             H().helmet.name==='helmet-Exo-Rig' && H().id.cut===P.look.cut""")
         if preset=='1':
             p.wait_for_function("()=>A.motion && H().helmet.getObjectByName('kit-helmet')")
+            p.wait_for_function("()=>M.pmesh.getObjectByName('kit-pack')")
+        else:
+            assert p.evaluate("()=>M.pmesh.getObjectByName('proxy-pack').visible")
+        assert p.evaluate("""()=>{
+          const friend=M.party[0], other=friend.mesh.userData.armor;
+          if (!A.armor || A.armor.style.finish!=='Ceramic' || A.armor.style.badge.id!==0 ||
+            !M.pmesh.getObjectByName('insignia-0') || !M.pmesh.getObjectByName('armor-Shin') ||
+            other.style.family!=='Combat' || other.wear===A.armor.wear) return false;
+          M.me.shield=100;
+          M.playerHit(2,'kinetic');
+          if(A.armor.stage!==0 || M.me.shield>=100)return false;
+          M.me.shield=0;
+          M.me.hp=.24*M.ps.hpMax;
+          M.playerHit(1,'kinetic');
+          if(A.armor.stage!==3 || other.stage!==0)return false;
+          const cuff=M.viewGun.getObjectByName('Suit cuff');
+          if(cuff?.material!==A.armor.material)return false;
+          P.inventory.unshift({kind:'medkit',heal:9999});
+          M.useMedkit();
+          return M.me.hp===M.ps.hpMax;
+        }""")
+        p.wait_for_function("()=>A.armor.stage===0")
         for base in ['Flight Suit','Combat Armor','Vanguard Plate','Exo-Rig']:
             assert p.evaluate("""base=>{
               change(base);
@@ -97,7 +125,8 @@ with sync_playwright() as pw:
         assert p.evaluate("""()=>{
           const old=H().helmet;
           delete P.pequip.suit;M.refreshStats();
-          return !H().helmet && H().head.visible && old.userData.retired && !old.parent;
+          return !M.pmesh.getObjectByName('armor-Chest') && !M.viewGun.getObjectByName('Suit cuff') &&
+            !H().helmet && H().head.visible && old.userData.retired && !old.parent;
         }""")
         p.set_viewport_size({'width':390,'height':844})
         p.evaluate("()=>ui.openMenu('character')")
@@ -106,6 +135,6 @@ with sync_playwright() as pw:
         shot('phone')
         click('Cancel')
         assert not errors,errors
-        print('PASS',preset,'appearance, helmet, fallback, save, away team, sockets and swaps')
+        print('PASS',preset,'appearance, suits, helmet, pack, damage, recovery, fallback, save, away team and swaps')
         p.close()
     b.close()

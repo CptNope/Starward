@@ -7,6 +7,7 @@ import { placement } from './kit.js';
 import { signs } from './deck-art.js';
 import { playerHull } from './ships.js';
 import { finish } from './career.js';
+import { dressArmor } from './armor.js';
 import { syncHelmet } from './headgear.js';
 import { Q } from './quality.js';
 
@@ -87,6 +88,15 @@ function grip(view, weapon, item) {
   beam(cuff, alloy, 0, 0, 0.12, 0.221, 0.221, 0.018);
   if (item) beam(cuff, grade(item), 0, 0.118, 0.073, 0.131, 0.012, 0.037, 0, true);
   bake(wrist);
+  if (!item) return;
+  const geometry=new THREE.BoxGeometry(.222,.219,.224);
+  const slots=new Float32Array(geometry.attributes.position.count);
+  geometry.setAttribute('panel',new THREE.Float32BufferAttribute(slots.fill(2),1));
+  const shell=new THREE.Mesh(geometry,mat(alloy));
+  shell.name='Suit cuff';
+  shell.position.set(0,0,.264);
+  cuff.add(shell);
+  return shell;
 }
 
 // Both display cradles fit within 2.8 x 2.45. The item and its empty socket
@@ -127,12 +137,13 @@ export function equipmentRack(parent, p, { id, x, z, yaw }) {
 export function syncPersonal(mode) {
   const p = mode.game.player, body = mode.pmesh.userData;
   const current = mode.ps.weapons[mode.wIdx];
-  const token = [key(current), key(p.pequip.suit), key(p.pequip.shieldgen), key(p.pequip.implant), Q.lambert].join('|');
+  const token = [key(current), key(p.pequip.suit), key(p.pequip.shieldgen), key(p.pequip.implant), p.look?.badge, p.look?.finish, Q.lambert].join('|');
   if (mode.equipmentKey === token) return;
   mode.equipmentKey = token;
   syncHelmet(mode.pmesh,mode.env?.home ? null : p.pequip.suit);
   for (const o of mode.worn || []) retire(o);
   mode.worn = [];
+  let cuff;
   if (current && body.gun) {
     const hand = weapon(body.gun, current, true);
     hand.rotation.x = -Math.PI / 2;
@@ -140,21 +151,11 @@ export function syncPersonal(mode) {
     const view = weapon(mode.viewGun, current, true);
     view.position.set(0, -0.022, -0.035);
     view.scale.setScalar(0.84);
-    grip(view, current, p.pequip.suit);
+    cuff=grip(view, current, p.pequip.suit);
     mode.worn.push(hand, view);
   }
-  const pack = group(body.spine, 'Personal equipment');
-  pack.scale.setScalar(body.motion ? 1 : body.height / 2.3);
-  for (const [i, slot] of ['suit', 'shieldgen', 'implant'].entries()) {
-    const item = p.pequip[slot];
-    if (!item) continue;
-    const y = 0.61 - 0.155 * i, depth = 0.44 + item.tier * 0.012;
-    beam(pack, ink, 0, y, depth / 2 + 0.09, 0.5, 0.147, depth - 0.12);
-    beam(pack, grade(item), -0.17, y, depth + 0.044, 0.09, 0.085, 0.034, 0, true);
-    for (let j = 0; j <= item.tier; j++)
-      beam(pack, grade(item), -0.07 + j * 0.044, y, depth + 0.045, 0.023, 0.08, 0.035, 0, true);
-  }
-  bake(pack); mode.worn.push(pack);
+  dressArmor(mode.pmesh,{gear:p.pequip,look:p.look,universe:mode.game.U,cuff,
+    hp:mode.me ? mode.me.hp/mode.ps.hpMax : p.hp});
 }
 
 // Move the visual carriage only. Damage and projectile origins are unchanged.

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { loadHeroes } from '../../../src/heroes.js';
 import { crewView } from '../../../src/crew-view.js';
 import { cuts, marks, identity } from '../../../src/head-sculpt.js';
+import { materials } from '../../../src/suit-material.js';
 import { helmets } from '../../../src/headgear.js';
 import { Comms } from '../../../src/comms.js';
 import { lines } from '../../../src/voice-cues.js';
@@ -25,10 +26,16 @@ resize();
 window.addEventListener('resize',resize);
 const g={renderer,U:genUniverse('STARWARD'),mode:{},settings:{alienVol:.6},audio:{vol:1},ui:{modal:'dialog'}};
 const comms=new Comms(g);
-let npc,back=false;
+let npc,back=false,full=true;
 function inspect() {
   const item=$('helmet').value;
-  g.ui.crewView.inspect(item?{base:item,tier:4}:null,back ? Math.PI+.28 : .235);
+  const suit=item?{base:item,tier:4}:null;
+  const gear=suit?{suit,shieldgen:{tier:3},implant:{tier:2}}:{};
+  const look={badge:$('badge').value,finish:$('finish').value};
+  $('visor').disabled=!suit;
+  $('zoom').textContent=full?'Close-up':'Full body';
+  g.ui.crewView.inspect($('visor').checked?suit:null,back ? Math.PI+.28 : .235,
+    {full,gear,look,hp:Number($('health').value)});
   $('turn').textContent=back?'Face front':'Turn around';
 }
 function dress() {
@@ -80,12 +87,18 @@ async function boot() {
   for (const key of cuts) $('cut').add(new Option('Hair · '+key,key));
   for (const key of [...marks,'none']) $('mark').add(new Option('Markings · '+key,key));
   $('cut').onchange=$('mark').onchange=()=>{
-    $('helmet').value='';
+    $('visor').checked=false;
+    full=false;
     back=false;
     dress();
   };
   for (const key of helmets) $('helmet').add(new Option(key,key));
-  $('helmet').onchange=inspect;
+  for (const key of materials) $('finish').add(new Option(key,key));
+  for (const f of g.U.factions) $('badge').add(new Option(f.name,String(f.id)));
+  $('helmet').value='Flight Suit';
+  $('badge').value='3';
+  for (const name of ['helmet','badge','health','finish','visor']) $(name).onchange=inspect;
+  $('zoom').onclick=()=>{full=!full;inspect();};
   $('turn').onclick=()=>{back=!back;inspect();};
   select();
   $('play').disabled=false;

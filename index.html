@@ -297,6 +297,10 @@ a{color:var(--acc)}
 }
 /* Crew conversations keep the watch paused while the speaker gestures. */
 #ui:has(.crew-dialog) #hud{visibility:hidden}
+.crew-dialog.fitting .dt{min-height:0;font-size:16px;margin:14px 0}
+.crew-dialog.fitting .acts button:nth-child(n){grid-column:auto}
+.crew-dialog.fitting .acts button:nth-last-child(3):nth-child(odd){grid-column:1/-1}
+.crew-dialog.fitting .acts button:nth-last-child(2){text-align:center}
 #overlay:has(.crew-dialog){justify-content:flex-end;padding:3vw 5vw;background:linear-gradient(90deg,transparent 35%,#07101bd9 72%);backdrop-filter:none}
 .panel.dlg.crew-dialog{width:min(47vw,640px);padding:clamp(16px,2.4vw,32px);background:#0c1929f5;border-color:#315170;border-radius:16px}
 .crew-dialog .dh{border-bottom:1px solid #254159;padding-bottom:14px}

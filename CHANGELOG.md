@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Armor and field equipment
+
+- Add four full-body armor variants, a matching first-person cuff and a modular ComfyUI backpack.
+- Save the captain's material finish and faction insignia under Character → Appearance. Inspect the suit from the front and back.
+- Show health-based scratches, scorching and warning lights on equipped armor. Preserve crew duty markings, stats and existing saves.
+- Include the Blender source, expanded offline studio, equipment checks and roadmap.
+
 ## Unreleased — Faces and field helmets
 
 - Bring the same character identity to conversations and on-foot scenes with new Blender head meshes, hair, markings and alien features.
@@ -94,6 +101,13 @@
 - Add 72 Blender actions to the eight crew models, with seated meals, bunk rest, console work, repairs, inventory checks and conversation gestures.
 - Bring the same tools and tablets to staffed shelters. Talk to a crew member in an animated close-up while the world stays paused.
 - Add adjustable seats, open occupied berths and a crew mode for the offline animation viewer.
+
+## Unreleased — Armor and field equipment
+
+- Add four full-body armor variants, a matching first-person cuff and a modular ComfyUI backpack.
+- Save the captain's material finish and faction insignia under Character → Appearance. Inspect the suit from the front and back.
+- Show health-based scratches, scorching and warning lights on equipped armor. Preserve crew duty markings, stats and existing saves.
+- Include the Blender source, expanded offline studio, equipment checks and roadmap.
 
 ## Unreleased — Faces and field helmets
 

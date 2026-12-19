@@ -5,6 +5,7 @@ import { voiceFor } from './voice-style.js';
 import { performance, lipPose, stresses, accentAt } from './expression.js';
 import { portraitFace } from './portrait-face.js';
 import { syncHelmet } from './headgear.js';
+import { dressArmor } from './armor.js';
 import { crewPose } from './crew-poses.js';
 
 // A presentation rig keeps the actual worker, watch clock and path paused
@@ -38,12 +39,18 @@ export function crewView(game, c, hail=false) {
   const face=portraitFace(body,sp,c.seed,false,c.look);
   const u=body.userData, voice=voiceFor(c);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let time=0, idle=0, reply=null;
+  let time=0, idle=0, reply=null, full=false;
+  const outfit=c.kit?.suit || (['soldier','gunner'].includes(c.role) ? {base:'Combat Armor'} : null);
+  if (outfit) dressArmor(body,{gear:{suit:outfit},universe:game.U,faction:c.faction,pack:false,hp:c.condition});
   const view = {
-    inspect(suit,yaw=.235) {
+    inspect(suit,yaw=.235,options) {
       u.appearance ??= face;
       syncHelmet(body,suit);
       body.rotation.y=yaw;
+      if (options) {
+        full=options.full;
+        dressArmor(body,{universe:game.U,...options});
+      }
     },
     expression:performance(c),
     action:'Listen',
@@ -60,13 +67,14 @@ export function crewView(game, c, hail=false) {
       time+=dt;
       const upright = innerWidth<=700 && innerHeight>=innerWidth;
       const aspect = innerWidth/innerHeight;
-      const span = upright ? Math.max(2.55,1.35/aspect) : Math.max(1.46,1.96/aspect);
+      const span = full ? (upright ? Math.max(6.46,2.06/aspect) : Math.max(2.81,3.72/aspect)) : upright ? Math.max(2.55,1.35/aspect) : Math.max(1.46,1.96/aspect);
       const shift = upright ? 0 : span*aspect*.235;
       camera.left = -span*aspect/2 + shift;
       camera.right = span*aspect/2 + shift;
       camera.top = span/2;
       camera.bottom = -span/2;
-      camera.position.set(0,upright ? 2.01-.28*span : 1.88,-5);
+      const target=full?1.23:upright?2.01:1.88;
+      camera.position.set(0,upright ? target-.28*span : target,-5);
       camera.lookAt(0,camera.position.y,0);
       camera.updateProjectionMatrix();
 
