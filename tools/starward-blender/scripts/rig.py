@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from combat import ACTIONS, FALLS, combat
 from living import LIFE, SEATED, living
 from wildlife import Wildlife, EVENTS
+from traversal import TRAVERSAL, mantle
 
 # Rest landmarks in a 2.3-unit Y-up frame. Left is the wearer's left (-X).
 #           hip x/z, shoulder x/y, elbow x/y, wrist x/y/z, armpit, arm release angle
@@ -32,7 +33,7 @@ GAITS = {'Walk': (22, 1.672, .50, .145), 'Jog': (18, 3.6, .22, .265),
          'Sprint': (14, 5.6, .145, .355), 'Back': (22, -1.45, .50, .16),
          'StrafeL': (20, 1.16, .31, .12), 'StrafeR': (20, 1.16, .31, .12),
          'TurnL': (20, .53, .50, .09), 'TurnR': (20, .53, .50, .09)}
-FRAMES = {k:v[0] for k,v in GAITS.items()} | {'Idle': 84, 'Jump': 20, 'Land': 9} | ACTIONS | LIFE
+FRAMES = {k:v[0] for k,v in GAITS.items()} | {'Idle': 84, 'Jump': 20, 'Land': 9} | ACTIONS | LIFE | TRAVERSAL
 
 
 def skeleton(profile):
@@ -254,6 +255,8 @@ def build(folder, name, wild):
                 offset, pose = wild.pose(clip,i/frames)
             else:
                 y, pose = motion(clip,i/frames,profile)
+                if clip=='Mantle':
+                    y, pose = mantle(i/frames,profile,pose)
                 if clip in LIFE:
                     y, pose = living(clip,i/frames,profile,pose)
                 if clip in ACTIONS:
@@ -314,7 +317,7 @@ def build(folder, name, wild):
         for curve in act.fcurves:
             for k in curve.keyframe_points:
                 k.interpolation = 'LINEAR'
-            if clip not in ACTIONS and clip not in EVENTS and clip not in ('Jump','Land'):
+            if clip not in ACTIONS and clip not in EVENTS and clip not in TRAVERSAL and clip not in ('Jump','Land'):
                 curve.modifiers.new('CYCLES')
     controls.action = bpy.data.actions['Walk']
     scene.frame_set(3)

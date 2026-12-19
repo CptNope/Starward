@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { Q } from './quality.js';
 import { PROFILES, loft, wing } from './geo.js';
 import { combatPose } from './combat.js';
+import { plantFeet, handhold } from './contacts.js';
 import { playMotion } from './motion.js';
 import { heroCharacter, heroRig, heroAvailable } from './heroes.js';
 
@@ -360,6 +361,8 @@ export function animateCharacter(ch, dt, state = {}) {
   if (u.motion) playMotion(u, dt, state, ch.rotation.y);
   else fallbackPose(u, dt, state);
   combatPose(u, dt, state);
+  if (state.climb) handhold(ch,state.climb);
+  else if (state.terrain && state.grounded!==false) plantFeet(ch,state.terrain);
 }
 
 function fallbackPose(u, dt, { speed = 0, pitch = 0, forward = 1, right = 0, grounded = true }) {
@@ -374,6 +377,13 @@ function fallbackPose(u, dt, { speed = 0, pitch = 0, forward = 1, right = 0, gro
   u.hipL.rotation.set(swing * forward + P.jump*.6, 0, -.04 + swing * right);
   u.hipR.rotation.set(-swing * forward + P.jump*.16, 0, .04 - swing * right);
   if (u.kneeL) { u.kneeL.rotation.x = -amp * (0.08 + 0.85 * Math.max(0, c)); u.kneeR.rotation.x = -amp * (0.08 + 0.85 * Math.max(0, -c)); }
+  u.hips.position.x = u.hips.position.z = 0;
+  if (u.kneeL) {
+    u.kneeL.rotation.y = u.kneeL.rotation.z = u.kneeR.rotation.y = u.kneeR.rotation.z = 0;
+    u.elL.rotation.y = u.elL.rotation.z = u.elR.rotation.y = u.elR.rotation.z = 0;
+    u.handL.quaternion.identity();
+    u.handR.quaternion.identity();
+  }
   u.hips.position.y = 0.95 * (u.height / 2.3) + s * s * 0.05 * amp - 0.03 * amp;
   // spine: twist against the stride, lean into a run, breathe at rest
   u.spine.rotation.set(0.12 * amp + a * 0.06 - a * pitch * 0.25, 0.1 * amp * s * (1 - a) - a * 0.18, 0);

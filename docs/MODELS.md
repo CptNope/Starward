@@ -269,7 +269,9 @@ For other games, `tools/model-pipeline/blender/auto_rig.py` rigs and animates a 
 scratch, `rig_to_skeleton.py` reuses an existing skeleton's clips, and `edit_model.py` cleans
 models up in Blender.
 
-For Starward humanoids, use the [Blender skill](../tools/starward-blender/SKILL.md) after the static optimization step. It builds a role-specific armature, bakes eleven movement, thirteen combat and nine living crew actions and reuses the existing PBR textures. In Three.js, `heroCharacter` clones the rig and `src/motion.js` blends clips using resolved movement, yaw and vertical velocity. Preserve the rest pose, joint names and independent weapon and pack attachments when editing.
+For Starward humanoids, use the [Blender skill](../tools/starward-blender/SKILL.md) after the static optimization step. It builds a role-specific armature, bakes eleven movement, thirteen combat, nine living crew and one climbing action, and reuses the existing PBR textures. In Three.js, `heroCharacter` clones the rig and `src/motion.js` blends clips using resolved movement, yaw and vertical velocity. Preserve the rest pose, joint names and independent weapon and pack attachments when editing.
+
+The [terrain workflow](../tools/starward-blender/SKILL.md#terrain-contacts) keeps the Mantle pose in Blender. In the game, `src/climb.js` moves the actor and `src/contacts.js` sets wrist and foot targets. Keep displacement out of the clip to avoid double travel.
 
 ## How each set fits in
 

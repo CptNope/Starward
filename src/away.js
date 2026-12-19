@@ -93,7 +93,7 @@ export function down(m, a) {
   injured(a.npc);
   a.target = null;
   a.hp = 0;
-  a.fall = startFall(a.mesh, 'Down');
+  a.fall = startFall(a.mesh, 'Down',m.env);
   m.game.ui.toast(a.npc.name + ' is down · use a medkit nearby or dock for treatment', '#ff9966');
 }
 
@@ -193,7 +193,7 @@ export function updateCompanion(m, a, dt) {
       }
     }
   }
-  animateCharacter(a.mesh, dt, { ...travel(a.mesh, dt, a.pos.x-x, a.pos.z-z), aim: t || reload ? 1 : 0, reload, weapon: item, pitch, kick });
+  animateCharacter(a.mesh, dt, { ...travel(a.mesh, dt, a.pos.x-x, a.pos.z-z), terrain:m.env.type==='ground' ? m.env.height : null, aim: t || reload ? 1 : 0, reload, weapon: item, pitch, kick });
   a.npc.condition = a.hp / a.hpMax;
 }
 

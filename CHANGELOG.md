@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Terrain contacts and climbing
+
+- Climb marked cargo platforms at landing pads, camps and ruins using Jump. The captain stows the weapon, braces on the rim and steps onto the deck.
+- Adjust jointed legs and boots to the ground under each foot. Align wildlife, falls and companion knockdowns with slopes.
+- Add Mantle to the eight Blender rigs and a terrain mode to the offline animation viewer.
+
 ## Unreleased — Wildlife
 
 - Give all seven creature types distinct Blender movement cycles, attacks, flinches and deaths. Animals stop to feed, flyers glide and ruin guardians stand watch.

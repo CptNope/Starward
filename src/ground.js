@@ -19,7 +19,7 @@ import { baseAt, baseFloor, inside } from './bases.js';
 import { baseWatch } from './base-watch.js';
 import { buildShelter } from './base-art.js';
 import { retire } from './loadout.js';
-import { dressLanding } from './landing.js';
+import { dressLanding, buildLedges } from './landing.js';
 export { PAD_LIMIT, PAD_CLEAR };
 
 export function makeGroundEnv(game, sys, planet, site = null) {
@@ -55,7 +55,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
   const addCircle = (x, z, rad) => { const c = { x, z, r: rad }; circles.push(c); const k = `${Math.floor(x / 20)},${Math.floor(z / 20)}`; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(c); };
   const collide = (pos, rad) => {
     for (const b of boxes) {
-      if (pos.y > b.top || b.bottom !== undefined) continue;
+      if (pos.y > b.top || (b.ledge && pos.y >= b.top-.001) || b.bottom !== undefined) continue;
       const cx = clamp(pos.x, b.minX, b.maxX), cz = clamp(pos.z, b.minZ, b.maxZ);
       const dx = pos.x - cx, dz = pos.z - cz, d2 = dx * dx + dz * dz;
       if (d2 < rad * rad) {
@@ -96,7 +96,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
   };
 
   const env = {
-    surface, base, scenery: [], sheltered: pos => inside(env.base,pos),
+    surface, base, ledges: [], scenery: [], sheltered: pos => inside(env.base,pos),
     type: 'ground', level, gravity: planet.gravity, hazard: biome.hazard, bound: SIZE / 2 - 30, height, collide, blocksShot,
     title: `${planet.name} — ${biome.name} world · Threat ${planet.hostility}`, actors: [], crates: [], deposits: [], planet, biome,
     onExit: (mode) => game.leaveSurface(mode),
@@ -177,6 +177,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     const terminals = env.towns.map(town => buildTown(scene, town, env, game, boxes));
     for (const [i, s] of sites.entries()) if (s.kind !== 'faction')
       buildSite(scene, s, env, stream(`site-${i}`), U, P, sys, boxes);
+    buildLedges(scene,env,boxes);
     env.watch = baseWatch(scene,game,env);
     const permanent = boxes.length;
     env.refreshBase = () => {

@@ -58,7 +58,7 @@ for (const s of U.systems) {
       env.build({add(){}})
       assert.deepEqual(scan,env.deposits.map(d=>[d.pos.x,d.pos.z,d.commodity,d.amount]),planet.name+' survey')
       const signature = {
-        sites: env.sites, pad: env.pad, deposits: env.deposits, crates: env.crates,
+        ledges: env.ledges, sites: env.sites, pad: env.pad, deposits: env.deposits, crates: env.crates,
         zones: env.zones, formations: env.formations,
         actors: env.actors.map(a => [a.pos, a.kind, a.seed, a.npc?.name, a.team, a.level])
       }

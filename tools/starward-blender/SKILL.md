@@ -1,6 +1,6 @@
 ---
 name: starward-blender
-description: Rig Starward humanoid and wildlife GLBs, edit Blender skin weights, locomotion, combat, death and living crew actions, bake game-ready character files and verify them in Three.js. Use for wildlife, crew, player or NPC animation work on the Starward repository.
+description: Rig Starward humanoid and wildlife GLBs, edit Blender skin weights, locomotion, combat, death, living crew and terrain-aware climbing actions, bake game-ready character files and verify them in Three.js. Use for wildlife, crew, player or NPC animation work on the Starward repository.
 ---
 
 # Starward Blender
@@ -37,7 +37,7 @@ finally { Remove-Item Env:SAMPLE_BLEND }
 
 [combat.py](scripts/combat.py) solves the elbows and wrists using each role’s A-pose lengths. It defines three Aim and three Fire actions, ReloadMag, ReloadCell, Bash, Hit, DeathFront, DeathBack and Down. The 30 fps timelines start at frame 1. Bash makes contact at frame 9. Keep that contact aligned with bashImpact in src/combat.js.
 
-The exporter writes upper-body rotations only for grip, recoil, reload and bash. Hit supplies relative spine and head rotation. Falls use full-body rotations and pelvis translation, including a floor correction sampled from the skinned mesh. Inspect heel contact and rigid pack clearance in both directions. After editing a fall manually, check the final height again before sampling. Keep Down distinct from terminal deaths for companion rescue. A full bake includes 33 actions per role.
+The exporter writes upper-body rotations only for grip, recoil, reload and bash. Hit supplies relative spine and head rotation. Falls use full-body rotations and pelvis translation, including a floor correction sampled from the skinned mesh. Inspect heel contact and rigid pack clearance in both directions. After editing a fall manually, check the final height again before sampling. Keep Down distinct from terminal deaths for companion rescue. A full bake includes 34 actions per role.
 
 From the repository root, run `node tools/starward-blender/scripts/preview.mjs dist/combat-preview.html` with dist present. Open that self-contained file and scrub the combat clips. The preview reads the shipped GLBs from models and uses a plain weapon. Check the actual equipped weapon, reload timer and first-person camera in the game as well.
 
@@ -66,6 +66,14 @@ node tools/starward-blender/scripts/build.mjs --wildlife dist/fauna-pass crawler
 - Match both ends of Idle, Walk, Hunt and Feed. The golem uses Guard in place of Feed. The flyer also has Glide. Check the end of Death on a flat floor and the clearance under a diving flyer. Manual edits need a new contact check.
 
 Copy the reviewed GLBs to models. Run `node tests/wildlife.mjs` and `node tools/starward-blender/scripts/preview.mjs --wildlife dist/wildlife.html`. Open the local viewer and scrub each action. Rebuild the game, serve dist on port 8766 and run `python tests/wildlife-test.py` with Chrome and Playwright.
+
+## Terrain contacts
+
+[traversal.py](scripts/traversal.py) keys Mantle from frame 1 to 37 at 30 fps. Keep the character in place. The game supplies vertical travel and movement over the rim in src/climb.js. Keep the hip, knee, boot, shoulder, elbow and wrist names intact. The two-bone solver in src/contacts.js reads their rest lengths after applying the clip.
+
+- Build the humanoid rigs in a fresh stage. Check the crouch, torso lean, staggered knee lift and recovery in the Action Editor. Preserve the full-body tracks. This action plays once.
+- Review the exported GLBs with `node tools/starward-blender/scripts/preview.mjs --terrain dist/terrain.html`. Inspect both palms from frames 8 through 16, leg clearance around frame 19 and lead boot contact near frame 26. Check the side view and orbit around the backpack. The viewer also samples uphill, downhill and cross-slope movement and three falls.
+- Run `node tests/contacts.mjs` and `node tests/motion.mjs`. Serve the rebuilt game and run `python tests/contacts-test.py`. Verify that stepping off returns to ground movement, a normal jump still works, and the weapon returns after climbing. Keep platform collisions, input and duration identical across presets.
 
 ## Review in game
 

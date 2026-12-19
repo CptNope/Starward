@@ -16,6 +16,7 @@ export function face(ch, yaw, dt) {
   ch.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-13 * dt));
 }
 
+export const traversalClips = ['Mantle'];
 export const lifeClips = ['Sit','Eat','Drink','Sleep','Console','Repair','Inspect','Talk','Listen'];
 export const clips = ['Idle', 'Walk', 'Jog', 'Sprint', 'Back', 'StrafeL', 'StrafeR', 'TurnL', 'TurnR', 'Jump', 'Land'];
 
@@ -31,7 +32,8 @@ export function animator(root, animations) {
   }
   const combat = Object.fromEntries(animations.filter(c => combatClips.includes(c.name)).map(c => [c.name,c]));
   const life = Object.fromEntries(animations.filter(c => lifeClips.includes(c.name)).map(c => [c.name,c]));
-  return { mixer, actions, combat, life, samples:{}, phase: 0, landing: 0, air: false, restore: [] };
+  const traversal = Object.fromEntries(animations.filter(c => traversalClips.includes(c.name)).map(c => [c.name,c]));
+  return { mixer, actions, combat, life, traversal, samples:{}, phase: 0, landing: 0, air: false, restore: [] };
 }
 
 export function playMotion(u, dt, { speed = 0, forward = 1, right = 0, grounded = true, velocity = 0 }, yaw) {

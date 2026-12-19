@@ -65,8 +65,11 @@ for (const plan of Object.keys(manifest.creatures)) {
     }
     assert.ok(glides>0);
   }
-  const f=startFall(ch,'DeathFront');
+  const height=(x,z)=>.24*x-.17*z;
+  const f=startFall(ch,'DeathFront',{type:'ground',height});
   for(let i=0;i<40;i++) fallPose(f,.04);
+  near(new THREE.Vector3(0,1,0).applyQuaternion(ch.quaternion)
+    .dot(new THREE.Vector3(-.24,1,.17).normalize()),1);
   near(rig.actions.Death.weight,1);
   near(rig.actions.Death.time,1.2);
   applyPreset(0);

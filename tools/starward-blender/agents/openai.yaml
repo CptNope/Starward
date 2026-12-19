@@ -1,4 +1,4 @@
 interface:
   display_name: "Starward Blender"
-  short_description: "Fit Starward crew and wildlife rigs and bake actions"
+  short_description: "Rig Starward crew and wildlife, fit terrain contacts"
   default_prompt: "Use $starward-blender to refine a Starward character or wildlife rig, bake its actions, and verify the result in Three.js."

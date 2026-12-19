@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { nearTrail } from './trails.js';
 import { mat, bake } from './models.js';
 
 // One lit batch and one emissive batch for the pad and trail furniture.
@@ -45,5 +46,57 @@ export function dressLanding(scene, env) {
     }
   }
   g.name = 'Landing apron';
+  scene.add(bake(g));
+}
+
+// Mark all four usable edges with the same amber lip and paired lights.
+// Geometry, collision, handholds and the walkable top share one footprint.
+export function buildLedges(scene, env, boxes) {
+  const g=new THREE.Group();
+  const dark=mat(0x182634), frame=mat(0x485f71), rim=mat(0xffb443);
+  const light=mat(0x85faff,{emissive:0x4aedff,ei:1.4});
+  const part=(x,y,z,w,h,d,m,yaw=0)=>{
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+    mesh.position.set(x,y,z); mesh.rotation.y=yaw; g.add(mesh);
+  };
+  function platform(x,z,ruin=false) {
+    const y=env.height(x,z), top=y+1.35;
+    const b={minX:x-1.6,maxX:x+1.6,minZ:z-1.6,maxZ:z+1.6,top,ledge:true};
+    env.ledges.push(b); boxes.push(b);
+    const skin=ruin ? mat(0x897a6c,{metal:0,rough:1}) : frame;
+    part(x,y+.6,z,3.04,1.32,3.04,dark);
+    part(x,top-.07,z,3.2,.14,3.2,skin);
+    part(x,top-.18,z,3.18,.085,3.18,rim);
+    part(x,top-.015,z,2.74,.036,2.74,dark);
+    for (let i=0;i<4;i++) {
+      const a=i*Math.PI/2, s=Math.sin(a), c=Math.cos(a);
+      function strip(u,v,h,w,d,t,m) {
+        part(x+u*c+v*s,y+h,z-u*s+v*c,w,t,d,m,a);
+      }
+      strip(0,1.54,.61,2.47,.085,.85,skin);
+      strip(0,1.59,.97,1.24,.04,.12,dark);
+      strip(0,1.6,1.23,1.34,.035,.07,rim);
+      for (const sign of [-1,1]) {
+        strip(sign*.87,1.59,.96,.17,.055,.06,light);
+        strip(sign*.40,1.48,1.35,.45,.18,.014,rim);
+        strip(sign*1.38,1.45,.58,.24,.25,1.16,skin);
+      }
+    }
+  }
+  // Leave both coastal paths and their roadside lights unobstructed.
+  for (const [dx,dz] of [[-10,0],[0,-10],[0,10],[10,0],[-7,-7],[-7,7],[7,-7]]) {
+    const x=env.pad.x+dx, z=env.pad.z+dz;
+    if (!nearTrail(env.trails,x,z,5)) { platform(x,z); break; }
+  }
+  for (const site of env.sites) if (site.kind==='ruins' || site.kind==='pirate') {
+    for (const dx of [-9,9]) {
+      const x=site.x+dx, z=site.z;
+      if (nearTrail(env.trails,x,z,5) ||
+          boxes.some(b=>x>b.minX-3 && x<b.maxX+3 && z>b.minZ-3 && z<b.maxZ+3) ||
+          [...env.actors,...env.crates].some(a=>Math.hypot(a.pos.x-x,a.pos.z-z)<3.6)) continue;
+      platform(x,z,site.kind==='ruins');
+    }
+  }
+  g.name='Climbable cover';
   scene.add(bake(g));
 }

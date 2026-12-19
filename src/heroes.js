@@ -8,7 +8,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { combatClips } from './combat.js';
-import { animator, clips, lifeClips } from './motion.js';
+import { animator, clips, lifeClips, traversalClips } from './motion.js';
 import { wildlifeClips, wildAnimator } from './wildlife.js';
 import { Q } from './quality.js';
 
@@ -29,7 +29,7 @@ export function loadHeroes(base = 'models/') {
           !wildlifeClips(key).every(name=>gltf.animations.some(a=>a.name===name))))
         throw Error('Incomplete wildlife rig');
       const animated = set === 'characters' && mesh.isSkinnedMesh;
-      if (animated && (![...clips,...combatClips,...lifeClips].every(k => gltf.animations.some(a => a.name === k)) ||
+      if (animated && (![...clips,...combatClips,...lifeClips,...traversalClips].every(k => gltf.animations.some(a => a.name === k)) ||
           !['hips','spine','head','hipL','hipR','kneeL','kneeR','bootL','bootR','shL','shR','elL','elR','handL','handR']
             .every(k => mesh.skeleton.getBoneByName(k)))) throw Error('Incomplete crew rig');
       (sets[set][key] ||= []).push({ rig: animated || animal ? gltf : null, geometry: mesh.geometry, material: mesh.material, size: mesh.geometry.boundingBox.getSize(new THREE.Vector3()), file: f });

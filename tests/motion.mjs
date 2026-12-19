@@ -195,4 +195,4 @@ assert.deepEqual([.7,1.9,4.25,5.9,8.8].map(t=>mealAt(t)[0]),['Sit','Eat','Sit','
 for (const name of lifeClips) crewPose(low,.03,{},name,.7);
 crewPose(low,.03,{},null,0);
 near(low.userData.hips.rotation.x,0);
-console.log('PASS 8 Blender rigs, 264 actions, contact, props, transitions, locomotion, combat and Low');
+console.log('PASS 8 Blender rigs, 272 actions, contact, props, transitions, locomotion, combat and Low');

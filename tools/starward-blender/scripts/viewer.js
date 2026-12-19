@@ -7,23 +7,25 @@ import { genUniverse } from '../../../src/gen/universe.js';
 import { lifeClips } from '../../../src/motion.js';
 import { crewPose, seated } from '../../../src/crew-poses.js';
 import { combatClips, samplePose } from '../../../src/combat.js';
+import { buildLedges } from '../../../src/landing.js';
+import { climbPosition, edgeAt, climbDuration } from '../../../src/climb.js';
 import { startFall, fallPose, resetFall } from '../../../src/falls.js';
 
 const $ = id => document.getElementById(id);
-const {characters,assets,crew,wildlife} = window.models;
-const labels = crew ? ['Sitting','Eating','Drinking','Sleeping','Console duty','Repairs','Inventory','Talking','Listening'] : ['Compact grip','Rifle grip','Heavy grip','Compact recoil','Rifle recoil','Heavy recoil',
+const {characters,assets,crew,wildlife,terrain} = window.models;
+const labels = terrain ? ['Climb','Uphill','Downhill','Cross slope','Fall forward','Fall backward','Downed'] : crew ? ['Sitting','Eating','Drinking','Sleeping','Console duty','Repairs','Inventory','Talking','Listening'] : ['Compact grip','Rifle grip','Heavy grip','Compact recoil','Rifle recoil','Heavy recoil',
   'Magazine reload','Power cell reload','Weapon bash','Hit reaction','Backward fall','Forward fall','Crew down'];
 const roles = wildlife ? Object.keys(characters) : ['captain','engineer','soldier','pilot','scientist','smuggler','medic','ranger'];
 for (const k of roles) $('role').add(new Option(k[0].toUpperCase()+k.slice(1),k));
 function selectActions() {
   const role = $('role').value, selected = $('action').value;
-  const names = wildlife ? wildlifeClips(role) : crew ? lifeClips : combatClips;
+  const names = terrain ? ['Mantle','Uphill','Downhill','Cross','DeathFront','DeathBack','Down'] : wildlife ? wildlifeClips(role) : crew ? lifeClips : combatClips;
   const wildLabels = {Walk:role==='flyer'?'Flight':role==='floater'?'Drift':'Patrol',
     Hunt:'Pursuit', Attack:({beast:'Charge',raptor:'Bite',crawler:'Sting',spider:'Pounce',
       golem:'Slam',floater:'Tendril strike',flyer:'Dive'})[role]};
   $('action').replaceChildren();
   names.forEach((k,i)=>$('action').add(new Option(wildlife ? wildLabels[k] || k : labels[i],k)));
-  $('action').value=names.includes(selected) ? selected : wildlife ? 'Hunt' : crew ? 'Drink' : 'ReloadMag';
+  $('action').value=names.includes(selected) ? selected : terrain ? 'Mantle' : wildlife ? 'Hunt' : crew ? 'Drink' : 'ReloadMag';
 }
 selectActions();
 
@@ -63,7 +65,14 @@ async function boot() {
     }
     scene.add(rest);
   }
-  let actor, clip, duration, time, fall, angle=-1, drag=null, playing=false;
+  const ground={type:'ground',ledges:[],sites:[],pad:{x:10,z:-1.6},height:()=>0,blocksShot:()=>false};
+  let climb;
+  if (terrain) {
+    buildLedges(rest,ground,[]);
+    climb=edgeAt(ground,new T.Vector3(0,0,.55),0);
+    scene.add(rest);
+  }
+  let actor, clip, duration, time, fall, angle=terrain ? -2.06 : -1, drag=null, playing=false;
   function toggle(on) { playing=on; $('toggle').textContent=on?'Pause':'Play'; }
   function pick() {
     const role=$('role').value;
@@ -71,7 +80,7 @@ async function boot() {
     if (actor) scene.remove(actor);
     if (!actors.has(role)) {
       const c=wildlife ? buildCreature(7,1,role) : buildCharacter(U.species[role==='ranger'?1:0],7,0x47768f,{
-        role:role==='ranger'?'scientist':role,companion:true,unarmed:crew});
+        role:role==='ranger'?'scientist':role,companion:true,unarmed:crew || terrain});
       c.scale.setScalar(2.3/c.userData.height);
       actors.set(role,c);
     }
@@ -79,17 +88,24 @@ async function boot() {
     scene.add(actor);
     clip=$('action').value;
     const u=actor.userData;
-    if (crew) {
+    if (terrain) {
+      actor.position.set(0,0,0);
+      rest.visible=clip==='Mantle';
+      const grade=clip==='Uphill'?-.32:clip==='Downhill' ? .32 : 0;
+      const bank=rest.visible || grade ? 0 : .36;
+      ground.height=(x,z)=>x*bank+z*grade;
+      grid.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(-bank,1,-grade).normalize());
+    } else if (crew) {
       rest.visible=seated(clip) || clip==='Sleep';
       rest.scale.z=clip==='Sleep' ? 3.65 : 1;
       rest.position.z=clip==='Sleep' ? 0 : .085;
       actor.position.y=clip==='Sleep' ? .51 : 0;
       if (clip==='Sleep') angle=-1.33;
     } else if (!wildlife) u.gun.visible=true;
-    if (!wildlife) for (let i=0;i<35;i++) animateCharacter(actor,1/30,{aim:1});
-    duration=wildlife ? u.wild.actions[clip].getClip().duration : (crew ? u.motion.life : u.motion.combat)[clip].duration;
+    if (!wildlife) for (let i=0;i<35;i++) animateCharacter(actor,1/30,terrain ? {} : {aim:1});
+    duration=terrain && !u.motion.combat[clip] ? (clip==='Mantle' ? climbDuration : 22/30) : wildlife ? u.wild.actions[clip].getClip().duration : (crew ? u.motion.life : u.motion.combat)[clip].duration;
     time=0;
-    fall=['DeathFront','DeathBack','Down'].includes(clip) ? startFall(actor,clip) : null;
+    fall=['DeathFront','DeathBack','Down'].includes(clip) ? startFall(actor,clip,terrain ? ground : null) : null;
     $('label').textContent=$('role').selectedOptions[0].text+' · '+$('action').selectedOptions[0].text;
     draw();
   }
@@ -97,13 +113,23 @@ async function boot() {
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if (r.domElement.width!==Math.floor(w*r.getPixelRatio()) || r.domElement.height!==Math.floor(h*r.getPixelRatio())) r.setSize(w,h,false);
     const role=actor.userData.plan;
-    const top=wildlife ? Math.max(role==='flyer'?1.48:1.94, (role==='beast'?3.2:2.64)*h/w) : Math.max(1.62,1.65*h/w);
+    const climbing=terrain && clip==='Mantle';
+    const top=climbing ? Math.max(2.15,1.93*h/w) : wildlife ? Math.max(role==='flyer'?1.48:1.94, (role==='beast'?3.2:2.64)*h/w) : Math.max(1.62,1.65*h/w);
     cam.top=top; cam.bottom=-top; cam.right=top*w/h; cam.left=-cam.right;
     cam.updateProjectionMatrix();
     cam.position.set(6*Math.sin(angle),2.34,-6*Math.cos(angle));
-    cam.lookAt(0,1.09,0);
+    if (climbing) cam.position.y=3.45;
+    cam.lookAt(0,climbing ? 1.76 : 1.09,0);
     const t=Math.min(1,time/duration), u=actor.userData;
-    if (wildlife) sampleWild(u.wild,clip,t);
+    if (climbing) {
+      climbPosition(actor.position,climb,t);
+      animateCharacter(actor,0,{climb});
+    } else if (terrain && !fall) {
+      for (const a of Object.values(u.motion.actions)) a.weight=0;
+      u.motion.actions.Walk.weight=1;
+      u.motion.phase=t;
+      animateCharacter(actor,0,{speed:2.28,terrain:ground.height});
+    } else if (wildlife) sampleWild(u.wild,clip,t);
     else if (crew) crewPose(actor,0,{},clip,t*duration);
     else if (fall) { fall.age=0; fallPose(fall,t*duration); }
     else if (clip==='Hit') {

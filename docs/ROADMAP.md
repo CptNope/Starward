@@ -46,7 +46,7 @@
 - [x] Animation 4 · Seat crew for meals, animate bunk rest and give ship and base workers task-specific motions
 - [x] Animation 4 · Animate speaking and listening in a paused crew conversation
 - [x] Animation 5 · Give wildlife distinct gaits, feeding, flight and attack sequences
-- [ ] Animation 6 · Add per-foot terrain placement, hand contacts and climbing
+- [x] Animation 6 · Add per-foot terrain placement, hand contacts and climbing
 - [ ] Animation 7 · Animate landing gear, ramps, controls and ship machinery
 - [ ] 0.20 · Prototype settlement emergencies and time-limited relief contracts
 
@@ -274,7 +274,7 @@ Existing saves import paid deliveries still in the 50-entry history, plus repair
 
 **Verification.** [Rig checks](../tests/motion.mjs) load the eight shipped GLBs, validate all 88 clips and sample both planted boots at 30 Hz on a flat walk. They also check independent playback, 30/60 Hz timing, late loading, gear and Low. [Chrome movement checks](../tests/motion-test.py) exercise keyboard input, jumps, landings and blocked steps. Crew integration covers Low, Medium, High and missing files.
 
-**Open work.** The fastest sideways, reverse and diagonal moves can still slide at the cadence cap. Check coat clearance during sharp turns and add slope-aware contacts in phase 6. Profile crowded towns on a physical phone. Settlement relief work stays on the existing economy track.
+**Open work.** The fastest sideways, reverse and diagonal moves can still slide at the cadence cap. Check coat clearance during sharp turns. Profile crowded towns on a physical phone. Settlement relief work stays on the existing economy track.
 
 ### Combat and defeat · Phase 3
 
@@ -286,7 +286,7 @@ Player defeat pulls the camera back for a 1.2-second fall and keeps the existing
 
 **Checks.** [Rig tests](../tests/motion.mjs) load all 192 actions, check the nine personal weapons, and measure floor contact after falls. [Chrome combat tests](../tests/combat-test.py) cover weapon swaps, melee, damage, death, cleanup and respawn on Medium and Low. [Crew tests](../tests/crew-test.py) check the downed pose and medkit rescue across all three presets and failed downloads.
 
-**Remaining work.** Keep slope-aware body placement on the Phase 6 list. Falls use a flat floor at the actor’s position, so a body can cross uneven terrain or nearby props. The first-person gun uses synchronized camera-space motion. Separate animated fingers, detachable magazines and ragdoll physics remain outside this pass.
+**Remaining work.** Phase 6 aligns falls to the local slope. A body can still cross nearby props or span a sharp ridge. The first-person gun uses synchronized camera-space motion. Separate animated fingers, detachable magazines and ragdoll physics remain outside this pass.
 
 ### Living crew · Phase 4
 
@@ -300,7 +300,7 @@ Player defeat pulls the camera back for a 1.2-second fall and keeps the existing
 
 **Conversation.** Talk opens a close-up of the same crew design. A reply triggers hand and head gestures, followed by listening and nodding. The watch and world clocks stay paused. These are text-driven gestures without voice or lip sync.
 
-**Verification.** The [rig checks](../tests/motion.mjs) validate all 33 actions per character, loop closure, sleep contact, prop visibility and return to standing. [Cabin tests](../tests/crew.mjs) cover 1,726 routes and [layout checks](../tests/cabin-plan.mjs) cover 102 player stations on eight hulls. The [living crew](../tests/living-test.py) and [crew integration](../tests/crew-test.py) browser runs passed on Low, Medium, High and missing model downloads. Medium also passed settlement resupply with a posted engineer. See the [Blender workflow](../tools/starward-blender/SKILL.md) for the offline viewer.
+**Verification.** The [rig checks](../tests/motion.mjs) cover the 33 original actions per character, loop closure, sleep contact, prop visibility and return to standing. [Cabin tests](../tests/crew.mjs) cover 1,726 routes and [layout checks](../tests/cabin-plan.mjs) cover 102 player stations on eight hulls. The [living crew](../tests/living-test.py) and [crew integration](../tests/crew-test.py) browser runs passed on Low, Medium, High and missing model downloads. Medium also passed settlement resupply with a posted engineer. See the [Blender workflow](../tools/starward-blender/SKILL.md) for the offline viewer.
 
 **Follow-up.** Check prop contact for unusually tall species and performance in a full dreadnought on physical mobile hardware.
 
@@ -314,7 +314,21 @@ Patrols alternate with feeding and rest. A flyer can glide between wingbeats. On
 
 **Verification.** The [wildlife checks](../tests/wildlife.mjs) sample all seven rigs, check loop seams and flat ground contact, and test evasion at four frame rates. The [browser encounter](../tests/wildlife-test.py) exercises feeding, impact, dodging, pursuit, hit reactions, death and cleanup across Low, Medium, High and a blocked download. The [Blender skill](../tools/starward-blender/SKILL.md#wildlife) includes the offline viewer and editing instructions.
 
-**Next.** Phase 6 covers per-foot terrain placement, hand contacts and climbing. Falls currently fit a flat plane at the actor’s feet. Check slopes, nearby rocks and fast turns first. Feeding is a visual routine and flight follows the ground path.
+**Scope.** Feeding is a visual routine and flight follows the ground path.
+
+### Terrain contacts and climbing · Phase 6
+
+![The captain bracing on the amber edge of a cargo platform](images/terrain-studio.jpg)
+
+**Try it.** Approach the centre of an amber-striped edge on the landing pad. Face the platform and press Jump when the Climb prompt appears. There are also platforms at camps and ruins where they fit. All four sides work. The two hands take weight on the rim, the leading boot plants on top and the trailing leg follows. Weapons stay lowered during the 1.2-second climb. Walk off to drop back to the ground.
+
+**Ground contact.** The captain, away team and nearby humanoids with articulated legs sample the surface at each foot. The pelvis and knees adjust while the boots follow the slope. Ground wildlife tilts with the terrain. Falls and companion knockdowns use the local slope without moving the actor’s position for loot or rescue. All eight character rigs include a new Blender Mantle action. The procedural player retains the same controls and timing.
+
+**Verification.** [Contact tests](../tests/contacts.mjs) check grip targets, the captain’s skinned mesh, slope alignment, rescue reset and blocked edges. [Browser tests](../tests/contacts-test.py) cover first and third person, all presets, missing character assets, stepping off, weapon suppression and defeat. The [terrain audit](../tests/terrain-audit.mjs) checked 154 planets in STARWARD across three presets. It caught an obstructed tidal shortcut before platform placement began reserving both coastal paths. [Open the Blender workflow](../tools/starward-blender/SKILL.md#terrain-contacts) to build the interactive preview.
+
+**Limits.** Climbing is player-controlled on marked platforms. Other characters navigate around them. Ground wildlife follows the slope as a whole. Low uses simplified joints and rigid legs on distant or non-player models. Very sharp terrain changes, bulky equipment and unusual body proportions can still cause clipping. First person follows the ascent with the weapon stowed.
+
+**Next.** Phase 7 covers landing gear, ramps, controls and ship machinery.
 
 ## Target trip
 

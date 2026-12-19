@@ -217,6 +217,8 @@ A station's shape tells you what it is before you read its name: a **Station** i
 
 Fly close to a planet (the prompt tells you how far you have to go) and press **L**. A **survey map** of the landing zone opens, with settlements, pirate camps and ruins marked. Click anywhere on it to choose where to set down, or pick a site from the list. Your ship then dives into the atmosphere and you watch it settle onto the pad; any key skips the touchdown. Terrain, props, outposts, wildlife and loot are all generated from the planet's seed.
 
+**Climb onto cover.** Look for a waist-high platform with amber stripes and cyan lights near the ship, at pirate camps or among ruins. Stand close to the middle of an edge and face it. When **Climb** appears, press **Space**, **A** on a controller or **JUMP** on touch. Your hands are busy for 1.2 seconds. Walk off the top to drop down. Jump works normally away from a marked edge.
+
 On Oceanic worlds the two trails start at the centre of the survey. Follow single cyan beacons over the dry ridge or double amber beacons across the shorter tidal flats. The shortcut has a timed surge and hunting wildlife. Both routes end at the ore vein beside the basalt arch. If your hold fills up, the remaining ore stays in the vein until you leave the surface.
 
 Orange survey circles mark local hazards. The on-foot HUD shows the distance, safe interval or exit warning. Active hazards interrupt shield recovery. Environmental Training reduces damage. The landing pad is sheltered.
@@ -551,7 +553,7 @@ Use **C + WASD** for a measured walk around the cabin or settlement. Release C t
 | F | Bash a nearby hostile with your weapon |
 | 1 / 2 | Switch weapon |
 | Hold C · Hold Shift | Walk · sprint |
-| Space | Jump |
+| Space | Jump or climb a marked edge |
 | E | Talk, loot, mine, use fixture or exit |
 | B | Enter cabin at landed hatch |
 | H | Medkit |

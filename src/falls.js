@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { incline } from './contacts.js';
+import { support } from './climb.js';
 import { sampleWild } from './wildlife.js';
 import { samplePose } from './combat.js';
 
@@ -7,19 +9,33 @@ const box = new THREE.Box3();
 
 // Store only visual state. Gameplay can remove the target immediately, even
 // if its final pose remains visible for several seconds.
-export function startFall(mesh, clip) {
+export function startFall(mesh, clip, env) {
   const u = mesh.userData;
   const bones = u.motion ? mesh.getObjectByProperty('isSkinnedMesh',true).skeleton.bones : [];
   const initial = bones.map(b => [b,b.quaternion.clone(),b.position.clone()]);
   const duration = u.wild?.actions.Death.getClip().duration || u.motion?.combat[clip].duration || .95;
   const start = u.body || u.hips;
-  return { mesh, clip, duration, initial, age:0, start:start.position.clone(), rotation:start.rotation.clone() };
+  const terrain = env?.type==='ground' && !support(env,mesh.position) ? env.height : null;
+  const pitch=mesh.rotation.x, bank=mesh.rotation.z;
+  return { mesh, terrain, pitch, bank, clip, duration, initial, age:0, start:start.position.clone(), rotation:start.rotation.clone() };
 }
 
 export function fallPose(f, dt) {
-  const { mesh, clip, initial } = f, u = mesh.userData;
+  const mesh = f.mesh, u = mesh.userData;
   f.age += dt;
   const p = Math.min(1, f.age/f.duration);
+  if (f.terrain) mesh.rotation.set(0,mesh.rotation.y,0,'YXZ');
+  applyFall(f,u,p,dt);
+  if (f.terrain) {
+    incline(mesh,f.terrain,1);
+    const w=smooth(p,0,.76);
+    mesh.rotation.x=f.pitch*(1-w)+mesh.rotation.x*w;
+    mesh.rotation.z=f.bank*(1-w)+mesh.rotation.z*w;
+  }
+}
+
+function applyFall(f,u,p,dt) {
+  const { mesh, clip, initial } = f;
   if (u.wild) return sampleWild(u.wild,'Death',p,p===1 ? 0 : dt);
   if (u.gun) u.gun.visible = p < .23;
   if (u.motion) {
@@ -52,6 +68,7 @@ export function fallPose(f, dt) {
 }
 
 export function resetFall(f) {
+  if (f.terrain) f.mesh.rotation.set(f.pitch,f.mesh.rotation.y,f.bank,'YXZ');
   const u = f.mesh.userData;
   for (const [b,q,pos] of f.initial) { b.quaternion.copy(q); b.position.copy(pos); }
   if (!u.motion) { u.hips.rotation.copy(f.rotation); u.hips.position.copy(f.start); }

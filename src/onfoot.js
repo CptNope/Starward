@@ -12,6 +12,8 @@ import { bashDuration, bashImpact, bashTarget, magazine, react, viewCombat } fro
 import { fallPose, startFall } from './falls.js';
 import { face, travel } from './motion.js';
 import { buildCharacter, animateCharacter, muzzleWorld, glowSprite, mat, disposeTree } from './models.js';
+import { incline } from './contacts.js';
+import { edgeAt, support, climbPosition, climbDuration } from './climb.js';
 import { hunt } from './wildlife.js';
 import { buildCreature, animateCreature } from './creatures.js';
 
@@ -97,7 +99,7 @@ export class OnFootMode {
     const spawn = env.build(this.scene, this);
     // player
     const sp = this.U.species[g.player.species || 0];
-    this.pmesh = buildCharacter(sp, g.player.seed || 7, 0x2f6f8f, { role: 'captain', unarmed: env.home, playerGear: true });
+    this.pmesh = buildCharacter(sp, g.player.seed || 7, 0x2f6f8f, { role: 'captain', jointed:true, unarmed: env.home, playerGear: true });
     this.scene.add(this.pmesh);
     // first-person view: hide your body and show a rifle held in front of the camera
     this.fp = g.settings.footView === 1;
@@ -204,7 +206,8 @@ export class OnFootMode {
   die() {
     if (!this.me.alive) return;
     this.me.alive = false;
-    this.death = startFall(this.pmesh, 'DeathBack');
+    this.death = startFall(this.pmesh, 'DeathBack', this.env);
+    this.climb=null;
     this.game.input.releaseLock();
     this.pmesh.visible = true;
     this.viewGun.visible = false;
@@ -213,7 +216,7 @@ export class OnFootMode {
   updateDeath(dt) {
     const f = this.death, p = this.me.pos;
     this.me.velY = Math.min(0,this.me.velY) - dt*25*this.env.gravity;
-    p.y = Math.max(this.env.height(p.x,p.z),p.y+this.me.velY*dt);
+    p.y = Math.max(support(this.env,p)?.top ?? this.env.height(p.x,p.z),p.y+this.me.velY*dt);
     fallPose(f,dt);
     // Pull the view out of first person without changing the saved preference.
     const focus = p.clone();
@@ -245,7 +248,7 @@ export class OnFootMode {
     const source = src?.owner?.pos;
     const behind = source && (source.x-a.pos.x)*Math.sin(a.mesh.rotation.y) +
       (source.z-a.pos.z)*Math.cos(a.mesh.rotation.y) > 0;
-    this.fallen.push(startFall(a.mesh, behind ? 'DeathFront' : 'DeathBack'));
+    this.fallen.push(startFall(a.mesh, behind ? 'DeathFront' : 'DeathBack', this.env));
     if (!src?.owner?.isPlayer && !src?.owner?.companion) return;
     if (a.team === 'h') rewardTeam(this, a.boss ? 18 : 6);
     const g = this.game;
@@ -307,21 +310,35 @@ export class OnFootMode {
       const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
       const vx = (mx * cos + mz * sin) * spd, vz = (-mx * sin + mz * cos) * spd;
       const oldX = me.pos.x, oldZ = me.pos.z;
-      me.pos.x += vx * dt; me.pos.z += vz * dt;
-      env.collide(me.pos, me.radius);
-      if (env.bound) { me.pos.x = clamp(me.pos.x, -env.bound, env.bound); me.pos.z = clamp(me.pos.z, -env.bound, env.bound); }
-      const gy = env.height(me.pos.x, me.pos.z);
-      if ((inp.pressed('Space') || inp.gpPressed(0)) && me.onGround) { me.velY = ps.jump * Math.sqrt(1 / env.gravity); me.onGround = false; }
-      me.velY -= 25 * env.gravity * dt; me.pos.y += me.velY * dt;
-      if (me.pos.y <= gy) { me.pos.y = gy; me.velY = 0; me.onGround = true; }
-      if (env.base && Math.abs(me.pos.x-env.base.x) < 5.4 && Math.abs(me.pos.z-env.base.z) < 5.4 &&
-          me.pos.y > env.base.floor+1.6) {
-        me.pos.y = env.base.floor+1.6;
-        me.velY = Math.min(0,me.velY);
+      const jump=inp.pressed('Space') || inp.gpPressed(0);
+      if (jump && me.onGround && !this.climb && !this.bashTime && !this.reloading)
+        this.climb=edgeAt(env,me.pos,this.yaw);
+      const climbing=this.climb;
+      if (climbing) {
+        this.yaw=climbing.yaw;
+        climbPosition(me.pos,climbing,climbing.progress+dt/climbDuration);
+        me.velY=0;
+        me.onGround=climbing.progress>=1;
+      } else {
+        me.pos.x += vx * dt; me.pos.z += vz * dt;
+        env.collide(me.pos, me.radius);
+        if (env.bound) { me.pos.x = clamp(me.pos.x, -env.bound, env.bound); me.pos.z = clamp(me.pos.z, -env.bound, env.bound); }
+        const deck = support(env,me.pos);
+        const gy = deck?.top ?? env.height(me.pos.x, me.pos.z);
+        // Stay planted on a downhill stride, but fall when stepping off cover.
+        if (me.onGround && me.pos.y-gy>.72) me.onGround=false;
+        if (jump && me.onGround) { me.velY = ps.jump * Math.sqrt(1 / env.gravity); me.onGround = false; }
+        me.velY -= 25 * env.gravity * dt; me.pos.y += me.velY * dt;
+        if (me.onGround || me.pos.y <= gy) { me.pos.y = gy; me.velY = 0; me.onGround = true; }
+        if (env.base && Math.abs(me.pos.x-env.base.x) < 5.4 && Math.abs(me.pos.z-env.base.z) < 5.4 &&
+            me.pos.y > env.base.floor+1.6) {
+          me.pos.y = env.base.floor+1.6;
+          me.velY = Math.min(0,me.velY);
+        }
+        if (env.ceiling && me.pos.y > env.ceiling - 2.4) { me.pos.y = env.ceiling - 2.4; me.velY = Math.min(0, me.velY); }
       }
-      if (env.ceiling && me.pos.y > env.ceiling - 2.4) { me.pos.y = env.ceiling - 2.4; me.velY = Math.min(0, me.velY); }
       this.pmesh.rotation.y = this.yaw;
-      const motion = travel(this.pmesh, dt, me.pos.x-oldX, me.pos.z-oldZ);
+      const motion = climbing ? {speed:0} : travel(this.pmesh, dt, me.pos.x-oldX, me.pos.z-oldZ);
       const moving = motion.speed > 0.05;
       const firing = inp.mouse(0) || (gp && gp.rt > 0.4);
       if (moving && me.onGround) this.walkT = (this.walkT || 0) + dt * motion.speed / 9;
@@ -331,7 +348,7 @@ export class OnFootMode {
       const w = ps.weapons[this.wIdx];
       if (w !== this.heldWeapon) this.showWeapon(w);
       let shoot = false;
-      if (w) {
+      if (w && !climbing) {
         w._mag ??= w.weapon.mag;
         this.fireCool = Math.max(0,(this.fireCool || 0) - dt);
         if (this.reloading > 0) {
@@ -361,9 +378,14 @@ export class OnFootMode {
       this.bashPhase = this.bashTime ? 1-this.bashTime/bashDuration : 0;
       const carry = sprint && moving && !shoot && !this.reloading && !this.bashTime &&
         this.time-(this.lastFire ?? -9) > 1.2;
-      animateCharacter(this.pmesh, dt, { ...motion, grounded:me.onGround, velocity:me.velY,
-        aim:w ? (carry ? .3 : 1) : 0, pitch:this.pitch, weapon:w, kick:shoot ? 1 : 0,
+      animateCharacter(this.pmesh, dt, { ...motion, grounded:me.onGround || !!climbing, velocity:me.velY,
+        climb:climbing, terrain:env.type==='ground' && !support(env,me.pos) ? env.height : null,
+        aim:w && !climbing ? (carry ? .3 : 1) : 0, pitch:this.pitch, weapon:w, kick:shoot ? 1 : 0,
         reload:this.reloadPhase, bash:this.bashPhase });
+      if (climbing) {
+        if (me.onGround) this.climb=null;
+        if (this.pmesh.userData.gun) this.pmesh.userData.gun.visible=me.onGround;
+      }
       if (shoot) {
         w._mag--; this.fireCool = 1 / (w.weapon.rate * ps.weaponMods.rate);
         const origin = this.fp ? this.viewGun.userData.muzzle.getWorldPosition(new THREE.Vector3()) : muzzleWorld(this.pmesh).clone();
@@ -381,7 +403,7 @@ export class OnFootMode {
       applyExposure(me, ps, env, this.time, dt, this.field);
       if (me.hp <= 0) return this.die();
       // interact
-      this.interact = this.findInteract();
+      this.interact = climbing ? null : this.findInteract();
       if (this.interact && (inp.pressed('KeyE') || inp.gpPressed(1))) this.doInteract(this.interact);
       if (g.mode !== this) return;
     }
@@ -442,7 +464,7 @@ export class OnFootMode {
     // Settlement staff hold their posts and never fire a hidden weapon.
     if (a.townId && a.stationary) {
       if (me.pos.distanceTo(a.pos) < 6) face(a.mesh, Math.atan2(a.pos.x - me.pos.x, a.pos.z - me.pos.z), dt);
-      animateCharacter(a.mesh, dt);
+      animateCharacter(a.mesh, dt, {terrain:env.type==='ground' ? env.height : null});
       return;
     }
     const reload = a.npc?.weapon ? magazine(a, a.npc.weapon.weapon, dt) : 0;
@@ -508,18 +530,22 @@ export class OnFootMode {
         env.collide(a.pos, a.radius);
       }
     }
+    a.pos.y = env.height(a.pos.x, a.pos.z);
+    const terrain=env.type==='ground' && a.pos.distanceToSquared(me.pos)<55*55 ? env.height : null;
     if (a.kind === 'creature') {
+      const plan=a.mesh.userData.plan;
+      if (terrain && plan!=='flyer' && plan!=='floater') incline(a.mesh,terrain,1);
+      else if (a.mesh.rotation.x || a.mesh.rotation.z) a.mesh.rotation.set(0,a.mesh.rotation.y,0,'YXZ');
       const movement = travel(a.mesh,dt,a.pos.x-oldX,a.pos.z-oldZ);
       animateCreature(a.mesh,dt,{speed:movement.speed,hunting:!!t,feeding:a.feeding,strike:a.strike});
     }
     else {
       let pitch = 0;
       if (t) { const tp = t.isPlayer ? this.meProxy.pos : t.center; pitch = Math.atan2(tp.y - (a.pos.y + a.height * 0.62), Math.hypot(tp.x - a.pos.x, tp.z - a.pos.z)); }
-      animateCharacter(a.mesh, dt, { ...travel(a.mesh, dt, a.pos.x-oldX, a.pos.z-oldZ), weapon: a.npc?.weapon, reload, aim: t || reload ? 1 : 0, pitch: clamp(pitch, -0.9, 0.9), kick: a.kick || 0 });
+      animateCharacter(a.mesh, dt, { terrain, ...travel(a.mesh, dt, a.pos.x-oldX, a.pos.z-oldZ), weapon: a.npc?.weapon, reload, aim: t || reload ? 1 : 0, pitch: clamp(pitch, -0.9, 0.9), kick: a.kick || 0 });
       this.aimTell(a, t, dt);
       a.kick = 0;
     }
-    a.pos.y = env.height(a.pos.x, a.pos.z);
     if (env.bound) { a.pos.x = clamp(a.pos.x, -env.bound, env.bound); a.pos.z = clamp(a.pos.z, -env.bound, env.bound); }
   }
   // Muzzle glow that builds up while an NPC aims in, flares as it fires, then fades.
@@ -598,7 +624,7 @@ export class OnFootMode {
   }
   updateCamera(dt) {
     const me = this.me, cam = this.camera;
-    this.pmesh.visible = !this.fp; this.viewGun.visible = this.fp && this.ps.weapons.length > 0;
+    this.pmesh.visible = !this.fp; this.viewGun.visible = this.fp && !this.climb && this.ps.weapons.length > 0;
     if (this.fp) {
       // eyes sit just below the top of the head; the view rifle bobs while walking and kicks when firing
       const h = this.pmesh.userData.height || 2.3;
@@ -638,9 +664,11 @@ export class OnFootMode {
       team: this.party.length ? orders[this.order] + ' · ' + this.party.map(a => a.alive ? Math.ceil(100 * a.hp / a.hpMax) + '%' : 'DOWN').join(' / ') : '',
       medkits: this.game.player.inventory.filter(i => i.kind === 'medkit').length, hazard: this.env.sheltered?.(me.pos) ? 0 : this.env.hazard, warning: this.field?.label, room: this.env.deck?.roomAt(me.pos.x, me.pos.z).name,
     });
+    const edge = !this.climb && me.onGround && !this.bashTime && !this.reloading && edgeAt(this.env,me.pos,this.yaw);
+    const jump = this.game.touch.active ? 'JUMP' : this.game.input.padActive ? 'A' : 'Space';
     const cabin = this.kind === 'ground' && this.interact?.type === 'exit';
     const key = this.game.touch.active ? 'CABIN' : this.game.input.padActive ? 'D-pad ↑' : 'B';
-    ui.prompt(this.interact ? 'E · ' + (cabin ? 'Launch  /  ' + key + ' · Enter cabin' : this.interact.label) : null);
+    ui.prompt(edge ? jump + ' · Climb' : this.interact ? 'E · ' + (cabin ? 'Launch  /  ' + key + ' · Enter cabin' : this.interact.label) : null);
     const bars = [];
     for (const a of this.actors) {
       const d = a.pos.distanceTo(me.pos); if (d > 45) continue;

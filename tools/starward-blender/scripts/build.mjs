@@ -101,7 +101,7 @@ for (const [name, {doc,file,prim,vertices}] of models) {
   const dest = resolve(stage,file);
   await io.write(dest,doc);
   const check = (await io.read(dest)).getRoot();
-  const actions = wildlife ? (name==='flyer' ? 8 : 7) : 33;
+  const actions = wildlife ? (name==='flyer' ? 8 : 7) : 34;
   if (check.listSkins()[0].listJoints().length!==Object.keys(nodes).length || check.listAnimations().length!==actions)
     throw Error('Rig readback failed for '+name);
   console.log('Checked',file);

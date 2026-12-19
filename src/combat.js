@@ -20,7 +20,7 @@ export const pulse = (t,a,b,c) => smooth(t,a,b)-smooth(t,b,c);
 // ammunition authoritative even when an actor still has its procedural body.
 export function samplePose(u, name, progress, weight = 1, additive = false) {
   const m = u.motion;
-  const clip = m.combat[name] || m.life[name];
+  const clip = m.combat[name] || m.life[name] || m.traversal[name];
   const tracks = m.samples[name] ??= clip.tracks.map(track => {
     const [id,key] = track.name.split('.');
     return { target:u[id][key], key, curve:track.createInterpolant() };

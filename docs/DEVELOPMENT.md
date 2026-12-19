@@ -81,6 +81,8 @@ src/
   ships.js            one recipe per hull class (turrets, cockpit camera point, muzzles)
   stations.js         seven station kinds chosen by the station's name
   creatures.js        wildlife body plans, ruin guardians and procedural fallback
+  climb.js            ledge eligibility, clearance, support and mantle trajectory
+  contacts.js         foot and hand placement, slope alignment and two-bone IK
   wildlife.js         patrol routines, pursuit, attack contact and Blender action blending
   missions.js         contract generator
   ui.js               HUD + every menu (event delegation via data-a="handler")
@@ -216,6 +218,8 @@ Run `node tests/settlements.mjs` for starter systems and local contract transact
 Town IDs use the system ID, planet ID and original site index. Local offers use 600-second shifts. Only accepted jobs and payment receipts belong in the save. Request the next step at the correct site and check distance again at interaction time. Use `turnIn` at the issuing board before `game.completeMission` to debit cargo and protect against a second payment.
 
 See the [Starward Blender skill](../tools/starward-blender/SKILL.md) for rigging, manual edits and export. Run `node tests/motion.mjs` to check the actual GLBs and locomotion controller. Serve the rebuilt dist on port 8766 and run `python tests/motion-test.py` with Playwright and Chrome. Set `MOTION_SHOTS` to a directory to capture the sprint. Test the gear and crew flows after a skeleton change.
+
+Run `node tests/contacts.mjs` for limb placement, fall alignment and skinned mesh clearance. Run `python tests/contacts-test.py` on the served game for real climbs, weapon handling and interruption. Use `node tools/starward-blender/scripts/preview.mjs --terrain dist/terrain.html` to inspect slopes and the climb. After changing platform positions, rerun `node tests/terrain-audit.mjs STARWARD` to check trail and site access.
 
 Run `node tests/wildlife.mjs` for all seven skeletons, contact timing and pose checks. Run `python tests/wildlife-test.py` against the served game to check live attacks on all presets and with creature downloads blocked. Use `node tools/starward-blender/scripts/preview.mjs --wildlife dist/wildlife.html` for an offline viewer with a timeline.
 
