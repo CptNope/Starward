@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Kokoro voices
+
+- Replace the Windows speech banks with 386 offline recordings from a dedicated ComfyUI speech node.
+- Assign voices by personality and seed, vary line delivery and give the computer its own speaker.
+- Add five alien vocal effects based on species anatomy and a separate effect strength control.
+
 ## Unreleased — Settlement ambience and voices
 
 - Add district and building ambience, radio effects and computer tones made in ComfyUI.
@@ -76,6 +82,12 @@
 - Add 72 Blender actions to the eight crew models, with seated meals, bunk rest, console work, repairs, inventory checks and conversation gestures.
 - Bring the same tools and tablets to staffed shelters. Talk to a crew member in an animated close-up while the world stays paused.
 - Add adjustable seats, open occupied berths and a crew mode for the offline animation viewer.
+
+## Unreleased — Kokoro voices
+
+- Replace the Windows speech banks with 386 offline recordings from a dedicated ComfyUI speech node.
+- Assign voices by personality and seed, vary line delivery and give the computer its own speaker.
+- Add five alien vocal effects based on species anatomy and a separate effect strength control.
 
 ## Unreleased — Settlement ambience and voices
 

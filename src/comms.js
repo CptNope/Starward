@@ -1,12 +1,8 @@
 import { lines } from './voice-cues.js';
 import { settlementCues } from './settlement-cues.js';
 import { direction } from './field-sound.js';
-
-// Keep a character's voice across a hire, a change of post and a save.
-export function voiceFor(npc) {
-  if (!npc) return 'computer';
-  return (npc.seed>>>0)%2 ? 'a' : 'b';
-}
+import { voiceFor, characterTone, routeSpeech } from './voice-style.js';
+export { voiceFor };
 
 function speakers(m) {
   if (m.kind==='cabin') {
@@ -155,13 +151,15 @@ export class Comms {
     }
     const src=ctx.createBufferSource();
     src.buffer=buffer;
-    const rate=npc ? .966+(npc.seed>>>0)%9*.009 : 1.045;
+    const toneShape=characterTone(npc,npc && g.U?.species?.[npc.species],g.settings.alienVol);
+    const rate=toneShape.rate;
     src.playbackRate.value=rate;
     if (turn.kind==='crew' || turn.kind==='alert' || turn.kind==='system') {
       const filter=ctx.createBiquadFilter();
       filter.frequency.value=turn.kind==='crew'?4200:6400;
-      src.connect(filter).connect(amp);
-    } else src.connect(amp);
+      filter.connect(amp);
+      routeSpeech(ctx,src,filter,toneShape);
+    } else routeSpeech(ctx,src,amp,toneShape);
     turn.sources.push(src);
     turn.key=key;
     src.onended=()=>{

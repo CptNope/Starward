@@ -160,7 +160,7 @@ export function genNPC(U, r, { faction = null, role = null, level = 1, speciesId
 }
 
 const GREET = {
-  gruff: ['What do you want?', 'Make it quick.', 'Hm.'],
+  gruff: ['What do you want?', 'Make it quick.', 'Out with it.'],
   cheerful: ['Well hello there, spacer!', 'Good stars to you!', 'Oh, a new face!'],
   paranoid: ['Who sent you?', "Keep your hands where I can see 'em.", 'Did anyone follow you?'],
   curious: ['Where did you fly in from?', 'Your ship — what class is it?', 'Ooh, tell me something new.'],

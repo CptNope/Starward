@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import { Vector3 } from 'three';
 import { Comms, conversationNear, voiceFor } from '../src/comms.js';
+import { characterTone, resonances } from '../src/voice-style.js';
 import { lines } from '../src/voice-cues.js';
 import { settlementCues } from '../src/settlement-cues.js';
 import { soundscapeMix } from '../src/soundscapes.js';
@@ -13,14 +14,14 @@ const ends=new Map();
 let count=0;
 for (const [group,entries] of Object.entries(script)) for (const [key,text] of Object.entries(entries)) {
   assert.equal(lines[key].text,text);
-  for (const actor of group==='computer'?['computer']:['a','b']) {
+  for (const actor of group==='computer'?['computer']:['a','b','c','d']) {
     const [bank,offset,seconds]=lines[key][actor];
     assert.ok(offset>(ends.get(bank)||0)+.1 && seconds>.1);
     ends.set(bank,offset+seconds);
     count++;
   }
 }
-assert.equal(count,200);
+assert.equal(count,386);
 for (const [bank,end] of ends) assert.ok(statSync('sfx/'+bank+'.mp3').size>7000*end);
 assert.equal(Object.keys(settlementCues).length,12);
 const u={systems:[{name:'Waystation'}],factions:[{name:'Test'}]};
@@ -31,6 +32,25 @@ for (const t of 'gruff cheerful paranoid curious greedy loyal weary boastful pio
     if (!['loyal0','loyal1','boastful1'].includes(l.greetKey)) assert.equal(l.greet,lines[l.greetKey].text);
   }
 }
+
+const cast=new Set();
+for (const trait of ['gruff','cheerful','nervous','sarcastic','loyal','curious','weary','pious','paranoid','stoic','greedy','boastful']) {
+  for (let seed=0;seed<6;seed++) {
+    const npc={traits:[trait],seed,species:1};
+    const actor=voiceFor(npc);
+    cast.add(actor);
+    assert.equal(voiceFor({...npc,role:'pilot',fieldXP:100}),actor);
+    for(const head of Object.keys(resonances)) {
+      const wet=characterTone(npc,{head},1), dry=characterTone(npc,{head},0);
+      assert.ok(wet.mix===1 && wet.rate>.85 && wet.rate<1.15);
+      assert.equal(dry.mix,0);
+      assert.equal(characterTone({...npc,species:0},{head},1).mix,0);
+    }
+  }
+}
+assert.deepEqual(cast,new Set(['a','b','c','d']));
+assert.equal(voiceFor(null),'computer');
+assert.equal(ends.size,21);
 
 const v=x=>new Vector3(x,0,0);
 const people=[v(-3),v(3)];
@@ -98,4 +118,4 @@ assert.ok(!c.current);
 game.settings.voiceVol=0;
 c.dialog(actors[0].npc,'gruff0');
 assert.ok(!c.current);
-console.log('PASS 200 speech takes, 12 sound cues, districts, live speakers, priority, mute, missing files and late loads');
+console.log('PASS 386 speech takes, 12 sound cues, districts, live speakers, priority, mute, missing files and late loads');

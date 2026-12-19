@@ -1,0 +1,2 @@
+onnxruntime==1.23.2
+espeakng-loader==0.2.4

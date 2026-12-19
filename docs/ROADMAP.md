@@ -56,6 +56,7 @@
 - [x] Sound polish · Eight biome soundscapes, weather, ship engines, landing gear and interior machinery
 - [x] Sound polish · Creature voices, distant wildlife, biome footsteps and spatial combat
 - [x] Sound polish · Settlement districts, voiced conversations, crew chatter and ship announcements
+- [x] Voice polish · Kokoro in ComfyUI, personality casting and adjustable alien voices
 - [ ] 0.20 · Prototype settlement emergencies and time-limited relief contracts
 
 Version numbers are planning targets. Check a box once its changes and tests are on this branch.
@@ -462,6 +463,14 @@ Patrols alternate with feeding and rest. A flyer can glide between wingbeats. On
 **On duty.** Working crew speak near their assigned equipment and exchange remarks during breaks. Away teams acknowledge orders and call out injuries and recoveries. The computer reports transitions, scans and threats. An urgent warning can interrupt idle chatter. Change **Voices & computer** under **Graphics & sound** without changing the ambient mix.
 
 **Production and review.** The [12 ComfyUI effects](../tools/settlement-audio.json) include district loops, building sounds and communication tones. [200 offline speech recordings](../tools/voices.json) use two Windows character voices and a third for the computer. Run the [voice checks](../tests/comms.mjs) and [browser walkthrough](../tests/comms-test.py) to check timing, interruptions, muted dialogue and live settlement conversations.
+
+### Voice polish · The Kokoro cast
+
+**Recording.** The [Starward speech node](../tools/starward_speech) runs [Kokoro 82M](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) locally in ComfyUI. This pass replaces the Windows recordings above with 386 neural takes. Four voices cover 93 character lines each. Emma voices the 14 computer announcements. The game loads only the packed recordings it needs. Players need no speech software or cloud account.
+
+**Performance.** Each character keeps a voice selected from their lead trait and seed. Eight delivery presets shape pacing and prosody during generation. The game applies subtle rate and tone differences for all twelve personalities. Alien physiology adds a second, modulated copy of the voice tuned to head shape. Change **Alien vocal effects** in Graphics & sound to reduce the effect or hear the clean voice.
+
+**Review.** [Production instructions](DEVELOPMENT.md#settlement-and-voice-production) cover model checksums, a reusable [ComfyUI workflow](../tools/Starward-Speech.json), rendering and packing. [Voice tests](../tests/comms.mjs) check the cast and offsets. The [browser walkthrough](../tests/comms-test.py) plays a crew conversation and checks the two voice controls.
 
 **Backlog.** Settlement emergencies and relief contracts remain unstarted.
 

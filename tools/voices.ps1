@@ -1,30 +1,51 @@
-# Render the local English voice banks with Windows PowerShell 5.1.
-# Run from the repository root. The staging folder holds uncompressed takes.
-param([Parameter(Mandatory=$true)][string]$Stage)
+# Run from a PowerShell session with the project's ComfyUI Python environment.
+# -Setup downloads and checks the files. -Studio opens a separate workspace UI.
+param(
+    [string]$Stage = (Join-Path $PSScriptRoot '../../speech36'),
+    [string]$Core = "$HOME/AppData/Local/Comfy-Desktop/ComfyUI-Installs/ComfyUI/ComfyUI",
+    [string]$Sprites = "$HOME/Documents/ComfyUI/sprite-tools",
+    [string]$Downloads,
+    [switch]$Setup,
+    [switch]$Studio
+)
 $ErrorActionPreference='Stop'
-Add-Type -AssemblyName System.Runtime.WindowsRuntime
-$engine=[Windows.Media.SpeechSynthesis.SpeechSynthesizer,Windows.Media.SpeechSynthesis,ContentType=WindowsRuntime]::new()
-$asTask=[System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.IsGenericMethod -and $_.GetParameters().Count -eq 1 -and $_.GetGenericArguments().Count -eq 1 } |Select-Object -First 1
-$task=$asTask.MakeGenericMethod([Windows.Media.SpeechSynthesis.SpeechSynthesisStream,Windows.Media.SpeechSynthesis,ContentType=WindowsRuntime])
-$voices=[Windows.Media.SpeechSynthesis.SpeechSynthesizer]::AllVoices
-$script=Get-Content tools/voices.json -Raw -Encoding UTF8 | ConvertFrom-Json
-New-Item -Path $Stage -ItemType Directory -Force | Out-Null
-foreach($group in $script.lines.PSObject.Properties) {
-    $actors=if ($group.Name -eq 'computer') { 'computer' } else { 'a','b' }
-    foreach ($actor in $actors) {
-        $name=$script.voices.$actor
-        $engine.Voice=$voices | Where-Object DisplayName -eq $name
-        foreach ($entry in $group.Value.PSObject.Properties) {
-            $op=$engine.SynthesizeTextToStreamAsync($entry.Value)
-            $t=$task.Invoke($null,@($op))
-            $wave=$t.GetAwaiter().GetResult()
-            $inputStream=[System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($wave)
-            $path=Join-Path (Resolve-Path $Stage) ($actor+'-'+$entry.Name+'.wav')
-            $file=[IO.File]::Create($path)
-            try { $inputStream.CopyTo($file) }
-            finally { $file.Close(); $inputStream.Dispose(); $wave.Dispose() }
+$python=Join-Path $Core '.venv/Scripts/python.exe'
+if (!(Test-Path -LiteralPath $python)) { throw "ComfyUI Python not found in $Core" }
+New-Item -ItemType Directory -Force -Path $Stage | Out-Null
+$Stage=(Resolve-Path -LiteralPath $Stage).Path
+$oldPath=$env:PYTHONPATH
+$oldModels=$env:STARWARD_KOKORO
+Push-Location (Join-Path $PSScriptRoot '..')
+try {
+    $env:PYTHONPATH=Join-Path $Stage 'lib'
+    $env:STARWARD_KOKORO=Join-Path $Stage 'models/kokoro'
+    if ($Setup) {
+        $wheels=@()
+        $modelArgs=@()
+        if ($Downloads) {
+            $wheels=@('--no-index','--no-deps','--find-links',$Downloads)
+            $modelArgs=@('--from-dir',$Downloads)
         }
-        Write-Output "$name $($group.Name) rendered"
+        & $python -s -m pip install --target $env:PYTHONPATH @wheels -r tools/starward_speech/requirements.txt
+        if ($LASTEXITCODE) { throw 'Kokoro dependencies failed to install' }
+        & $python -s tools/kokoro-model.py $env:STARWARD_KOKORO @modelArgs
+        if ($LASTEXITCODE) { throw 'Model verification failed' }
     }
+    if ($Studio) {
+        $nodeHome=Join-Path $Stage 'custom_nodes/starward_speech'
+        New-Item -ItemType Directory -Path $nodeHome -Force | Out-Null
+        Copy-Item -LiteralPath tools/starward_speech/__init__.py -Destination $nodeHome
+        & $python -s (Join-Path $Core 'main.py') --base-directory $Stage --port 8196 --cpu --disable-all-custom-nodes --whitelist-custom-nodes starward_speech
+        if ($LASTEXITCODE) { throw 'Could not launch the speech studio' }
+    } elseif (!$Setup) {
+        $takes=Join-Path $Stage 'render'
+        & $python -s tools/render-speech.py $Core $takes
+        if ($LASTEXITCODE) { throw 'Speech generation failed' }
+        & $python -s tools/voices.py $Sprites $takes
+        if ($LASTEXITCODE) { throw 'Speech packing failed' }
+    }
+} finally {
+    $env:PYTHONPATH=$oldPath
+    $env:STARWARD_KOKORO=$oldModels
+    Pop-Location
 }
-$engine.Dispose()

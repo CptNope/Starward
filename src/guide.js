@@ -163,7 +163,7 @@ export const GUIDE = [
   { id: 'graphics', title: 'Graphics & performance', html: (g) => `
     <p>Starward picks a quality preset for your device and then watches the frame rate. When frames drop it lowers render resolution first, and drops a preset only if that isn't enough.</p>
     <p>Change it under <b>Pause → Graphics</b>: Auto, Low, Medium or High, plus glow (bloom) and an FPS counter. Texture and terrain detail apply the next time you enter a system or land.</p>
-    <p>Under <b>Sound</b>, turn down <b>Ambience &amp; engines</b> to hear combat and footsteps more clearly. This also lowers distant wildlife. Adjust <b>Voices &amp; computer</b> separately for speech. The sound effects volume applies to all three groups. Music has its own volume.</p>
+    <p>Under <b>Sound</b>, turn down <b>Ambience &amp; engines</b> to hear combat and footsteps more clearly. This also lowers distant wildlife. Adjust <b>Voices &amp; computer</b> separately for speech. Adjust <b>Alien vocal effects</b> to change the resonance of alien speech without muting dialogue. The sound effects volume applies to all three groups. Music has its own volume.</p>
     ${g ? `<p class="muted">Running now: ${['Low', 'Medium', 'High'][g.tier]} at ${Math.round(g.renderer.getPixelRatio() * 100) / 100}× resolution.</p>` : ''}
     <p>Progress saves automatically in this browser. Clearing site data erases it.</p>` },
   { id: 'about', title: 'About', html: (g) => aboutHTML(g) },

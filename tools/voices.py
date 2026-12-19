@@ -1,4 +1,4 @@
-"""Pack the output of voices.ps1 with the local ComfyUI sprite-tools audio helpers.
+"""Pack the ComfyUI FLAC takes from render-speech.py with the local ComfyUI sprite-tools audio helpers.
 python tools/voices.py path/to/sprite-tools path/to/takes
 """
 from pathlib import Path
@@ -19,9 +19,13 @@ out = {}
 
 
 def take(actor, key):
-    samples, sr = audio.read_audio(str(stage/(actor+'-'+key+'.wav')))
+    matches = list(stage.glob(f'{actor}-{key}_*.flac'))
+    if len(matches) != 1:
+        raise ValueError(f'Expected one recording for {actor}-{key}, found {len(matches)}')
+    samples, sr = audio.read_audio(str(matches[0]))
     mono = samples.mean(axis=1)
     x = np.interp(np.arange(0, len(mono), sr/rate), np.arange(len(mono)), mono)
+    assert np.isfinite(x).all() and np.abs(x).max() > .015, (actor,key)
     audible = np.flatnonzero(np.abs(x) > .004)
     x = x[max(0, audible[0]-240):audible[-1]+1900]
     if actor == 'computer':
@@ -50,7 +54,7 @@ def save(bank, samples):
 
 
 for group, lines in script['lines'].items():
-    for actor in (['computer'] if group == 'computer' else ['a','b']):
+    for actor in (['computer'] if group == 'computer' else [k for k in script['voices'] if k != 'computer']):
         bank = group if actor == 'computer' else group+'-'+actor
         parts, n = [], 0
         for key, text in lines.items():

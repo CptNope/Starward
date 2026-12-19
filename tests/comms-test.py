@@ -24,7 +24,7 @@ with sync_playwright() as pw:
       game.player.credits=1e6;
       game.ui.openStation(s.stations[0].data,s,'bar');
       game.ui.barNpcs.slice(0,2).forEach((c,i)=>{
-        c.role=i?'pilot':'scientist'; c.species=0;
+        c.role=i?'pilot':'scientist'; c.species=i?0:1;
         game.ui.handlers.hire.call(game.ui,c.id);
       });
       game.ui.close();
@@ -83,10 +83,12 @@ with sync_playwright() as pw:
     p.wait_for_function("()=>C.current?.key?.startsWith('rumor')")
     p.evaluate("()=>game.ui.graphics()")
     assert p.evaluate('()=>!C.current')
+    p.locator('[data-v="alienVol:0"]').click()
+    assert p.evaluate("()=>game.settings.alienVol===0 && game.settings.voiceVol===.6")
     p.locator('[data-v="voiceVol:0"]').click()
     p.evaluate("()=>{game.ui.close();game.ui.talk(vendor.npc,M,vendor)}")
     assert p.evaluate("""()=>!C.current && document.querySelector('.dt').innerText.length>1 &&
-        JSON.parse(localStorage.getItem('starward-settings')).voiceVol===0 && game.audio.vol>0""")
+        JSON.parse(localStorage.getItem('starward-settings')).voiceVol===0 && game.settings.alienVol===0 && game.audio.vol>0""")
     p.evaluate("""()=>{
       game.ui.close();game.settings.voiceVol=1;
       game.startSpace(game.player.systemId,{type:'warp'});

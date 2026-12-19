@@ -1,8 +1,10 @@
 {
   "voices": {
-    "computer": "Microsoft Mark",
-    "a": "Microsoft David",
-    "b": "Microsoft Zira"
+    "computer": "bf_emma",
+    "a": "am_fenrir",
+    "b": "af_heart",
+    "c": "am_michael",
+    "d": "af_bella"
   },
   "lines": {
     "computer": {
@@ -24,7 +26,7 @@
     "greetings": {
       "gruff0": "What do you want?",
       "gruff1": "Make it quick.",
-      "gruff2": "Hm.",
+      "gruff2": "Out with it.",
       "cheerful0": "Well hello there, spacer!",
       "cheerful1": "Good stars to you!",
       "cheerful2": "Oh, a new face!",
@@ -124,5 +126,78 @@
       "tipMedic": "On a long walk, keep a medkit for your team. You can get a fallen crew member back on their feet.",
       "tipSoldier": "See that ship on your compass? Keep an eye on it. It’s easy to get turned around out here."
     }
+  },
+  "delivery": {
+    "bright": [
+      "cheerful",
+      "curious",
+      "boastful",
+      "promoted",
+      "rescue",
+      "foodA",
+      "shiftA"
+    ],
+    "guarded": [
+      "paranoid",
+      "greedy",
+      "injured",
+      "low",
+      "medA",
+      "shiftB",
+      "rumor0",
+      "rumor2"
+    ],
+    "warm": [
+      "loyal",
+      "trust",
+      "checkIn",
+      "medic",
+      "scientist",
+      "merchant",
+      "watchReply",
+      "lightsReply",
+      "treated",
+      "taught",
+      "tipMedic"
+    ],
+    "dry": [
+      "sarcastic",
+      "stoic",
+      "smuggler",
+      "gunner",
+      "meal",
+      "mealReply",
+      "oreA",
+      "oreB"
+    ],
+    "weary": [
+      "weary",
+      "pious",
+      "lights",
+      "newCrew",
+      "locker"
+    ],
+    "urgent": [
+      "nervous",
+      "shield",
+      "hull",
+      "warning",
+      "interrupt",
+      "down",
+      "fight",
+      "giveIn",
+      "spool"
+    ],
+    "command": [
+      "gruff",
+      "soldier",
+      "hold",
+      "quiet",
+      "follow",
+      "guns",
+      "bridge",
+      "medB",
+      "tipSoldier"
+    ]
   }
 }

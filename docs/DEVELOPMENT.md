@@ -252,7 +252,20 @@ Run `node tests/wild-audio.mjs` and `python tests/wild-audio-test.py` on the ser
 
 Generate the [settlement effects](../tools/settlement-audio.json) with the same local sprite-tools ComfyUI graph. Pack them using `python tools/soundscapes.py path/to/sprite-tools path/to/takes settlement-audio`. Commit `plaza.mp3`, `services.mp3` and `src/settlement-cues.js` together.
 
-Spoken English uses the installed Windows voices listed in [voices.json](../tools/voices.json). From the repository root in Windows PowerShell 5.1, run `./tools/voices.ps1 -Stage ../takes/lines` followed by `python tools/voices.py path/to/sprite-tools ../takes/lines` in the audio environment. The second step normalizes the takes, processes the computer voice, writes mono MP3s under `sfx/` and builds `src/voice-cues.js`. Commit the table with all speech banks. The browser plays local recordings and requires no system speech service. Keep the numbered greeting and rumor keys aligned with the templates in `src/gen/universe.js`. Text can include generated proper names that the recorded summaries omit.
+#### Local Kokoro speech
+
+Starward renders its dialogue offline with the [Kokoro 82M v1.0 ONNX export](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX). The model card lists Apache 2.0. Downloaded weights and Python dependencies stay outside the game and the repository. The custom [Starward speech node](../tools/starward_speech) runs on the CPU. It uses ONNX Runtime and eSpeak NG for English pronunciation. No voice cloning or online synthesis is involved.
+
+From the repository root, use the following with the Comfy Desktop installation. The defaults use a sibling directory named `speech36`. Pass `-Stage`, `-Core` or `-Sprites` to choose different paths. The setup installs dependencies into the stage directory only. For a local install add `-Downloads` with a directory containing both wheels, model, tokenizer and all five voice files. [The downloader](../tools/kokoro-model.py) checks the SHA-256 of each model asset.
+
+```powershell
+./tools/voices.ps1 -Setup
+./tools/voices.ps1 -Studio
+```
+
+The second command starts a separate ComfyUI instance at `http://127.0.0.1:8196`. Drop [Starward-Speech.json](../tools/Starward-Speech.json) onto the canvas, choose a voice and delivery, then queue the line. The model directory is `models/kokoro` under the stage directory. To use an existing ComfyUI profile, install the node requirements in that environment, place the starward_speech folder under custom_nodes, and supply the same model directory via `STARWARD_KOKORO` or the profile's models folder.
+
+For the full cast, run `./tools/voices.ps1` without switches. It renders [the script](../tools/voices.json) into `render` then packs the FLAC takes. Existing filenames are skipped. Use a fresh stage or move the affected takes aside when changing a line. For targeted auditions call `python tools/render-speech.py COMFY_ROOT OUT a b --only cheerful0 gruff2` with the model and dependencies available. Run `python tools/voices.py SPRITE_TOOLS OUT` on a complete set of 386 takes. Commit all 21 MP3 banks with `src/voice-cues.js`. Numbered greetings and rumors follow the templates in `src/gen/universe.js`. Generated names remain in the written text.
 
 Run `node tests/comms.mjs` and `python tests/comms-test.py` against a served build. Check that replacing a line cancels the earlier recording, leaving a conversation stops speech, and missing speech files leave the text usable.
 
