@@ -89,6 +89,10 @@ export function collectCache(mode,c) {
     c.award=best ? {kind:best.weapon?'weapon':best.kind,color:TIERS[best.tier].color} :
       {kind:'credits',color:'#ffcd6f'};
     if (c.credits) g.addCredits(c.credits,'cache');
+    if (c.cargo) {
+      const got=g.addCargo(c.cargo.id,c.cargo.n);
+      if (got) g.ui.toast('+'+got+' Xeno Biomatter','#9fe8b0');
+    }
     if (c.locked) g.addXP(15*c.locked,'Cache hacked');
     if (c.missionId) g.missionProgress(c.missionId,'loot');
   }

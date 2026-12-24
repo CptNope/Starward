@@ -12,6 +12,7 @@
 4. [Weapons](#weapons)
 5. [Boarding and capturing ships](#boarding-and-capturing-ships)
 6. [Signals and events](#signals-and-events)
+    - [Planet life and the wilds](#planet-life-and-the-wilds)
     - [Living galaxy: war and events](#living-galaxy-war-and-events)
 7. [Asteroid mining](#asteroid-mining)
 8. [Capital ships](#capital-ships)
@@ -87,6 +88,7 @@ Career has eight tracks. Each unlocks paint at rank one, cabin lighting at rank 
 | Warden | Resolve 15 galaxy events or war contracts | +10% shield capacity |
 | Cartographer | Discover 70 star systems | +20% radar range |
 | Delver | Clear 25 Void Rift tiers | +10% hull |
+| Xenobiologist | Catalogue 60 species | +15% personal shield |
 
 **Renown.** Every track keeps going after rank three: each further step earns a renown star. Finishing a **Codex** collection (hull classes defeated, gear tiers found, event types resolved, faction territories entered, biomes, aces, fronts) is worth two more. Renown adds 1% contract pay and 0.4% loot quality per star (up to +50% and +15%) and moves your title from Spacer to Mythic captain.
 
@@ -207,6 +209,37 @@ Every system has **unknown signals**, shown as purple **?** markers and radar do
 | Battle | Two factions at war fighting it out. Watch, pick a side, or loot what is left. |
 
 Signals aren't saved: every visit to a system rolls new ones.
+
+## Planet life and the wilds
+
+Every world has its own ecology: four to seven alien species with their own names, shapes and habits. Your radar shows hostile life in red, neutral animals in yellow and people in green.
+
+| Temperament | Behaviour |
+|---|---|
+| Grazer | Moves in herds and bolts when you crowd it or open fire. |
+| Critter | Small and quick; flees anything that comes close. |
+| Territorial | Leaves you be until you get within about 10 m (6 m sneaking), then charges with its group. |
+| Predator | Hunts in packs and attacks on sight. Packs of three have an alpha. |
+| Colossus | Huge, slow and peaceful until you hurt it. Drops rare gear. |
+
+**Xenobiology.** Get within 14 m of a living animal and your scanner catalogues its species for a data bounty. Logging species advances the **Xenobiologist** career. Hunting drops **Xeno Biomatter**, a commodity that sells at stations and pays best to wandering hunters.
+
+### Points of interest
+
+Each landing has around a dozen places to explore, marked on your radar and HUD as you get near:
+
+| Place | What it does |
+|---|---|
+| ❀ Plants | Harvest for rations, medical supplies or biomatter. |
+| ⬣ Escape pod | A sealed supply locker, and sometimes a survivor to rescue. |
+| ◍ Nest | Eggs worth biomatter and sometimes a relic, but the parents come back. |
+| ◬ Monolith | Restores you, grants XP and can give a Precursor clue. |
+| ≋ Spring | Rest to restore health and shields, once a minute. |
+| ⌂ Survey cairn | Marks every point of interest on your radar. |
+
+### Travelers
+
+People of every species roam between the sites. **Xenobiologists** pay for species you've catalogued on their world, **hunters** buy biomatter at 1.5×, **prospectors** point you to finds, **pilgrims** share lore and sometimes a Precursor clue, and **wandering traders** sell gear. Each helps once per landing.
 
 ## Living galaxy: war and events
 

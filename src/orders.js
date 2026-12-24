@@ -14,6 +14,8 @@ export const ORDERS = {
   contract: { text: n => `Complete ${n} contracts`, range: [2, 3] },
   mine: { text: n => `Break ${n} asteroids`, range: [8, 14] },
   jump: { text: n => `Visit ${n} different star systems`, range: [3, 5] },
+  hunt: { text: n => `Hunt ${n} alien creatures`, range: [4, 8] },
+  forage: { text: n => `Explore ${n} points of interest on planets`, range: [3, 6] },
 };
 
 export const period = p => Math.floor((p.time || 0) / ORDER_PERIOD);

@@ -32,6 +32,9 @@ import { baseWatch } from './base-watch.js';
 import { buildShelter } from './base-art.js';
 import { retire } from './loadout.js';
 import { dressLanding, buildLedges } from './landing.js';
+import { roster, TEMPERS } from './fauna.js';
+import { planPois, buildPoi } from './pois.js';
+import { travelerSpecs } from './travelers.js';
 export { PAD_LIMIT, PAD_CLEAR };
 
 export function makeGroundEnv(game, sys, planet, site = null) {
@@ -64,6 +67,16 @@ export function makeGroundEnv(game, sys, planet, site = null) {
   if (surface.vista) flats.push(surface.vista);
   if (base) flats.push({ ...base, r: 15 });
 
+  // A free spot on the mainland, clear of camps, towns, formations and the pad.
+  const freeSpot = (rr, fromPad = 40, clear = 10) => {
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const x = rr.range(-395, 395), z = rr.range(-395, 395);
+      if (surface.mainland(x, z) && zones.every(o => Math.hypot(x - o.x, z - o.z) > o.r + clear) &&
+          formations.every(o => Math.hypot(x - o.x, z - o.z) > o.r + clear) && Math.hypot(x - pad.x, z - pad.z) >= fromPad &&
+          flats.every(o => Math.hypot(x - o.x, z - o.z) > o.r + clear)) return { x, z };
+    }
+    return null;
+  };
   // ---- colliders ----
   const boxes = []; // {minX,maxX,minZ,maxZ,top}
   const grid=new Map(),shotGrid=coverGrid(),naturalCover=[];
@@ -246,6 +259,14 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     const raids = P.missions.filter(m=>!m.done && m.type==='raid' && m.sysId===sys.id && m.planetId===planet.id);
     const rally = surface.camp || surface.deposits[0];
     if (raids.length) raidCover(scene,env,rally);
+    // Points of interest out in the wilds.
+    const poiRng = stream('pois');
+    env.pois = planPois(poiRng, biome, 12, () => freeSpot(poiRng, 40, 10));
+    const survivors = stream('survivors');
+    for (const p of env.pois) {
+      buildPoi(scene, p, height(p.x, p.z), boxes);
+      p.survivor = p.kind === 'pod' && survivors.chance(0.4);
+    }
     const permanent = boxes.length;
     env.refreshBase = () => {
       if (env.shelter) retire(env.shelter);
@@ -254,27 +275,29 @@ export function makeGroundEnv(game, sys, planet, site = null) {
       env.watch.sync();
     };
     env.refreshBase();
-    // wildlife
+    // wildlife: every world has its own roster of species, from grazing herds to pack hunters
     const r = stream('wildlife');
-    const packs = Math.round(2 + planet.hostility * 0.8);
-    for (let i = 0; i < packs; i++) {
-      const habitat = stream('pack-' + i);
-      let cx, cz;
-      for (let attempt = 0; attempt < 60; attempt++) {
-        cx = habitat.range(-395, 395); cz = habitat.range(-395, 395);
-        if (surface.mainland(cx, cz) &&
-            zones.every(z => Math.hypot(cx - z.x, cz - z.z) > z.r + 13) &&
-            formations.every(p => Math.hypot(cx - p.x, cz - p.z) > p.r + 12) &&
-            Math.hypot(cx - pad.x, cz - pad.z) >= 70 &&
-            flats.every(f => Math.hypot(cx - f.x, cz - f.z) > f.r + 12)) break;
-        cx = null;
-      }
-      if (cx === null) continue;
-      const seed = r.int(1, 1e9), n = r.int(1, 4) + (planet.hostility >= 3 ? 1 : 0), lvl = Math.max(1, level + r.int(-1, 2));
-      const aggressive = r.chance(0.4 + planet.hostility * 0.07);
-      // the first animal of a pack of three or more is its alpha: bigger, tougher and worth more
-      for (let k = 0; k < n; k++) env.actors.push({ kind: 'creature', seed, pack: seed, alpha: k === 0 && n >= 3, level: lvl, team: 'h', aggro: aggressive ? 30 : 9, name: 'Wildlife', pos: new THREE.Vector3(cx + r.range(-8, 8), 0, cz + r.range(-8, 8)) });
+    env.roster = roster(U, sys, planet);
+    // The same animals on every graphics preset: the world never depends on the device.
+    const groups = Math.min(9, env.roster.length + 1 + Math.round(planet.hostility * 0.4)), cap = 28;
+    let animals = 0;
+    for (let i = 0; i < groups && animals < cap; i++) {
+      const sp = env.roster[i % env.roster.length], T = TEMPERS[sp.temper];
+      const at = freeSpot(stream('pack-' + i), sp.temper === 'predator' ? 70 : 45, 12);
+      if (!at) continue;
+      const lvl = Math.max(1, level + r.int(-1, 2) + (sp.temper === 'giant' ? 2 : 0));
+      const n = Math.min(cap - animals, r.int(...sp.herd) + (sp.temper === 'predator' && planet.hostility >= 3 ? 1 : 0));
+      const spread = sp.temper === 'giant' ? 0 : sp.temper === 'grazer' ? 11 : 7;
+      const pack = sp.seed + i;
+      for (let k = 0; k < n; k++) env.actors.push({ kind: 'creature', seed: sp.seed, plan: sp.plan, pack, alpha: sp.temper === 'predator' && k === 0 && n >= 3,
+        level: lvl, team: T.team, aggro: sp.temper === 'predator' ? 30 : 0, name: sp.name, species: sp.key, temper: sp.temper, scale: sp.scale * r.range(0.92, 1.08),
+        pos: new THREE.Vector3(at.x + r.range(-spread, spread), 0, at.z + r.range(-spread, spread)) });
+      animals += n;
     }
+    // Travelers of every species roam between the sites.
+    const tr = stream('travelers');
+    env.actors.push(...travelerSpecs(U, tr, level, 3 + (env.towns.length ? 0 : 1), () => freeSpot(tr, 35, 8),
+      id => hostileToPlayer(U, P, id)));
     if (surface.trails) {
       const tide = surface.trails.tide;
       const watch = { x: tide.x * 1.29, z: tide.z * 1.29 };

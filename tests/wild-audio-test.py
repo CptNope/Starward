@@ -22,7 +22,8 @@ with sync_playwright() as pw:
           game.land(game.mode,game.mode.planets[0].data);
           const f=window.F=game.mode;
           f.endIntro();
-          const a=window.animal=f.actors.find(a=>a.kind==='creature');
+          const a=window.animal=f.actors.find(a=>a.kind==='creature' && a.team==='h') || f.actors.find(a=>a.kind==='creature');
+          a.team='h'; a.proxy.team='h'; // neutral grazers don't attack
           f.actors=[a];
           f.env.blocksShot=()=>false;
           a.aggro=0; a.reaction=900; a.stationary=true;

@@ -188,6 +188,8 @@ export const COMMODITIES = [
   { id: 'ore', name: 'Raw Ore', base: 30 }, { id: 'crystal', name: 'Void Crystals', base: 140 }, { id: 'food', name: 'Rations', base: 22 },
   { id: 'med', name: 'Medical Supplies', base: 90 }, { id: 'tech', name: 'Electronics', base: 120 }, { id: 'arms', name: 'Munitions', base: 110 },
   { id: 'lux', name: 'Luxury Goods', base: 260 }, { id: 'fuel', name: 'Fuel Cells', base: 45 }, { id: 'relic', name: 'Xeno Relics', base: 520 },
+  // Added last so existing systems keep their prices: markets are generated in this order.
+  { id: 'bio', name: 'Xeno Biomatter', base: 70 },
 ];
 
 // Random drop with chance of consumables/chips
