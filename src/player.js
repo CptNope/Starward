@@ -94,6 +94,7 @@ export function shipStats(p) {
   if (rank(p, 'jobs') === 3) s.cargo += 2;
   if (rank(p, 'trader') === 3) s.cargo += 4;
   if (rank(p, 'warden') === 3) s.shieldMax *= 1.1;
+  if (rank(p, 'delver') === 3) s.hullMax *= 1.1;
   s.hullRegen = m.hullRegen || 0;
   s.regenDelay = Math.max(0.8, 3 + (m.regenDelay || 0));
   s.luck += (m.luck || 0) + renownLuck(p) + (rank(p, 'salvager') === 3 ? 0.05 : 0);

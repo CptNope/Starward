@@ -6,6 +6,7 @@ import { suggestions } from './nextup.js';
 import { RANKS, rankOf, serving, enlistBlock, ENLIST_REP, warBonus } from './commission.js';
 import { orderText, orderReward, minutesLeft } from './orders.js';
 import { factionsAtWar } from './gen/universe.js';
+import { searchRing, riftOpen, riftSystem, trail, BEACONS } from './precursor.js';
 
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 const left = (p, e) => { const m = Math.round(hoursLeft(p, e) * WAR_DAY / 60); return m < 2 ? 'ending soon' : '~' + m + ' min left'; };
@@ -54,6 +55,18 @@ export function warHTML(game, esc) {
 // Galaxy map layer: fronts as pulsing rings with a progress arc, events as coloured glyphs.
 export function drawWorld(ctx, game, tx, ty, V) {
   const P = game.player, U = game.U, t = performance.now() / 600;
+  const ring = searchRing(U, P);
+  if (ring) {
+    const x = tx(ring.x), y = ty(ring.y), rad = Math.max(10, ring.radius * V.z);
+    ctx.strokeStyle = 'rgba(127,243,255,.75)'; ctx.setLineDash([6, 5]); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(x, y, rad, 0, 6.29); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+    ctx.fillStyle = '#7ff3ff'; ctx.font = 'bold 13px "Chakra Petch", sans-serif';
+    ctx.fillText('◬ Precursor beacon ' + (trail(P).found.length + 1) + '/' + BEACONS, x - 50, y - rad - 6);
+  }
+  if (riftOpen(U, P)) {
+    const s = U.systems[riftSystem(U)];
+    ctx.fillStyle = '#b98bff'; ctx.font = 'bold 15px "Chakra Petch", sans-serif'; ctx.fillText('◉', tx(s.x) + 8, ty(s.y) - 8);
+  }
   for (const f of P.war?.fronts || []) {
     const s = U.systems[f.sys], x = tx(s.x), y = ty(s.y), A = U.factions[f.att];
     ctx.strokeStyle = 'rgba(255,176,90,' + (0.45 + 0.25 * Math.sin(t)) + ')'; ctx.lineWidth = 2;

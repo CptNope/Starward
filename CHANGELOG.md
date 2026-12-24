@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased — The Precursor trail and the Void Rift
+
+### Precursor trail
+- Seven beacons hidden across the galaxy, found in order, each farther out than the last.
+- The next one is a search ring on the galaxy map that tightens with clues from anomaly scans and resolved events. After three clues it points to one system.
+- Attuning a beacon wakes Precursor wardens and tells part of the story. Each pays XP, credits and Epic-or-better gear.
+- The third beacon opens the Void Rift; the seventh grants the Precursor key (+25% on banked essence).
+
+### Void Rift
+- An endless ladder of tiers behind a gate in the third beacon's system. Each tier is a few waves of Voidborn with modifiers that stack as you go deeper: shielded, armored, swift, deadly, mending, swarm, elite.
+- Kills and clears build void essence. After each tier, go deeper or leave. Leaving alive banks the essence as credits, parts and gear; dying inside loses it.
+- Start at half your best tier. Your best tier and runs are saved.
+- New Delver career track (Void paint, Rift lighting, +10% hull).
+
+### Also
+- Next up shows the beacon search, the beacon to attune and the Rift. The galaxy map draws the search ring and the Rift.
+- New `tests/precursor.mjs` and `tests/rift-test.py`.
+
 ## Unreleased — Service and rivals
 
 ### Faction commissions
