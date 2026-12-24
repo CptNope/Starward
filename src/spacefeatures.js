@@ -53,6 +53,7 @@ function breakRock(mode, rock) {
   mode.spawnCrate(rock.pos.clone(), { cargo: rock.kind, qty, label: k.label, color: k.color, parts: Math.random() < 0.3 ? 2 + Math.floor(rock.radius / 20) : 0 });
   mode.game.addXP(3 + Math.round(rock.radius / 10), null);
   mode.onRockBroken?.(rock);
+  mode.game.orderProgress?.('mine');
 }
 export function updateRocks(mode, dt) {
   const p = mode.player;

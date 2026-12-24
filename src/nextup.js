@@ -6,6 +6,8 @@ import { shipStats } from './player.js';
 import { tracks, count, rank } from './career.js';
 import { EVENTS, hoursLeft } from './events.js';
 import { frontLabel, frontsNear, WAR_DAY } from './war.js';
+import { serving, rankOf } from './commission.js';
+import { orderText, minutesLeft } from './orders.js';
 
 const ly = d => d < 0.1 ? 'here' : d.toFixed(1) + ' ly';
 const minutes = (p, e) => {
@@ -52,6 +54,20 @@ export function suggestions(game) {
     const L = frontLabel(U, war.f);
     add(45 - war.d, '⚔', 'Front at ' + U.systems[war.f.sys].name, `${ly(war.d)} · ${L.att.name} ${L.pct}% · war contracts at their stations`, '#ffb05a', war.f.sys);
   }
+
+  // A rival in the system right now tops everything.
+  const rivalShip = mode?.kind === 'space' && mode.ships?.find(s => s.alive && s.rivalId && !s.disabled);
+  if (rivalShip) add(98, '☠', 'Rival: ' + rivalShip.name, 'Hunting you in this system', '#ff5a8a', P.systemId);
+  else if (P.rivals?.length) add(16, '☠', `${P.rivals.length} rival${P.rivals.length > 1 ? 's' : ''} hunting you`, P.rivals.map(r => r.name).join(', '), '#ff5a8a');
+
+  const c = serving(P);
+  if (c) {
+    const R = rankOf(c.merit);
+    add(30, '★', `${R.name} · ${c.merit}/${R.next} merit`, `Fight the ${U.factions[c.fac].name}'s enemies`, '#ffd34d');
+  }
+
+  const open = (P.orders?.list || []).filter(o => !o.done).sort((a, b) => b.got / b.need - a.got / a.need)[0];
+  if (open) add(34 + 20 * open.got / open.need, '◇', `Order: ${orderText(open)}`, `${open.got}/${open.need} · ${minutesLeft(P)} min left`, '#ffd34d');
 
   if (P.skillPoints) add(55, '★', `${P.skillPoints} skill point${P.skillPoints > 1 ? 's' : ''} to spend`, 'Press K', '#ffd34d');
 

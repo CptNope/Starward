@@ -109,7 +109,7 @@ export function tickWar(U, p) {
       const odds = A.strength / (D ? D.strength : 0.75);
       f.p += Math.round(r.range(-9, 25) * odds);
       const line = settle(U, p, f);
-      if (line) out.push({ text: line, sys: f.sys, done: f.done, you: f.you });
+      if (line) out.push({ text: line, sys: f.sys, done: f.done, you: f.you, front: f });
     }
     w.fronts = w.fronts.filter(f => !f.done);
     openFronts(U, p, r);
@@ -127,7 +127,7 @@ export function pushFront(U, p, sysId, amount) {
   f.you = (f.you || 0) + Math.abs(amount);
   const line = settle(U, p, f);
   if (f.done) p.war.fronts = p.war.fronts.filter(x => x !== f);
-  return line ? { text: line, done: f.done } : null;
+  return line ? { text: line, done: f.done, front: f } : null;
 }
 
 // Which way a kill pushes the front in this system, or 0 if it doesn't matter.

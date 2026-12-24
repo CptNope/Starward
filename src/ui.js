@@ -21,7 +21,9 @@ import { studio, careerPage } from './studio.js';
 import { filters, upgradeScanner } from './survey.js';
 import { previewHull, PACK_LIMIT, tradeValue } from './refit.js';
 import { genMissions } from './missions.js';
-import { nextUpHTML, logHTML, eventsHTML, warHTML, drawWorld, mapInfoHTML } from './world-panel.js';
+import { nextUpHTML, logHTML, eventsHTML, warHTML, drawWorld, mapInfoHTML, commandHTML, ordersHTML, rivalsHTML } from './world-panel.js';
+import { enlist, resign } from './commission.js';
+import { shortageHere, PREMIUM } from './events.js';
 import { RNG, hashInts } from './rng.js';
 import { PRESETS, detectTier } from './quality.js';
 import { guideHTML, aboutHTML, VERSION, LINKS } from './guide.js';
@@ -543,7 +545,7 @@ export class UI {
     const act = P.missions.filter(m => !m.done);
     return `<div class="cols2"><div>${logHTML(this.game, esc)}<h3>Active contracts <small>${act.length}/5</small></h3>${act.length ? act.map(m => this.missionCard(m, true)).join('') : '<div class="empty pad">Find contracts at station boards or inside planetary settlement halls.</div>'}
       <div class="muted pad small">Use Track on local work to follow a gold marker on the surface, then return to the issuing hall for payment. Bounties and derelicts spawn when you arrive in the target system; raids and surveys need you to land (L) on the named planet. War contracts count ships of the named faction destroyed in that system.</div></div>
-      <div>${eventsHTML(this.game, esc)}</div></div>`;
+      <div>${ordersHTML(this.game, esc)}${rivalsHTML(this.game, esc)}${eventsHTML(this.game, esc)}</div></div>`;
   }
   missionCard(m, active) {
     const P = this.game.player; const here = this.game.U.systems[P.systemId]; const d = dist(here, this.game.U.systems[m.sysId]);
@@ -596,7 +598,7 @@ export class UI {
       }
       drawWorld(ctx, g, tx, ty, V);
       ctx.fillStyle = 'rgba(200,220,255,.7)'; ctx.font = '11px "Chakra Petch", sans-serif';
-      ctx.fillText('⚔ war front   ⚠ ◈ ✦ ✚ ☠ galaxy events   ◆ contracts', 12, 18);
+      ctx.fillText('⚔ war front   ⚠ ◈ ✦ ✚ ☠ ⬢ galaxy events   ◆ contracts', 12, 18);
     };
     draw();
     const info = () => {
@@ -636,7 +638,7 @@ export class UI {
   openStation(station, spaceMode, tab = 'market') {
     this.station = station; this.stationMode = spaceMode; this.stab = tab;
     const g = this.game, U = g.U, f = U.factions[station.faction];
-    const tabs = [['market', 'Gear Market'], ['commodities', 'Commodities'], ['services', 'Services'], ['missions', 'Mission Board'], ['bar', 'Bar'], ['workshop', 'Workshop'], ...(station.shipyard ? [['shipyard', 'Shipyard']] : []), ['inventory', 'Inventory']];
+    const tabs = [['market', 'Gear Market'], ['commodities', 'Commodities'], ['services', 'Services'], ['missions', 'Mission Board'], ...(U.factions[station.faction].ideology !== 'pirate' ? [['command', 'Command']] : []), ['bar', 'Bar'], ['workshop', 'Workshop'], ...(station.shipyard ? [['shipyard', 'Shipyard']] : []), ['inventory', 'Inventory']];
     const body = tab === 'inventory' ? this.tab_inventory() : this['st_' + tab]();
     this.open('station', `<div class="panel big"><div class="st-head"><span class="sw" style="background:${hex(f.color)}"></span><div><div class="st-name">${esc(station.name)}</div><div class="muted">${esc(f.name)} · ${esc(g.U.systems[g.player.systemId].name)} · ${fmt(g.player.credits)} cr</div></div></div><div class="tabs">${tabs.map(([k, n]) => `<button data-a="stab" data-v="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('')}<button data-a="cabin">Cabin</button><button class="undock" data-a="undock">Undock ▸</button></div><div class="pbody">${body}</div></div>`);
   }
@@ -662,11 +664,14 @@ export class UI {
     const g = this.game, P = g.player, det = getSystem(g.U, P.systemId), ss = shipStats(P);
     const tr = (P.skills.commerce || 0) * 0.02;
     return `<h3>Commodity exchange <small>Hold ${cargoUsed(P)}/${ss.cargo}</small></h3><table class="tbl"><tr><th>Good</th><th>Buy</th><th>Sell</th><th>Held</th><th></th></tr>${COMMODITIES.map(c => {
-      const price = det.market[c.id]; const buy = Math.round(price * (1.05 - tr)), sell = Math.round(price * (0.92 + tr));
+      const price = det.market[c.id]; const buy = Math.round(price * (1.05 - tr)), short = shortageHere(P, P.systemId, c.id);
+      const sell = Math.round(price * (0.92 + tr) * (short ? PREMIUM : 1));
       const trend = price / c.base;
-      return `<tr><td>${c.name} <small class="${trend < 0.85 ? 'up' : trend > 1.2 ? 'down' : 'muted'}">${trend < 0.85 ? 'cheap here' : trend > 1.2 ? 'in demand' : ''}</small></td><td>${buy}</td><td>${sell}</td><td>${P.cargo[c.id] || 0}</td><td><button data-a="cbuy" data-v="${c.id}" ${P.credits >= buy ? '' : 'disabled'}>Buy</button><button data-a="cbuy5" data-v="${c.id}">×5</button><button data-a="csell" data-v="${c.id}" ${(P.cargo[c.id] || 0) > 0 ? '' : 'disabled'}>Sell</button><button data-a="csellall" data-v="${c.id}" ${(P.cargo[c.id] || 0) > 0 ? '' : 'disabled'}>All</button></td></tr>`;
+      const note = short ? `<small class="up">⬢ shortage · ${short.got || 0}/${short.need} at ${PREMIUM}×</small>` : `<small class="${trend < 0.85 ? 'up' : trend > 1.2 ? 'down' : 'muted'}">${trend < 0.85 ? 'cheap here' : trend > 1.2 ? 'in demand' : ''}</small>`;
+      return `<tr><td>${c.name} ${note}</td><td>${short ? 'Sold out' : buy}</td><td>${sell}</td><td>${P.cargo[c.id] || 0}</td><td><button data-a="cbuy" data-v="${c.id}" ${P.credits >= buy && !short ? '' : 'disabled'}>Buy</button><button data-a="cbuy5" data-v="${c.id}" ${short ? 'disabled' : ''}>×5</button><button data-a="csell" data-v="${c.id}" ${(P.cargo[c.id] || 0) > 0 ? '' : 'disabled'}>Sell</button><button data-a="csellall" data-v="${c.id}" ${(P.cargo[c.id] || 0) > 0 ? '' : 'disabled'}>All</button></td></tr>`;
     }).join('')}</table><div class="muted pad">Prices differ between systems. Buy where goods are cheap, sell where they're in demand. Mine ore and crystals on planets for free cargo.</div>`;
   }
+  st_command() { return commandHTML(this.game, this.station, esc); }
   st_services() {
     const g = this.game, P = g.player, ss = shipStats(P), sys = g.U.systems[P.systemId];
     const rep = this.repairCost(), mis = this.missileCost();
@@ -1092,6 +1097,16 @@ UI.prototype.handlers = {
   jump(v) { this.game.jump(+v); },
   cabin() { this.game.enterCabin(); },
   undock() { this.close(); },
+  enlist() {
+    const g = this.game, f = g.U.factions[this.station.faction], foes = enlist(g.U, g.player, f.id);
+    if (foes) { this.toast(`You now serve the ${f.name} as a Recruit`, '#ffd34d', { milestone: true }); if (foes.length) this.toast('Now hostile to you: ' + foes.map(x => x.name).join(', '), '#ff7a5a'); g.save(false); }
+    this.refresh();
+  },
+  resign() {
+    const g = this.game;
+    if (resign(g.player)) { this.toast('Commission resigned', '#9fd8ff'); g.save(false); }
+    this.refresh();
+  },
   cbuy(id) { this.game.tradeCommodity(id, 1); this.refresh(); },
   cbuy5(id) { this.game.tradeCommodity(id, 5); this.refresh(); },
   csell(id) { this.game.tradeCommodity(id, -1); this.refresh(); },

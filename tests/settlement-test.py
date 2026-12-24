@@ -151,6 +151,7 @@ with sync_playwright() as pw:
           if(game.ui.terminal!==other || document.querySelector('[data-v^="pay/"]'))throw Error('Wrong terminal');
           game.ui.close();
           p.cargo.med=1;
+          p.orders={period:Math.floor(p.time/3600),bonus:false,seen:[],list:[]}; // captain's orders pay separately
           window.before={credits:p.credits,rep:p.rep[port.faction],parts:p.parts||0,crew:p.crew[0].fieldXP||0,
              rewards:p.missions.reduce((n,m)=>n+m.reward.credits,0)};
           use(port.board,0,1.8);

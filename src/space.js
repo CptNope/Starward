@@ -17,6 +17,7 @@ import { drivePlumes, distantFleet, orbitalLight, ringBands } from './flight-art
 import { Cockpit } from './helm.js';
 import { Projectiles, fireWeapon } from './projectiles.js';
 import { startEvent, updateEvent, eventMarks } from './events.js';
+import { pickRival, spawnRival, hunterChance } from './rivals.js';
 import { frontAt, frontLabel } from './war.js';
 
 const FWD = new THREE.Vector3(0, 0, -1), UP = new THREE.Vector3(0, 1, 0);
@@ -219,6 +220,7 @@ export class SpaceMode {
     this.spawnMissionTargets();
     this.frontChanged(true);
     startEvent(this);
+    if (this.arrival.type === 'warp') this.hunters();
     spawnWingmen(this, Ship);
     for (let i = this.rng.int(1, 3); i > 0; i--) spawnSignal(this, false);
     this.signalTimer = this.rng.range(60, 110);
@@ -314,6 +316,18 @@ export class SpaceMode {
     }
     return out;
   }
+  // Rivals who've had time to track you, or a kill team from a faction that hates you.
+  hunters() {
+    const g = this.game, P = g.player, r = pickRival(this.U, P, this.sysId, this.rng.next());
+    if (r) return spawnRival(this, r);
+    if (this.rng.next() < hunterChance(this.U, P, this.sys)) {
+      const f = this.U.factions[this.sys.owner];
+      const at = this.player.pos.clone().add(new THREE.Vector3(this.rng.range(-1, 1), 0.1, this.rng.range(-1, 1)).normalize().multiplyScalar(2800));
+      const team = this.spawnGroup({ faction: f.id, n: this.rng.int(2, 3), role: 'raid', level: this.sys.level + 1, at });
+      for (const s of team) { s.target = this.player; s.state = 'attack'; s.aggro.add(this.player); s.hunterTeam = true; }
+      g.ui.toast(`A ${f.name} kill team is hunting you`, '#ff7a5a');
+    }
+  }
   // A contested system has both sides' fleets fighting in it, and they keep reinforcing.
   frontChanged(arrival) {
     const f = frontAt(this.game.player, this.sysId);
@@ -373,7 +387,7 @@ export class SpaceMode {
     const mix=shipSound(this,s.pos,1300);
     const blast=()=>{ if (mix) this.game.audio.contact('blast',.85*mix.gain,mix.pan,mix.cutoff); };
     if (s.isPlayer || s.ally) blast();
-    if (s.isPlayer) { s.alive = false; this.proj.explosion(s.pos.clone(), 80); this.player.mesh.visible = false; this.game.onPlayerDeath('space'); return; }
+    if (s.isPlayer) { s.alive = false; this.proj.explosion(s.pos.clone(), 80); this.player.mesh.visible = false; this.game.onPlayerDeath('space', killer); return; }
     if (s.ally) { s.alive = false; this.proj.explosion(s.pos.clone(), 40 * s.hc.size); this.scene.remove(s.mesh); disposeTree(s.mesh); wingmanDown(this, s); return; }
     const byPlayer = killer && (killer.isPlayer || killer.ally);
     const disableChance = byPlayer ? (ion ? 0.45 : 0) + this.player.st.disable : 0.05;

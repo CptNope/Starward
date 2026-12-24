@@ -3,6 +3,9 @@ import { dist } from './gen/universe.js';
 import { EVENTS, hoursLeft } from './events.js';
 import { frontLabel, WAR_DAY } from './war.js';
 import { suggestions } from './nextup.js';
+import { RANKS, rankOf, serving, enlistBlock, ENLIST_REP, warBonus } from './commission.js';
+import { orderText, orderReward, minutesLeft } from './orders.js';
+import { factionsAtWar } from './gen/universe.js';
 
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 const left = (p, e) => { const m = Math.round(hoursLeft(p, e) * WAR_DAY / 60); return m < 2 ? 'ending soon' : '~' + m + ' min left'; };
@@ -76,4 +79,49 @@ export function mapInfoHTML(game, sysId, esc) {
   if (f) { const L = frontLabel(U, f); out += `<div style="color:#ffb05a">⚔ ${esc(L.text)}</div>`; }
   if (e) { const T = EVENTS[e.type]; out += `<div style="color:${T.color}">${T.mark} ${esc(EVENTS[e.type].name)} · ${left(P, e)}</div>`; }
   return out;
+}
+
+// ---------------- Commission, orders and rivals ----------------
+
+// Station "Command" tab.
+export function commandHTML(game, station, esc) {
+  const P = game.player, U = game.U, f = U.factions[station.faction], c = serving(P);
+  const name = s => `<span style="color:${hex(s.color)}">${esc(s.name)}</span>`;
+  const ladder = '<ol class="ranks">' + RANKS.map((r, i) => {
+    const mine = c?.fac === f.id && rankOf(c.merit).i >= i;
+    return `<li class="${mine ? 'up' : ''}"><b>${mine ? '✓' : r.merit}</b>${r.name}</li>`;
+  }).join('') + '</ol>';
+  const enemies = U.factions.filter(o => o.id !== f.id && factionsAtWar(U, o.id, f.id));
+  const fronts = (P.war?.fronts || []).filter(x => x.att === f.id || x.def === f.id).map(x => {
+    const L = frontLabel(U, x);
+    return `<div class="nl" style="--c:#ffb05a"><i>⚔</i><div><b>${esc(U.systems[x.sys].name)}</b><div class="muted">${esc(L.text)}</div></div><button data-a="mapto" data-v="${x.sys}">Map</button></div>`;
+  }).join('');
+  let head;
+  if (c?.fac === f.id) {
+    const R = rankOf(c.merit), prev = R.stars ? R.next - 200 : RANKS[R.i].merit;
+    head = `<div class="renown"><b>${esc(R.name)}</b><div><div class="t">${name(f)}</div><div class="muted">Merit ${c.merit} · next promotion at ${R.next} · war contracts for the ${esc(f.name)} pay +${Math.round(warBonus(P, f.id) * 100)}%</div>
+      <progress value="${c.merit - prev}" max="${R.next - prev}"></progress></div><button data-a="resign">Resign commission (merit is lost)</button></div>`;
+  } else if (c) {
+    head = `<div class="empty pad">You hold a commission with the ${name(U.factions[c.fac])}. Resign at one of their stations before signing on here.</div>`;
+  } else {
+    const why = enlistBlock(U, P, f.id);
+    head = `<p>Sign on with the ${name(f)} and earn <b>merit</b> by destroying ships of factions at war with them (double in a system they're fighting over), finishing their war contracts and resolving events in their space. Each promotion pays a requisition and issues gear.</p>
+      <p class="${enemies.length ? 'down' : 'muted'}">${enemies.length ? 'Enlisting makes these factions treat you as hostile: ' + enemies.map(name).join(', ') + '.' : 'They are at war with nobody right now.'}</p>
+      <button class="primary" data-a="enlist" ${why ? 'disabled' : ''}>Enlist with the ${esc(f.name)}</button> <span class="muted">${why ? esc(why) : 'Needs reputation ' + ENLIST_REP + '.'}</span>`;
+  }
+  return `<div class="cols2"><div><h3>Commission</h3>${head}<h3>Ranks</h3>${ladder}</div><div><h3>Their fronts</h3>${fronts || '<div class="empty pad">No open fronts.</div>'}</div></div>`;
+}
+
+export function ordersHTML(game, esc) {
+  const P = game.player, o = P.orders;
+  if (!o) return '';
+  const rows = o.list.map(it => `<div class="nl" style="--c:${it.done ? '#5be37d' : '#ffd34d'}"><i>${it.done ? '✓' : '◇'}</i><div><b>${esc(orderText(it))}</b><div class="muted">${it.got}/${it.need} · ${orderReward(P, it)} cr</div><progress value="${it.got}" max="${it.need}"></progress></div></div>`).join('');
+  return `<h3>Captain’s orders <small>${o.bonus ? 'all done · ' : 'finish all three for parts and requisitioned gear · '}new orders in ${minutesLeft(P)} min</small></h3><div class="nextlog">${rows}</div>`;
+}
+
+export function rivalsHTML(game, esc) {
+  const P = game.player, U = game.U, list = P.rivals || [];
+  if (!list.length) return '';
+  return '<h3>Rivals <small>they find you; finish them three times to end it</small></h3><div class="nextlog">' + list.map(r =>
+    `<div class="nl" style="--c:#ff5a8a"><i>☠</i><div><b>${esc(r.name)} ${esc(r.epithet)}</b><div class="muted">${esc(r.ship)} · Lv ${r.level} · ${r.why === 'killed you' ? 'killed you' : 'got away'} · last seen at ${esc(U.systems[r.sysId]?.name || '?')}${r.grudge ? ' · beaten ' + r.grudge + '×' : ''}</div></div></div>`).join('') + '</div>';
 }

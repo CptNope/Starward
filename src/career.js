@@ -53,7 +53,10 @@ export const codex = {
 
 export function codexEntries(p, id) {
   const c = codex[id];
-  return c.log ? c.log(p) : p.codex?.[id] || [];
+  const list = c.log ? c.log(p) : p.codex?.[id] || [];
+  if (!c.of || c.fixed) return list;
+  const known = c.of(p);
+  return list.filter(x => known.includes(x));
 }
 export function codexGoal(p, id) {
   const c = codex[id];
@@ -65,7 +68,7 @@ export const codexDone = (p, id) => codexEntries(p, id).length >= codexGoal(p, i
 export function record(p, id, entry) {
   if (id === 'biomes') return null;
   const list = (p.codex ??= {})[id] ??= [];
-  if (list.includes(entry)) return null;
+  if (list.includes(entry) || (codex[id].of && !codex[id].fixed && !codex[id].of(p).includes(entry))) return null;
   const was = renown(p);
   list.push(entry);
   if (!codexDone(p, id)) return null;

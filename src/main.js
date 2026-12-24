@@ -15,7 +15,10 @@ import { prepareRewards } from './rewards.js';
 import { recover } from './crew.js';
 import { advance, record } from './career.js';
 import { ensureWar, tickWar, pushFront, killPush, warDay, frontAt } from './war.js';
-import { ensureEvents, tickEvents, EVENTS, startEvent } from './events.js';
+import { ensureEvents, tickEvents, EVENTS, startEvent, shortageHere, deliver, PREMIUM } from './events.js';
+import { ensureOrders, progressOrder, orderText, orderReward } from './orders.js';
+import { serving, addMerit, killMerit, requisition, warBonus, rankOf, resign } from './commission.js';
+import { makeRival, rivalDown } from './rivals.js';
 import { previewHull, transferHull } from './refit.js';
 import { HULL_CLASSES, TIERS } from './data.js';
 import { COMMODITIES } from './gen/items.js';
@@ -214,17 +217,69 @@ class Game {
     P.codex ??= {};
     ensureWar(this.U, P);
     ensureEvents(this.U, P);
+    ensureOrders(P, this.U.seed);
+    P.rivals ??= [];
     this.worldDay = warDay(P);
+  }
+  // A new set of captain's orders every hour of play.
+  ordersTick() {
+    if (this.player && ensureOrders(this.player, this.U.seed)) this.ui.toast("New captain's orders · see Missions (J)", '#ffd34d');
+  }
+  orderProgress(kind, n = 1, key) {
+    const P = this.player;
+    if (!P?.orders) return;
+    const res = progressOrder(P, kind, n, key);
+    for (const it of res.done) {
+      const cr = orderReward(P, it);
+      P.credits += cr;
+      this.ui.toast(`Order complete · ${orderText(it)} · +${cr} cr`, '#ffd34d', { reward: { credits: cr } });
+      this.addXP(40 + P.level * 8, null);
+    }
+    if (res.all) {
+      const r = new RNG(Date.now()), parts = 10 + P.level * 2;
+      P.parts = (P.parts || 0) + parts;
+      this.giveItem(genItem(r, { level: P.level + 1, tier: r.int(3, 5) }), true);
+      this.ui.toast(`All orders complete · +${parts} parts and a requisitioned item`, '#ffd34d', { milestone: true });
+      this.audio.level();
+    }
+  }
+  merit(n, why) {
+    const P = this.player, c = serving(P);
+    if (!c || !n) return;
+    const up = addMerit(P, n);
+    if (!up) return;
+    const cr = requisition(up, P.level), r = new RNG(Date.now());
+    this.addCredits(cr, 'requisition');
+    this.giveItem(genItem(r, { level: P.level + 1, tier: Math.min(6, 2 + Math.min(up.i, 4)) }));
+    this.ui.toast(`Promoted to ${up.name} in the ${this.U.factions[c.fac].name}${why ? ' · ' + why : ''}`, '#ffd34d', { milestone: true });
+    this.audio.level();
+  }
+  checkCommission() {
+    const P = this.player, c = serving(P);
+    if (c && (P.rep[c.fac] ?? 0) < 0) {
+      const f = this.U.factions[c.fac];
+      resign(P);
+      this.ui.toast(`Discharged · the ${f.name} no longer trusts you`, '#ff7a5a', { milestone: true });
+    }
   }
   worldTick() {
     const P = this.player, U = this.U;
     if (!P || warDay(P) === this.worldDay) return;
     this.worldDay = warDay(P);
     const here = U.systems[P.systemId];
+    for (const e of P.events || []) if (e.type === 'ace' && !e.done && !e.failed && e.until < this.worldDay) {
+      const r = makeRival(P, { name: e.ace, faction: e.faction, level: e.level + 3, def: { name: e.ship, cls: e.cls, captain: { name: e.ace } } }, 'escaped', e.sysId);
+      if (r) this.ui.toast(`☠ ${e.ace} got away from ${e.sysName}. They'll remember you.`, '#ff5a8a');
+    }
+    this.checkCommission();
     const lines = tickWar(U, P);
     const near = lines.filter(l => l.you || Math.hypot(U.systems[l.sys].x - here.x, U.systems[l.sys].y - here.y) < 20);
     for (const l of near.slice(0, 2)) this.ui.toast('War news · ' + l.text, '#ffb05a');
-    for (const l of lines) if (l.you && l.done !== 'stalemate') this.codexNote(record(P, 'fronts', U.systems[l.sys].name));
+    for (const l of lines) if (l.you && l.done !== 'stalemate') {
+      this.codexNote(record(P, 'fronts', U.systems[l.sys].name));
+      const c = serving(P);
+      if (c && ((l.done === 'captured' && l.front.att === c.fac) || (l.done === 'held' && l.front.def === c.fac))) this.merit(15, 'front decided');
+    }
     const fresh = tickEvents(U, P);
     if (fresh.length) {
       const e = fresh.reduce((a, b) => Math.hypot(U.systems[a.sysId].x - here.x, U.systems[a.sysId].y - here.y) <= Math.hypot(U.systems[b.sysId].x - here.x, U.systems[b.sysId].y - here.y) ? a : b);
@@ -242,7 +297,23 @@ class Game {
   // Every ship the player destroys or disables.
   onKill(s, hostile) {
     const P = this.player, U = this.U;
-    if (hostile) this.progress('ace');
+    if (hostile) { this.progress('ace'); this.orderProgress('kills'); }
+    if (s.faction !== null && U.factions[s.faction]?.ideology === 'pirate') this.orderProgress('pirates');
+    const front = frontAt(P, P.systemId);
+    if (front) this.orderProgress('front');
+    this.merit(killMerit(U, P, s.faction, front));
+    this.checkCommission();
+    if (s.rivalId) {
+      const res = rivalDown(P, s.rivalId, Math.random());
+      if (res?.out === 'escaped') this.ui.toast(`☠ ${res.r.name} ejects and swears revenge. They'll be back, stronger.`, '#ff5a8a', { milestone: true });
+      else if (res) {
+        const r = new RNG(Date.now()), cr = 800 + res.r.level * 250 * (1 + res.r.grudge * 0.5);
+        this.addCredits(Math.round(cr), 'rival bounty');
+        this.giveItem(genItem(r, { level: res.r.level, tier: res.r.grudge >= 2 ? 6 : 5 }));
+        this.ui.toast(`☠ ${res.r.name} ${res.r.epithet} is finished for good`, '#ffd34d', { milestone: true });
+        this.codexNote(record(P, 'aces', res.r.name));
+      }
+    }
     this.codexNote(record(P, 'hulls', s.def.cls));
     if (s.ace) this.codexNote(record(P, 'aces', s.name));
     for (const m of P.missions) if (!m.done && m.type === 'war' && m.sysId === P.systemId && s.faction === m.faction) {
@@ -263,11 +334,16 @@ class Game {
   }
   frontSettled(out) {
     this.ui.toast('War news · ' + out.text, '#ffb05a', { milestone: true });
-    if (out.done !== 'stalemate') this.codexNote(record(this.player, 'fronts', this.U.systems[this.player.systemId].name));
+    const c = serving(this.player);
+    if (c && out.front && ((out.done === 'captured' && out.front.att === c.fac) || (out.done === 'held' && out.front.def === c.fac))) this.merit(15, 'front decided');
+    if (out.done !== 'stalemate') this.codexNote(record(this.player, 'fronts', this.U.systems[out.front?.sys ?? this.player.systemId].name));
     if (this.mode?.kind === 'space') this.mode.frontChanged?.();
   }
   eventResolved(ev) {
     this.progress('warden');
+    this.orderProgress('event');
+    const c = serving(this.player);
+    if (c && (ev.giver === c.fac || this.U.systems[ev.sysId].owner === c.fac)) this.merit(5, 'event resolved');
     this.codexNote(record(this.player, 'events', ev.type));
     this.save(false);
   }
@@ -277,6 +353,7 @@ class Game {
     this.player.systemId = sysId;
     if (!this.player.discovered.includes(sysId)) { this.player.discovered.push(sysId); this.progress('cartographer'); }
     if (this.U.systems[sysId].owner !== null) this.codexNote(record(this.player, 'factions', this.U.systems[sysId].owner));
+    if (arrival?.type === 'warp') this.orderProgress('jump', 1, sysId);
     this.U.systems[sysId].visited = true;
     texJobs.clear();
     const s = new SpaceMode(this, sysId, arrival);
@@ -342,6 +419,7 @@ class Game {
     space.savePlayerShip();
     this.player.landed++;
     this.progress('survey', planet.biome);
+    this.orderProgress('land', 1, this.player.systemId + '/' + planet.id);
     const sys = getSystem(this.U, this.player.systemId);
     for (const m of this.player.missions) if (!m.done && m.type === 'survey' && m.sysId === sys.id && m.planetId === planet.id) this.completeMission(m);
     this.landedPlanet = planet;
@@ -468,6 +546,7 @@ class Game {
       ship.countedBoarding=true;
       P.boarded++;
       this.progress('salvager');
+      this.orderProgress('board');
     }
     const s = this.popFoot(f);
     this.boardingShip = null;
@@ -494,8 +573,12 @@ class Game {
     this.ui.toast('Purchased a ' + s.player.hc.name + '!', '#ffd34d');
     return true;
   }
-  onPlayerDeath(where) {
+  onPlayerDeath(where, killer) {
     this.input.releaseLock();
+    if (killer && !killer.isPlayer && !killer.ally && killer.def && !killer.rivalId && (killer.bounty || killer.ace || Math.random() < 0.5)) {
+      const r = makeRival(this.player, killer, 'killed you', this.player.systemId);
+      if (r) setTimeout(() => this.ui.toast(`☠ ${r.name} ${r.epithet} will be looking for you again`, '#ff5a8a', { milestone: true }), 1600);
+    }
     setTimeout(() => this.ui.showDeath(where === 'space' ? 'Ship destroyed' : 'You were killed', () => this.respawn()), 1200);
   }
   respawn() {
@@ -546,8 +629,21 @@ class Game {
   }
   tradeCommodity(id, n) {
     const P = this.player, det = getSystem(this.U, P.systemId), price = det.market[id], tr = (P.skills.commerce || 0) * 0.02;
+    const short = shortageHere(P, P.systemId, id);
+    if (n > 0 && short) return this.ui.toast('Sold out here: the shortage is on', '#ff7a5a');
+    if (n < 0 && short && (P.cargo[id] || 0) > 0) {
+      const k = Math.min(-n, P.cargo[id], short.need - (short.got || 0));
+      if (k > 0) {
+        P.cargo[id] -= k;
+        this.addCredits(k * Math.round(price * (0.92 + tr) * PREMIUM), 'shortage premium');
+        this.progress('trader', null, k); this.orderProgress('trade', k);
+        deliver(this, short, k);
+        n += k;
+        if (n >= 0) return;
+      }
+    }
     if (n > 0) { const buy = Math.round(price * (1.05 - tr)); const afford = Math.min(n, Math.floor(P.credits / buy)); const got = afford > 0 ? this.addCargo(id, afford) : 0; this.addCredits(-got * buy); }
-    else if (n < 0) { const k = Math.min(-n, P.cargo[id] || 0); P.cargo[id] -= k; this.addCredits(k * Math.round(price * (0.92 + tr))); if (k) this.progress('trader', null, k); }
+    else if (n < 0) { const k = Math.min(-n, P.cargo[id] || 0); P.cargo[id] -= k; this.addCredits(k * Math.round(price * (0.92 + tr))); if (k) { this.progress('trader', null, k); this.orderProgress('trade', k); } }
   }
   equip(item, slot) {
     const P = this.player;
@@ -605,7 +701,11 @@ class Game {
     this.ui.toast(m.title+' · +'+result.credits+' cr','#ffd34d',{milestone:true});
     this.announceXP(m.reward.xp,'Contract complete: '+m.title,level);
     if (m.reward.item) { const r = new RNG(Date.now()); this.giveItem(genItem(r, { level: m.level + 1, luck: 0.35 })); }
+    this.orderProgress('contract');
     if (m.type === 'war') {
+      const extra = Math.round(result.credits * warBonus(p, m.giver));
+      if (extra) this.addCredits(extra, 'service bonus');
+      if (serving(p)?.fac === m.giver) this.merit(10, 'war contract');
       this.progress('warden');
       const out = pushFront(this.U, p, m.sysId, m.side * 30);
       if (out) this.frontSettled(out);
@@ -661,7 +761,7 @@ class Game {
         if (current === this.mode) current.update(dt);
         const second = Math.floor(this.player.time);
         this.player.time += dt;
-        if (Math.floor(this.player.time)!==second && !this.jumping && !ui.modal) { tickRoutes(this); this.worldTick(); ui.nextUp(); }
+        if (Math.floor(this.player.time)!==second && !this.jumping && !ui.modal) { tickRoutes(this); this.worldTick(); this.ordersTick(); ui.nextUp(); }
         this.saveTimer -= dt; if (this.saveTimer <= 0) { this.saveTimer = 90; this.save(false); }
       }
       if (ui.crewView) ui.crewView.draw(dt);
