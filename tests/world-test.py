@@ -91,6 +91,68 @@ with sync_playwright() as pw:
     }""")
     assert res['day'] == res['was'] + 3 and res['events'] >= 3, res
 
+    # Market shortage: premium sales, no buying, pays out when the need is met.
+    res = page.evaluate("""()=>{
+      const P=game.player,sys=P.systemId;
+      P.events=[{id:'s1',type:'shortage',sysId:sys,sysName:'Here',level:2,from:P.war.day,until:P.war.day+2,giver:0,title:'Short',desc:'',seed:3,commodity:'food',need:5,got:0}];
+      game.startSpace(sys,{type:'warp'});
+      P.cargo={food:8}; const cr=P.credits, price=game.getSystem(sys).market.food;
+      game.tradeCommodity('food',2);
+      const bought=(P.cargo.food||0)!==8;
+      game.tradeCommodity('food',-8);
+      return {bought,left:P.cargo.food,gain:P.credits-cr,normal:Math.round(price*.92)*8,done:P.events[0].done,label:game.mode.event?.label};
+    }""")
+    assert not res['bought'] and res['left'] == 0 and res['gain'] > res['normal'] and res['done'], res
+
+    # Commission: enlist at the station, earn merit for kills, get promoted.
+    res = page.evaluate("""()=>{
+      const P=game.player,U=game.U,m=game.mode;
+      const st=m.stations.find(s=>U.factions[s.data.faction].ideology!=='pirate')?.data;
+      if(!st) return {skip:true};
+      const f=U.factions[st.faction]; P.rep[f.id]=60; P.commission=null;
+      game.ui.openStation(st,m,'command');
+      game.ui.handlers.enlist.call(game.ui);
+      const foe=U.factions.find(o=>o.id!==f.id && (f.relations[o.id]??0)<=-45);
+      if(!foe) return {enlisted:!!P.commission?.fac===f.id, skip2:true};
+      game.ui.close();
+      const cr=P.credits;
+      for(let i=0;i<16;i++){ const [s]=m.spawnGroup({faction:foe.id,n:1,role:'patrol'}); m.shipDown(s,{owner:m.player},false); }
+      return {fac:P.commission?.fac===f.id,merit:P.commission?.merit,hostile:P.rep[foe.id]<=-35,paid:P.credits>cr};
+    }""")
+    assert res.get('skip') or res.get('skip2') or (res['fac'] and res['merit'] >= 15 and res['hostile'] and res['paid']), res
+
+    # Rivals: a pilot who killed you comes back and escapes once before the end.
+    res = page.evaluate("""()=>{
+      const P=game.player,U=game.U,sys=P.systemId;
+      P.events=[]; P.rivals=[];
+      const pir=U.factions.find(f=>f.ideology==='pirate');
+      game.onPlayerDeath('space',{name:'Kestrel',faction:pir.id,level:3,def:{name:'Kestrel',cls:'gunship',captain:{name:'Vex Arro'}},bounty:true});
+      game.ui.close(); game.input.releaseLock();
+      P.time+=1300;
+      let ship=null;
+      for(let i=0;i<30 && !ship;i++){ game.startSpace(sys,{type:'warp'}); ship=game.mode.ships.find(s=>s.rivalId); }
+      const m=game.mode;
+      if(!ship) return {err:'no rival', rivals:P.rivals};
+      const R0=Math.random; Math.random=()=>0;
+      m.shipDown(ship,{owner:m.player},false);
+      Math.random=R0;
+      return {rivals:P.rivals.length,grudge:P.rivals[0]?.grudge};
+    }""")
+    assert res.get('rivals') == 1 and res.get('grudge') == 1, res
+
+    # Captain's orders: finishing all three pays the bonus once.
+    res = page.evaluate("""()=>{
+      const P=game.player, cr=P.credits, parts=P.parts||0;
+      P.orders={period:Math.floor(P.time/3600),bonus:false,seen:[],list:[{kind:'pirates',need:1,got:0,done:false},{kind:'trade',need:1,got:0,done:false},{kind:'land',need:1,got:0,done:false}]};
+      game.orderProgress('pirates'); game.orderProgress('trade',3); game.orderProgress('land',1,'x');
+      return {bonus:P.orders.bonus,paid:P.credits>cr,parts:(P.parts||0)>parts};
+    }""")
+    assert res['bonus'] and res['paid'] and res['parts'], res
+    page.evaluate("""()=>{const m=game.mode,st=m.stations[0]?.data; if(st){game.ui.openStation(st,m,'command');}}""")
+    page.wait_for_timeout(200)
+    shot('station-command')
+    page.evaluate("()=>game.ui.close()")
+
     # Menus render.
     for tab in ['missions', 'factions', 'career', 'galaxy']:
         page.evaluate("t=>{game.ui.openMenu(t)}", tab)
@@ -119,5 +181,5 @@ with sync_playwright() as pw:
     assert page.evaluate("()=>game.player.war.fronts.length>0 && game.player.events.length===4")
 
     assert not errors, errors
-    print('PASS events pay out, fronts fight and move, war contracts, world ticks, menus, saves, old saves')
+    print('PASS events pay out, fronts fight and move, war contracts, shortages, commissions, rivals, orders, world ticks, menus, saves, old saves')
     browser.close()

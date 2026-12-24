@@ -228,8 +228,30 @@ Four timed events are always running near you, and new ones roll in as old ones 
 | ✦ Crystal storm | A rich field of crystal and relic rocks. Break 8 for a parts bonus. |
 | ✚ Derelict fleet | Lost wrecks guarded by scavengers. Board two of them. |
 | ☠ Wanted ace | A tough named pirate and their wing. Always drops Legendary or Mythic gear. |
+| ⬢ Market shortage | A system's stations are out of one commodity. Sell what they need there at 2.2× the market price. Nobody there sells it while the shortage lasts. |
 
-Events pay credits, XP and reputation with the local power, count toward the **Warden** career and fill your **Codex**. Leave mid-event and it restarts when you come back, until it expires.
+Events pay credits, XP and reputation with the local power, count toward the **Warden** career and fill your **Codex**. Leave mid-event and it restarts when you come back, until it expires. A wanted ace who outlasts their event becomes your rival.
+
+### Commissions
+
+Open **Command** at a non-pirate station and enlist once your reputation with them is 25 or more. Every faction at war with them will treat you as hostile.
+
+| Earn merit by | Merit |
+|---|---|
+| Destroying a ship of a faction at war with yours | 1 (2 in a system your faction is fighting over) |
+| Finishing a war contract for your faction | 10 |
+| Resolving an event in your faction's space | 5 |
+| A front decided in your faction's favour after you fought there | 15 |
+
+Ranks: Recruit, Ensign (15), Lieutenant (40), Commander (90), Captain (180), Commodore (320) and Admiral (500), then a service star every 200 merit. Each promotion pays a requisition and issues gear, and war contracts for your faction pay 10% more per rank. Drop below 0 reputation with them and you're discharged. You can resign at any of their stations, but you lose your merit.
+
+### Rivals and kill teams
+
+A pilot who kills you may become your **rival**, and so does a wanted ace you let get away. After a day they can jump in on you anywhere within 26 ly, stronger than before, with a wing. Bring them down and they may eject and swear revenge, coming back tougher each time. The third time is final, and pays a big bounty and Legendary or Mythic gear. **Missions** lists your rivals. In the space of a faction that hates you (reputation −35 or lower), expect kill teams.
+
+### Captain's orders
+
+Every hour of play you get three new orders, such as destroying pirates, selling cargo, landing on planets, boarding ships, resolving events, breaking asteroids or visiting new systems. Each pays on completion, and finishing all three adds parts and a requisitioned item. They're in **Missions** and in Next up.
 
 ## Asteroid mining
 

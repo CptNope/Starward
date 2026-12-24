@@ -1,6 +1,30 @@
 # Changelog
 
-## Unreleased — Always something to do
+## Unreleased — Service and rivals
+
+### Faction commissions
+- Enlist at a station's new **Command** tab once your reputation is 25 or more. Factions at war with yours treat you as hostile.
+- Earn merit from your faction's enemies (double on its fronts), its war contracts, events in its space and fronts decided its way.
+- Seven ranks from Recruit to Admiral, then service stars. Each promotion pays a requisition and issues gear. War contracts for your faction pay 10% more per rank.
+- Falling below 0 reputation with your faction gets you discharged.
+
+### Rivals and kill teams
+- A pilot who kills you can become a rival, and so does a wanted ace who outlasts their event.
+- Rivals track you down within 26 ly, stronger each time, with a wing. They can eject and return up to three times. The final kill pays a big bounty and Legendary or Mythic gear and goes in the Codex.
+- Factions that hate you send kill teams into their space.
+
+### Captain's orders
+- Three new orders every hour of play, from a pool of ten (pirates, kills, fronts, trade, landings, boarding, events, contracts, mining, new systems).
+- Each order pays on completion. Finishing all three adds parts and a requisitioned item.
+
+### Market shortages
+- A sixth galaxy event: a system's stations pay 2.2× for one commodity until their need is met. Buying it there is blocked.
+
+### Also
+- Missions shows your orders and rivals. Next up adds rivals in the system, your rank and merit, and the closest order.
+- New `tests/service.mjs`. `tests/world-test.py` now covers shortages, commissions, rivals and orders.
+
+## Unreleased — Always something to do (PR #12)
 
 The galaxy now keeps moving and always has something waiting for you.
 

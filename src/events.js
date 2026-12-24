@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { RNG, hashInts, hashStr } from './rng.js';
 import { dist } from './gen/universe.js';
-import { genItem } from './gen/items.js';
+import { genItem, COMMODITIES } from './gen/items.js';
 import { personName, shipName } from './gen/names.js';
 import { changeRep } from './player.js';
 import { addRock } from './spacefeatures.js';
@@ -21,7 +21,10 @@ export const EVENTS = {
     blurb: 'A lost fleet has drifted in, with scavengers already picking at it. Board two of the wrecks.' },
   ace: { name: 'Wanted ace', mark: '☠', color: '#ff5a8a', days: 3, w: 1.4,
     blurb: 'A notorious pirate ace and their wing are hunting here. Bring them down for a legendary prize.' },
+  shortage: { name: 'Market shortage', mark: '⬢', color: '#7ee08a', days: 2, w: 1.8,
+    blurb: 'The stations here are short of supplies and paying a premium.' },
 };
+export const PREMIUM = 2.2;
 const WANT = 4, NEAR = 14;
 
 export function ensureEvents(U, p) {
@@ -66,7 +69,28 @@ function makeEvent(U, p, r, s, type, day) {
     e.title = `Wanted: ${e.ace} at ${s.name}`;
     e.desc = `The ace ${e.ace} flies the ${e.ship}, a ${e.cls} with a wing of raiders. Bring them down for a legendary prize.`;
   }
+  if (type === 'shortage') {
+    const c = r.pick(COMMODITIES.filter(x => x.id !== 'relic'));
+    e.commodity = c.id; e.need = r.int(10, 24); e.got = 0;
+    e.title = `${c.name} shortage at ${s.name}`;
+    e.desc = `The stations at ${s.name} are out of ${c.name}. Sell ${e.need} units there at ${PREMIUM}× the market price. Nobody there will sell you any.`;
+  }
   return e;
+}
+
+// ---------------- Shortages ----------------
+const shortageLabel = ev => `${COMMODITIES.find(c => c.id === ev.commodity)?.name} sold ${ev.got || 0}/${ev.need}`;
+export const shortageHere = (p, sysId, commodity) => {
+  const e = eventAt(p, sysId);
+  return e && e.type === 'shortage' && (commodity === undefined || e.commodity === commodity) ? e : null;
+};
+// Units sold into a shortage. Pays out through the space mode once the need is met.
+export function deliver(game, ev, units) {
+  ev.got = Math.min(ev.need, (ev.got || 0) + units);
+  const space = game.modes[0];
+  if (ev.got < ev.need) return;
+  if (space?.event?.ev === ev && !space.event.over) finish(space, 1);
+  else { ev.done = true; ev.doneDay = warDay(game.player); game.eventResolved?.(ev); }
 }
 
 // ---------------- In-system ----------------
@@ -77,7 +101,7 @@ export function startEvent(mode) {
   const g = mode.game, P = g.player, ev = eventAt(P, mode.sysId);
   if (!ev) return;
   const r = new RNG(ev.seed ^ (mode.rng.int(1, 1e6)));
-  const st = { ev, r, t: 0, wave: 0, ships: [], label: '', marks: [] };
+  const st = { ev, r, t: 0, wave: 0, ships: [], label: 'In this system · follow the markers', marks: [] };
   const T = EVENTS[ev.type];
   const ahead = (d) => mode.player.pos.clone().add(mode.player.forward(_v).multiplyScalar(d)).add(new THREE.Vector3(r.range(-600, 600), r.range(-150, 150), r.range(-600, 600)));
   if (ev.type === 'incursion') st.next = 8;
@@ -119,6 +143,7 @@ export function startEvent(mode) {
     st.ships = [ace, ...mode.spawnGroup({ faction: ev.faction, n: 2, role: 'raid', level: ev.level + 1, at: st.at }, true)];
   }
   mode.event = st;
+  if (ev.type === 'shortage') st.label = shortageLabel(ev);
   g.ui.toast(`${T.mark} ${ev.title} · ${ev.desc}`, T.color);
 }
 
@@ -170,6 +195,8 @@ export function updateEvent(mode, dt) {
     const boarded = st.wrecks.filter(w => w.countedBoarding || !w.alive).length;
     st.label = `Wrecks boarded ${boarded}/2`;
     if (boarded >= 2) finish(mode, 1);
+  } else if (ev.type === 'shortage') {
+    st.label = shortageLabel(ev);
   } else if (ev.type === 'ace') {
     const a = st.ace;
     st.label = a.alive && !a.disabled ? `${ev.ace} · hull ${Math.round(a.hull / a.st.hullMax * 100)}%` : 'Ace down';
