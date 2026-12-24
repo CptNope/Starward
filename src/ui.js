@@ -104,7 +104,9 @@ export class UI {
     const el = $('#nextup');
     if (!el) return;
     const g = this.game, hide = g.settings.nextUp === false || !g.player || g.mode?.env?.home;
-    const html = hide ? '' : nextUpHTML(g, esc, g.touch?.active ? 1 : innerWidth < 700 ? 2 : 3);
+    let html = '';
+    // A hint list must never break a frame: skip it if the state is odd.
+    try { if (!hide) html = nextUpHTML(g, esc, g.touch?.active ? 1 : innerWidth < 700 ? 2 : 3); } catch (e) { console.warn(e); }
     if (html !== this.nextUpCache) { this.nextUpCache = html; el.innerHTML = html; }
   }
   setMode(m) {

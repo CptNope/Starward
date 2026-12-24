@@ -27,9 +27,9 @@ export function suggestions(game) {
 
   const active = P.missions.filter(m => !m.done);
   for (const m of active) {
-    const d = dist(here, U.systems[m.sysId]);
+    const d = U.systems[m.sysId] ? dist(here, U.systems[m.sysId]) : 0;
     const prog = m.type === 'war' ? ` · ${m.count || 0}/${m.need}` : '';
-    add(d < 0.1 ? 90 : 60 - d, '◆', m.title, (d < 0.1 ? 'In this system' : `${m.sysName} · ${ly(d)}`) + prog, '#ffd34d', m.sysId);
+    add(d < 0.1 ? 90 : 60 - d, '◆', m.title, (d < 0.1 ? m.townName || 'In this system' : `${m.sysName} · ${ly(d)}`) + prog, '#ffd34d', m.sysId);
   }
 
   const f = P.war?.fronts.find(x => x.sys === P.systemId);

@@ -119,7 +119,7 @@ export function startEvent(mode) {
     st.ships = [ace, ...mode.spawnGroup({ faction: ev.faction, n: 2, role: 'raid', level: ev.level + 1, at: st.at }, true)];
   }
   mode.event = st;
-  g.ui.toast(`${T.mark} ${ev.title}: ${ev.desc}`, T.color, { milestone: true });
+  g.ui.toast(`${T.mark} ${ev.title} · ${ev.desc}`, T.color);
 }
 
 function wave(mode, st, n, leader) {

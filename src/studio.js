@@ -3,6 +3,7 @@ import { options, tracks, count, rank, stars, allowed, applyFinish, factory, fin
 import { preview } from './preview.js';
 
 export function careerPage(p, home) {
+  const log = p.career?.biomes || [];
   const cards = Object.entries(tracks).map(([id, track]) => {
     const n = count(p, id), r = rank(p, id), st = stars(p, id);
     const goal = r < 3 ? track.goals[r] : track.step ? track.goals[2] + (st + 1) * track.step : null;
@@ -16,7 +17,7 @@ export function careerPage(p, home) {
   const books = Object.entries(codex).map(([id, c]) => {
     const got = codexEntries(p, id), goal = codexGoal(p, id), done = codexDone(p, id);
     const all = c.of && !c.fixed ? c.of(p) : null;
-    const chips = c.fixed ? '' : all ? all.map(x => '<span class="' + (got.includes(x) ? 'up">✓ ' : 'muted">○ ') + c.label(x) + '</span>').join('')
+    const chips = c.fixed || c.log ? '' : all ? all.map(x => '<span class="' + (got.includes(x) ? 'up">✓ ' : 'muted">○ ') + c.label(x) + '</span>').join('')
       : got.slice(-8).map(x => '<span class="up">' + String(c.label(x)).replace(/[<>&]/g, '') + '</span>').join('');
     return '<section><h4>' + (done ? '✓ ' : '') + c.name + ' <small class="muted">' + Math.min(got.length, goal) + ' / ' + goal + '</small></h4><div class="chips">' + chips + '</div></section>';
   });
@@ -24,7 +25,9 @@ export function careerPage(p, home) {
     Math.round(renownCredits(p) * 100) + '% contract pay · +' + Math.round(renownLuck(p) * 1000) / 10 + '% loot quality' +
     (nextTitle ? ' · ' + nextTitle[1] + ' at ' + nextTitle[0] : '') + '</div></div><div class="muted small">Earn renown stars by going past rank 3 on any track and by completing codex collections. Every track keeps going.</div></div>' +
     '<div class="muted">Rewards unlock automatically and stay with you across ships.</div>' +
-    '<div class="career cols3">' + cards.join('') + '</div><h3>Codex <small>each finished collection is worth two renown stars</small></h3><div class="codex">' + books.join('') + '</div>' +
+    '<div class="career cols3">' + cards.join('') + '</div><h3>Biome log · ' + log.length + ' / ' + BIOMES.length + '</h3>' +
+    '<div class="biomelog">' + BIOMES.map(b => '<span class="' + (log.includes(b.id) ? 'up">✓ ' : 'muted">○ ') + b.name + '</span>').join('') +
+    '</div><h3>Codex <small>each finished collection is worth two renown stars</small></h3><div class="codex">' + books.join('') + '</div>' +
     '<p>' + (home ? '<button data-a="studio">Hull paint &amp; cabin lights</button>' :
       'Use the fabricator in your cabin to try paint and lighting, including locked colors.') + '</p>';
 }
