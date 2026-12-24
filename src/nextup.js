@@ -8,6 +8,8 @@ import { EVENTS, hoursLeft } from './events.js';
 import { frontLabel, frontsNear, WAR_DAY } from './war.js';
 import { serving, rankOf } from './commission.js';
 import { orderText, minutesLeft } from './orders.js';
+import { searchRing, trail, riftOpen, riftSystem, BEACONS } from './precursor.js';
+import { riftState } from './rift.js';
 
 const ly = d => d < 0.1 ? 'here' : d.toFixed(1) + ' ly';
 const minutes = (p, e) => {
@@ -22,6 +24,24 @@ export function suggestions(game) {
   const here = U.systems[P.systemId], range = shipStats(P).jumpRange, mode = game.modes[0];
   const out = [];
   const add = (score, icon, text, sub, color, sys) => out.push({ score, icon, text, sub, color, sys });
+
+  // The Rift and the Precursor trail.
+  if (mode?.rift) add(110, '◉', 'Void Rift', mode.rift.label || 'Tier ' + mode.rift.depth, '#b98bff');
+  const beacon = mode?.kind === 'space' && mode.signals?.find(s => s.beacon && s.mesh);
+  if (beacon) add(88, '◬', 'Attune the Precursor beacon', 'Follow the marker · E within 400 m for 8 s', '#7ff3ff', P.systemId);
+  else {
+    const ring = searchRing(U, P);
+    if (ring) {
+      const near = U.systems.reduce((a, b) => Math.hypot(b.x - ring.x, b.y - ring.y) < Math.hypot(a.x - ring.x, a.y - ring.y) ? b : a);
+      const d = dist(here, U.systems[ring.id]);
+      add(ring.exact ? 48 - d : 26, '◬', `Precursor beacon ${trail(P).found.length + 1}/${BEACONS}`,
+        ring.exact ? `At ${U.systems[ring.id].name} · ${ly(d)}` : `Within ${ring.radius} ly of ${near.name} · scan anomalies to narrow it`, '#7ff3ff', ring.exact ? ring.id : near.id);
+    }
+  }
+  if (riftOpen(U, P) && !mode?.rift) {
+    const id = riftSystem(U), d = dist(here, U.systems[id]);
+    add(id === P.systemId ? 80 : 24, '◉', id === P.systemId ? 'Void Rift gate in this system' : 'Void Rift at ' + U.systems[id].name, `${ly(d)} · best tier ${riftState(P).best}`, '#b98bff', id);
+  }
 
   // What's happening right here.
   const st = mode?.kind === 'space' && mode.event && !mode.event.over ? mode.event : null;

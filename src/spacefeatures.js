@@ -158,10 +158,11 @@ export function updateSignals(mode, dt) {
   // anomaly scanning
   if (mode.scan) {
     const sig = mode.scan.sig;
-    if (!sig.mesh || p.pos.distanceTo(sig.pos) > 400) { mode.scan = null; g.ui.toast('Scan interrupted — stay close to the anomaly', '#ff7a5a'); }
+    if (!sig.mesh || p.pos.distanceTo(sig.pos) > 400) { mode.scan = null; g.ui.toast(sig.beacon ? 'Attunement broken — stay within 400 m of the beacon' : 'Scan interrupted — stay close to the anomaly', '#ff7a5a'); }
     else {
       mode.scan.t += dt;
-      if (mode.scan.t >= 5) { finishScan(mode, sig); mode.scan = null; g.comms.computer('scanDone'); }
+      if (sig.beacon) { if (mode.scan.t >= 8) { mode.scan = null; g.attuneBeacon(mode, sig); g.comms.computer('scanDone'); } }
+      else if (mode.scan.t >= 5) { finishScan(mode, sig); mode.scan = null; g.comms.computer('scanDone'); }
     }
   }
   mode.signals = mode.signals.filter(s => !(s.resolved && !s.mesh && (s.done || !s.watch)));
@@ -211,4 +212,5 @@ function finishScan(mode, sig) {
   else { const n = 10 + lvl * 3; g.player.parts = (g.player.parts || 0) + n; g.ui.toast(`+${n} parts from exotic matter`, '#9fd8ff'); }
   mode.proj.explosion(sig.pos.clone(), 160);
   mode.scene.remove(sig.mesh); disposeTree(sig.mesh); sig.mesh = null;
+  if (r.chance(0.6)) g.precursorClue?.('The anomaly echoed a Precursor signal');
 }

@@ -19,6 +19,8 @@ import { ensureEvents, tickEvents, EVENTS, startEvent, shortageHere, deliver, PR
 import { ensureOrders, progressOrder, orderText, orderReward } from './orders.js';
 import { serving, addMerit, killMerit, requisition, warBonus, rankOf, resign } from './commission.js';
 import { makeRival, rivalDown } from './rivals.js';
+import { trail, addClue, nextBeacon, LORE, BEACONS, RIFT_AT, riftSystem, hasKey, removeBeacon } from './precursor.js';
+import { riftState, enterRift, leaveRift, bank, bankValue, tierMods, MODS, waves } from './rift.js';
 import { previewHull, transferHull } from './refit.js';
 import { HULL_CLASSES, TIERS } from './data.js';
 import { COMMODITIES } from './gen/items.js';
@@ -293,6 +295,60 @@ class Game {
       if (!space.event || space.event.over) startEvent(space);
     }
   }
+  // ---------------- Precursor trail and the Void Rift ----------------
+  precursorClue(why) {
+    const P = this.player;
+    if (nextBeacon(this.U, P) === null || !addClue(P)) return;
+    const n = trail(P).clues;
+    this.ui.toast(`◬ ${why} · the search ring for the next beacon ${n >= 3 ? 'now points to one system' : 'tightens'} (map)`, '#7ff3ff');
+  }
+  attuneBeacon(mode, sig) {
+    const P = this.player, t = trail(P), i = t.found.length;
+    if (nextBeacon(this.U, P) !== mode.sysId) return;
+    t.found.push(mode.sysId); t.clues = 0;
+    removeBeacon(mode, sig);
+    const r = new RNG(Date.now());
+    this.addXP(120 + i * 60 + P.level * 10, `Precursor beacon ${i + 1} of ${BEACONS} attuned`);
+    this.addCredits(500 + i * 400, 'Precursor cache');
+    this.giveItem(genItem(r, { level: P.level + 1 + i, tier: Math.min(6, 3 + Math.floor(i / 2)) }));
+    const extra = i + 1 === RIFT_AT ? `<p class="gold">The Void Rift has opened at <b>${this.U.systems[riftSystem(this.U)].name}</b>. Fly to its gate and press E.</p>` :
+      i + 1 === BEACONS ? '<p class="gold">You hold the Precursor key: everything you bank from the Rift is worth 25% more.</p>' :
+      '<p class="muted">The next beacon is marked as a search ring on the galaxy map. Scanning anomalies and resolving events narrows it down.</p>';
+    this.ui.dialog(`Beacon ${i + 1} of ${BEACONS}`, 'Precursor trail', `<p>${LORE[i]}</p>${extra}`, [{ label: 'Continue', fn: () => this.ui.close() }]);
+    this.save(false);
+  }
+  riftGateDialog(mode) {
+    const R = riftState(this.player), start = Math.max(1, Math.floor(R.best / 2));
+    const mods = d => tierMods(d, this.player.seed || 1).map(m => MODS[m].name).join(', ');
+    const btns = [{ label: 'Enter at tier 1', fn: () => { this.ui.close(); enterRift(mode, 1); this.afterMenu(); } }];
+    if (start > 1) btns.push({ label: `Enter at tier ${start} (half your best)`, fn: () => { this.ui.close(); enterRift(mode, start); this.afterMenu(); } });
+    btns.push({ label: 'Not now', fn: () => this.ui.close() });
+    this.ui.dialog('The Void Rift', `Best tier ${R.best} · ${R.runs} runs`, `<p>Each tier is ${waves(1)} or more waves of Voidborn with stacking modifiers. Kills and cleared tiers build <b>void essence</b>, banked as credits, parts and gear only when you leave alive. Fly to the edge of the pocket to leave. Die inside and the essence is lost.</p><p class="muted">Tier 1: ${mods(1)}${start > 1 ? ` · Tier ${start}: ${mods(start)}` : ''}</p>`, btns);
+  }
+  riftCleared(mode) {
+    const R = mode.rift, P = this.player, S = riftState(P);
+    if (R.depth > S.best) { S.best = R.depth; this.ui.toast(`New best: Void Rift tier ${R.depth}`, '#ffd34d', { milestone: true }); }
+    this.progress('delver');
+    const v = bankValue(R.essence, R.depth, P.level, hasKey(P)), next = R.depth + 1;
+    this.ui.dialog(`Tier ${R.depth} cleared`, `${R.essence} void essence held`, `<p>Banked now, that's about <b>${v.credits} cr</b>, ${v.parts} parts and ${v.items} item${v.items === 1 ? '' : 's'}.</p><p>Tier ${next}: ${tierMods(next, P.seed || 1).map(m => `<b>${MODS[m].name}</b> (${MODS[m].desc})`).join(', ')}.</p><p class="down">Die deeper in and all the essence is lost.</p>`, [
+      { label: `Go deeper · tier ${next}`, fn: () => { this.ui.close(); enterRift(mode, next, R.essence); this.afterMenu(); } },
+      { label: 'Leave and bank', fn: () => { this.ui.close(); this.riftExit(mode); this.afterMenu(); } },
+    ]);
+  }
+  riftExit(mode) {
+    const R = mode.rift, P = this.player;
+    if (!R) return;
+    const S = riftState(P), depth = R.cleared ? R.depth : R.depth - 1, essence = R.essence;
+    leaveRift(mode);
+    S.runs++;
+    if (essence > 0) {
+      const v = bank(this, Math.max(1, depth), essence, hasKey(P));
+      S.banked += essence;
+      this.ui.toast(`Left the Rift · banked ${essence} essence: +${v.credits} cr, +${v.parts} parts${v.items ? `, ${v.items} item${v.items > 1 ? 's' : ''}` : ''}`, '#ffd34d', { milestone: true });
+      this.audio.level();
+    } else this.ui.toast('Left the Rift', '#b98bff');
+    this.save(false);
+  }
   codexNote(line) { if (line) { this.statsChanged(); this.ui.toast(line, '#ffd34d', { milestone: true }); } }
   // Every ship the player destroys or disables.
   onKill(s, hostile) {
@@ -341,6 +397,7 @@ class Game {
   }
   eventResolved(ev) {
     this.progress('warden');
+    if (Math.random() < 0.3) this.precursorClue('A survivor shared a Precursor signal');
     this.orderProgress('event');
     const c = serving(this.player);
     if (c && (ev.giver === c.fac || this.U.systems[ev.sysId].owner === c.fac)) this.merit(5, 'event resolved');
@@ -364,6 +421,7 @@ class Game {
   jump(sysId) {
     const m = this.mode;
     if (!m || m.kind !== 'space') return this.ui.toast('Return to your ship to jump', '#ff7a5a');
+    if (m.rift) return this.ui.toast('The jump drive won’t spool inside the Rift. Clear the tier or fly to its edge.', '#ff7a5a');
     const here = this.U.systems[this.player.systemId], there = this.U.systems[sysId];
     if (dist(here, there) > shipStats(this.player).jumpRange) return this.ui.toast('Out of jump range — upgrade your engine or learn Astrogation', '#ff7a5a');
     // With hostiles close the drive needs a few seconds to spool up: you can run, but you have to survive the countdown.
@@ -575,6 +633,8 @@ class Game {
   }
   onPlayerDeath(where, killer) {
     this.input.releaseLock();
+    const rift = this.modes[0]?.rift;
+    if (rift) { riftState(this.player).runs++; setTimeout(() => this.ui.toast(`The Rift keeps your ${rift.essence} essence`, '#b98bff', { milestone: true }), 1600); killer = null; }
     if (killer && !killer.isPlayer && !killer.ally && killer.def && !killer.rivalId && (killer.bounty || killer.ace || Math.random() < 0.5)) {
       const r = makeRival(this.player, killer, 'killed you', this.player.systemId);
       if (r) setTimeout(() => this.ui.toast(`☠ ${r.name} ${r.epithet} will be looking for you again`, '#ff5a8a', { milestone: true }), 1600);

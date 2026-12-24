@@ -19,6 +19,8 @@ export const tracks = {
     rewards: ['Signal blue paint', 'Beacon lighting', '+10% shield capacity'] },
   cartographer: { name: 'Cartographer', task: 'Discover star systems', goals: [10, 30, 70], step: 15,
     rewards: ['Nebula paint', 'Starlight lighting', '+20% radar range'] },
+  delver: { name: 'Delver', task: 'Clear Void Rift tiers', goals: [3, 10, 25], step: 10,
+    rewards: ['Void paint', 'Rift lighting', '+10% hull'] },
 };
 
 export function count(p, id) {
@@ -113,14 +115,14 @@ export const paints = {
   gilt: ['Guild gold', 0xd49935, 'supplier'],
   lagoon: ['Lagoon', 0x21d2b8, 'survey'], copper: ['Copper', 0xd9804e, 'craft'], iris: ['Iris', 0xad75ff, 'jobs'],
   crimson: ['Crimson', 0xc8203a, 'ace'], brass: ['Brass', 0xc6a24a, 'trader'], rust: ['Rust', 0x9a4a2c, 'salvager'],
-  signal: ['Signal blue', 0x1f6fd8, 'warden'], nebula: ['Nebula', 0x5a3aa8, 'cartographer'],
+  signal: ['Signal blue', 0x1f6fd8, 'warden'], nebula: ['Nebula', 0x5a3aa8, 'cartographer'], voidp: ['Void', 0x24103f, 'delver'],
 };
 export const lights = {
   stock: ['Standard', null], arctic: ['Arctic', 0x65deff], dusk: ['Sunset', 0xffab6a],
   rose: ['Rose', 0xff738d], mint: ['Mint', 0x88fdd4], violet: ['Violet', 0xbb94ff],
   aurora: ['Aurora', 0x42ffb2, 'survey'], foundry: ['Foundry', 0xff6931, 'craft'], orchid: ['Orchid', 0xf368ff, 'jobs'],
   afterburn: ['Afterburn', 0xff3b1f, 'ace'], lantern: ['Lantern', 0xffc66b, 'trader'], ember: ['Ember', 0xff8a3d, 'salvager'],
-  beacon: ['Beacon', 0x3fa0ff, 'warden'], starlight: ['Starlight', 0xdfe8ff, 'cartographer'],
+  beacon: ['Beacon', 0x3fa0ff, 'warden'], starlight: ['Starlight', 0xdfe8ff, 'cartographer'], rift: ['Rift', 0xb766ff, 'delver'],
 };
 export const levels = { low: ['Dim', 0.56], normal: ['Normal', 1], high: ['Bright', 1.36] };
 export const options = { body: paints, trim: paints, light: lights, level: levels };
