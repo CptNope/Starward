@@ -13,7 +13,9 @@ import { restoreStanding } from './supplier.js';
 import { tickRoutes } from './routes.js';
 import { prepareRewards } from './rewards.js';
 import { recover } from './crew.js';
-import { advance } from './career.js';
+import { advance, record } from './career.js';
+import { ensureWar, tickWar, pushFront, killPush, warDay, frontAt } from './war.js';
+import { ensureEvents, tickEvents, EVENTS, startEvent } from './events.js';
 import { previewHull, transferHull } from './refit.js';
 import { HULL_CLASSES, TIERS } from './data.js';
 import { COMMODITIES } from './gen/items.js';
@@ -170,7 +172,9 @@ class Game {
     this.player = newPlayer(this.U, name);
     this.player.species = species; this.player.seed = Math.floor(Math.random() * 1e9);
     this.player.lastDock = { sysId: this.U.startSystem, stationId: 0 };
+    this.player.systemId = this.U.startSystem;
     this.stockCache = {}; this.boardCache = {}; this.barCache = {};
+    this.setupWorld();
     this.startSpace(this.U.startSystem, { type: 'undock', stationId: 0 });
     this.welcome = setTimeout(() => { const t = this.touch.active; this.ui.toast(t ? 'Welcome, captain. Left thumb steers, right thumb drags for throttle and roll.' : 'Welcome, captain. Click the view to capture the mouse. Press I for inventory, M for the galaxy map.', '#ffd34d'); this.ui.toast(t ? 'Fly close to the station and tap USE to dock for contracts, gear and crew.' : 'Dock at the station (fly close, press E) to find contracts, gear and crew.', '#9fd8ff'); }, 600);
     this.save(false);
@@ -193,6 +197,7 @@ class Game {
       const d = JSON.parse(localStorage.getItem(SAVE_KEY));
       this.U = genUniverse(d.seed); this.player = d.player;
       restoreStanding(this.U,this.player);
+      this.setupWorld();
       this.player.surveyLens ??= false;
       this.player.mineralFilter ??= false;
       this.ui.modal = null; this.ui.overlay.style.display = 'none';
@@ -203,11 +208,75 @@ class Game {
       this.ui.toast('Flight record restored', '#7ee08a');
     } catch (e) { console.error(e); this.ui.toast('Save could not be loaded', '#ff7a5a'); }
   }
+  // The living galaxy: war fronts and timed events. Both are saved on the player.
+  setupWorld() {
+    const P = this.player;
+    P.codex ??= {};
+    ensureWar(this.U, P);
+    ensureEvents(this.U, P);
+    this.worldDay = warDay(P);
+  }
+  worldTick() {
+    const P = this.player, U = this.U;
+    if (!P || warDay(P) === this.worldDay) return;
+    this.worldDay = warDay(P);
+    const here = U.systems[P.systemId];
+    const lines = tickWar(U, P);
+    const near = lines.filter(l => l.you || Math.hypot(U.systems[l.sys].x - here.x, U.systems[l.sys].y - here.y) < 20);
+    for (const l of near.slice(0, 2)) this.ui.toast('War news · ' + l.text, '#ffb05a');
+    for (const l of lines) if (l.you && l.done !== 'stalemate') this.codexNote(record(P, 'fronts', U.systems[l.sys].name));
+    const fresh = tickEvents(U, P);
+    if (fresh.length) {
+      const e = fresh.reduce((a, b) => Math.hypot(U.systems[a.sysId].x - here.x, U.systems[a.sysId].y - here.y) <= Math.hypot(U.systems[b.sysId].x - here.x, U.systems[b.sysId].y - here.y) ? a : b);
+      const T = EVENTS[e.type];
+      this.ui.toast(`${T.mark} New event · ${e.title}${fresh.length > 1 ? ` (+${fresh.length - 1} more on the map)` : ''}`, T.color);
+    }
+    const space = this.modes[0];
+    if (space?.kind === 'space' && space.sysId === P.systemId) {
+      space.frontChanged?.();
+      // An event that rolled in right where you are starts now, not on your next visit.
+      if (!space.event || space.event.over) startEvent(space);
+    }
+  }
+  codexNote(line) { if (line) { this.statsChanged(); this.ui.toast(line, '#ffd34d', { milestone: true }); } }
+  // Every ship the player destroys or disables.
+  onKill(s, hostile) {
+    const P = this.player, U = this.U;
+    if (hostile) this.progress('ace');
+    this.codexNote(record(P, 'hulls', s.def.cls));
+    if (s.ace) this.codexNote(record(P, 'aces', s.name));
+    for (const m of P.missions) if (!m.done && m.type === 'war' && m.sysId === P.systemId && s.faction === m.faction) {
+      m.count = (m.count || 0) + 1;
+      if (m.count >= m.need) this.completeMission(m);
+      else this.ui.toast(`${m.title} · ${m.count}/${m.need}`, '#ffd34d');
+    }
+    const push = killPush(P, P.systemId, s.faction);
+    if (push) {
+      const out = pushFront(U, P, P.systemId, push);
+      if (out) this.frontSettled(out);
+      else if (!(this.pushNote > performance.now())) {
+        this.pushNote = performance.now() + 20000;
+        const f = frontAt(P, P.systemId);
+        if (f) this.ui.toast(`You're tipping the front at ${U.systems[P.systemId].name} · ${U.factions[f.att].name} ${Math.max(0, Math.round(f.p))}%`, '#ffb05a');
+      }
+    }
+  }
+  frontSettled(out) {
+    this.ui.toast('War news · ' + out.text, '#ffb05a', { milestone: true });
+    if (out.done !== 'stalemate') this.codexNote(record(this.player, 'fronts', this.U.systems[this.player.systemId].name));
+    if (this.mode?.kind === 'space') this.mode.frontChanged?.();
+  }
+  eventResolved(ev) {
+    this.progress('warden');
+    this.codexNote(record(this.player, 'events', ev.type));
+    this.save(false);
+  }
   clearModes() { while (this.modes.length) { const m = this.modes.pop(); m.dispose(); } }
   startSpace(sysId, arrival) {
     this.clearModes();
     this.player.systemId = sysId;
-    if (!this.player.discovered.includes(sysId)) this.player.discovered.push(sysId);
+    if (!this.player.discovered.includes(sysId)) { this.player.discovered.push(sysId); this.progress('cartographer'); }
+    if (this.U.systems[sysId].owner !== null) this.codexNote(record(this.player, 'factions', this.U.systems[sysId].owner));
     this.U.systems[sysId].visited = true;
     texJobs.clear();
     const s = new SpaceMode(this, sysId, arrival);
@@ -240,8 +309,9 @@ class Game {
     this.comms.computer('jump');
     this.jumping = true;
     setTimeout(() => {
-      this.startSpace(sysId, { type: 'warp' });
       this.player.time += 60;
+      this.worldTick();
+      this.startSpace(sysId, { type: 'warp' });
       tickRoutes(this);
       this.ui.warpFx(false); this.jumping = false;
       this.save(false);
@@ -397,6 +467,7 @@ class Game {
     if (!env.peaceful && !ship.countedBoarding) {
       ship.countedBoarding=true;
       P.boarded++;
+      this.progress('salvager');
     }
     const s = this.popFoot(f);
     this.boardingShip = null;
@@ -463,6 +534,7 @@ class Game {
     const P = this.player;
     if (P.inventory.length >= 40) { this.ui.toast('Inventory full! Sell or discard items (I)', '#ff7a5a'); return false; }
     P.inventory.push(item);
+    if (item.tier !== undefined && !['skillchip', 'medkit'].includes(item.kind)) this.codexNote(record(P, 'tiers', item.tier));
     if (!quiet) { this.ui.toast(`Looted: ${item.name}`, TIERS[item.tier].color, {reward:{items:1}}); if (chime) this.audio.loot(item.tier); }
     return true;
   }
@@ -475,7 +547,7 @@ class Game {
   tradeCommodity(id, n) {
     const P = this.player, det = getSystem(this.U, P.systemId), price = det.market[id], tr = (P.skills.commerce || 0) * 0.02;
     if (n > 0) { const buy = Math.round(price * (1.05 - tr)); const afford = Math.min(n, Math.floor(P.credits / buy)); const got = afford > 0 ? this.addCargo(id, afford) : 0; this.addCredits(-got * buy); }
-    else if (n < 0) { const k = Math.min(-n, P.cargo[id] || 0); P.cargo[id] -= k; this.addCredits(k * Math.round(price * (0.92 + tr))); }
+    else if (n < 0) { const k = Math.min(-n, P.cargo[id] || 0); P.cargo[id] -= k; this.addCredits(k * Math.round(price * (0.92 + tr))); if (k) this.progress('trader', null, k); }
   }
   equip(item, slot) {
     const P = this.player;
@@ -510,8 +582,8 @@ class Game {
     if ((m.type === 'bounty' || m.type === 'raid') && ev === 'kill') this.completeMission(m);
     if (m.type === 'derelict' && ev === 'loot') this.completeMission(m);
   }
-  progress(track, biome) {
-    const award = advance(this.player, track, biome);
+  progress(track, biome, n) {
+    const award = advance(this.player, track, biome, n);
     if (!award) return;
     this.statsChanged();
     this.ui.toast(award, '#ffd34d', {milestone:true});
@@ -533,6 +605,11 @@ class Game {
     this.ui.toast(m.title+' · +'+result.credits+' cr','#ffd34d',{milestone:true});
     this.announceXP(m.reward.xp,'Contract complete: '+m.title,level);
     if (m.reward.item) { const r = new RNG(Date.now()); this.giveItem(genItem(r, { level: m.level + 1, luck: 0.35 })); }
+    if (m.type === 'war') {
+      this.progress('warden');
+      const out = pushFront(this.U, p, m.sysId, m.side * 30);
+      if (out) this.frontSettled(out);
+    }
     this.audio.level();
   }
 
@@ -567,6 +644,11 @@ class Game {
         const map = { KeyN: 'bases', KeyI: 'inventory', Tab: 'inventory', KeyK: 'skills', KeyM: 'galaxy', KeyJ: 'missions', KeyG: 'guide' };
         for (const [k, tab] of Object.entries(map)) if (inp.pressed(k)) { if (ui.modal === 'menu' && ui.tab === tab) ui.close(); else { ui.sel = null; ui.openMenu(tab); } }
         if (inp.gpPressed(8)) ui.modal === 'menu' ? ui.close() : ui.openMenu('inventory');
+        if (!ui.modal && inp.pressed('KeyO')) {
+          this.settings.nextUp = this.settings.nextUp === false;
+          this.persistSettings(); ui.nextUpCache = null; ui.nextUp();
+          ui.toast(this.settings.nextUp ? 'Next up list shown (O to hide)' : 'Next up list hidden (O to show)', '#9fd8ff');
+        }
       }
       // Esc that just freed the mouse already paused the game; don't let it unpause straight away
       const escFresh = performance.now() - (this.lockLostAt || 0) < 400;
@@ -579,7 +661,7 @@ class Game {
         if (current === this.mode) current.update(dt);
         const second = Math.floor(this.player.time);
         this.player.time += dt;
-        if (Math.floor(this.player.time)!==second && !this.jumping && !ui.modal) tickRoutes(this);
+        if (Math.floor(this.player.time)!==second && !this.jumping && !ui.modal) { tickRoutes(this); this.worldTick(); ui.nextUp(); }
         this.saveTimer -= dt; if (this.saveTimer <= 0) { this.saveTimer = 90; this.save(false); }
       }
       if (ui.crewView) ui.crewView.draw(dt);

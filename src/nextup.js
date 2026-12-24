@@ -1,0 +1,85 @@
+// Captain's log "Next up": a short, always-current list of things worth doing from where you
+// are. It reads the game state only; nothing here changes the save.
+import { BIOMES } from './data.js';
+import { dist, getSystem } from './gen/universe.js';
+import { shipStats } from './player.js';
+import { tracks, count, rank } from './career.js';
+import { EVENTS, hoursLeft } from './events.js';
+import { frontLabel, frontsNear, WAR_DAY } from './war.js';
+
+const ly = d => d < 0.1 ? 'here' : d.toFixed(1) + ' ly';
+const minutes = (p, e) => {
+  const m = Math.round(hoursLeft(p, e) * WAR_DAY / 60);
+  return m < 2 ? 'ending soon' : '~' + m + ' min left';
+};
+
+// Each suggestion: { icon, text, sub, color, score, sys }. Higher score shows first.
+export function suggestions(game) {
+  const P = game.player, U = game.U;
+  if (!P || !U) return [];
+  const here = U.systems[P.systemId], range = shipStats(P).jumpRange, mode = game.modes[0];
+  const out = [];
+  const add = (score, icon, text, sub, color, sys) => out.push({ score, icon, text, sub, color, sys });
+
+  // What's happening right here.
+  const st = mode?.kind === 'space' && mode.event && !mode.event.over ? mode.event : null;
+  if (st) { const T = EVENTS[st.ev.type]; add(100, T.mark, T.name, st.label, T.color, P.systemId); }
+
+  const active = P.missions.filter(m => !m.done);
+  for (const m of active) {
+    const d = U.systems[m.sysId] ? dist(here, U.systems[m.sysId]) : 0;
+    const prog = m.type === 'war' ? ` · ${m.count || 0}/${m.need}` : '';
+    add(d < 0.1 ? 90 : 60 - d, '◆', m.title, (d < 0.1 ? m.townName || 'In this system' : `${m.sysName} · ${ly(d)}`) + prog, '#ffd34d', m.sysId);
+  }
+
+  const f = P.war?.fronts.find(x => x.sys === P.systemId);
+  if (f) {
+    const L = frontLabel(U, f);
+    add(85, '⚔', 'Contested system', `${L.text} · shoot either side to tip it`, '#ffb05a', f.sys);
+  }
+
+  // Events near you, soonest-reachable first. Only the nearest two rank high so the list stays varied.
+  const evs = (P.events || []).filter(e => !e.done && !e.failed && !(st && st.ev === e))
+    .map(e => ({ e, d: dist(here, U.systems[e.sysId]) })).sort((a, b) => a.d - b.d);
+  for (const [i, { e, d }] of evs.entries()) {
+    const T = EVENTS[e.type];
+    add((d <= range ? 70 - d : 40 - d) - (i >= 2 ? 40 : 0), T.mark, T.name + ' · ' + e.sysName, `${ly(d)}${d > range ? ' (out of range)' : ''} · ${minutes(P, e)}`, T.color, e.sysId);
+  }
+
+  // A nearby front, with a nudge toward war contracts.
+  const war = frontsNear(U, P, P.systemId, 12).find(x => x.f.sys !== P.systemId);
+  if (war) {
+    const L = frontLabel(U, war.f);
+    add(45 - war.d, '⚔', 'Front at ' + U.systems[war.f.sys].name, `${ly(war.d)} · ${L.att.name} ${L.pct}% · war contracts at their stations`, '#ffb05a', war.f.sys);
+  }
+
+  if (P.skillPoints) add(55, '★', `${P.skillPoints} skill point${P.skillPoints > 1 ? 's' : ''} to spend`, 'Press K', '#ffd34d');
+
+  // Unvisited worlds in this system, new biomes first.
+  if (game.mode?.kind === 'space') {
+    const det = getSystem(U, P.systemId), seen = P.career?.biomes || [];
+    const fresh = det.planets.filter(pl => !P.explored?.[P.systemId + '/' + pl.id]);
+    const novel = fresh.find(pl => !seen.includes(pl.biome));
+    const pl = novel || fresh[0];
+    if (pl) add(novel ? 50 : 22, '◎', 'Land on ' + pl.name, (BIOMES.find(b => b.id === pl.biome)?.name || pl.biome) + (novel ? ' · new biome' : ' · unexplored'), '#9fd8ff', P.systemId);
+  }
+
+  // The career track closest to its next rank.
+  let best = null;
+  for (const [id, t] of Object.entries(tracks)) {
+    const r = rank(P, id), n = count(P, id), goal = r < 3 ? t.goals[r] : t.step ? t.goals[2] + (Math.floor((n - t.goals[2]) / t.step) + 1) * t.step : null;
+    if (!goal) continue;
+    const frac = n / goal;
+    if (!best || frac > best.frac) best = { id, t, n, goal, frac, reward: r < 3 ? t.rewards[r] : 'a renown star' };
+  }
+  if (best) add(18 + best.frac * 20, '▲', `${best.t.name} ${best.n}/${best.goal}`, `${best.t.task} · next: ${best.reward}`, '#b8e0ff');
+
+  // Unexplored stars within reach.
+  const unseen = U.systems.filter(s => !P.discovered.includes(s.id) && dist(here, s) <= range).sort((a, b) => dist(here, a) - dist(here, b));
+  if (unseen.length) add(20, '✧', `${unseen.length} undiscovered star${unseen.length > 1 ? 's' : ''} in range`, `Nearest: ${unseen[0].name} · ${ly(dist(here, unseen[0]))}`, '#cfe6ff', unseen[0].id);
+
+  if (!active.length && game.mode?.kind === 'space' && getSystem(U, P.systemId).stations.length)
+    add(30, '⌂', 'Pick up contracts', 'Dock at a station for its mission board', '#9fd8ff');
+
+  return out.sort((a, b) => b.score - a.score);
+}

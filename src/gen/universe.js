@@ -97,17 +97,33 @@ export function genUniverse(seed) {
     s.danger = Math.min(10, Math.round(1 + d / 9 + (s.owner === null ? 3 : 0) + (pir ? 3 : 0)));
   }
   start.danger = 1; start.level = 1;
+  // The founding owner drives generation; the war front may change s.owner later.
+  for (const s of U.systems) s.owner0 = s.owner;
   return U;
 }
 
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+// Stations of the founding power fly the flag of whoever holds the system now.
+export function syncStations(U, det) {
+  const s = U.systems[det.id];
+  det.owner = s.owner;
+  const pirate = U.factions.find(f => f.ideology === 'pirate')?.id ?? null;
+  const founder = s.owner0 === undefined ? s.owner : s.owner0;
+  for (const st of det.stations) {
+    if (st.faction0 === undefined) st.faction0 = st.faction;
+    st.faction = st.faction0 === (founder ?? pirate) && s.owner !== null ? s.owner : st.faction0;
+  }
+  return det;
+}
 
 // ---- Detailed system (deterministic, lazily built) ----
 export function getSystem(U, id) {
   if (U.systemCache[id]) return U.systemCache[id];
   const s = U.systems[id];
   const r = new RNG(hashInts(hashStr(String(U.seed)), id, 77));
-  const owner = s.owner !== null ? U.factions[s.owner] : null;
+  const founder = s.owner0 === undefined ? s.owner : s.owner0;
+  const owner = founder !== null ? U.factions[founder] : null;
   const det = { ...s, planets: [], stations: [], belts: [], market: {} };
   const nPl = r.int(2, 7);
   let orbit = 4000 + r.range(0, 1500);
@@ -140,7 +156,7 @@ export function getSystem(U, id) {
   // Market price modifiers
   for (const c of COMMODITIES) det.market[c.id] = Math.round(c.base * r.range(0.55, 1.6));
   U.systemCache[id] = det;
-  return det;
+  return syncStations(U, det);
 }
 
 // ---- NPC people ----

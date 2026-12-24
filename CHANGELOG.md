@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased — Always something to do
+
+The galaxy now keeps moving and always has something waiting for you.
+
+### Living war front
+- Factions at war push into each other's border systems every war day (ten minutes of play). Fronts end in a capture, a repulse or a stalemate, and borders move on the galaxy map. Home systems never fall, and a long absence catches up at most a week.
+- A captured system's stations change flags. Planets, stations and bases keep their layout because generation always uses the founding owner.
+- Contested systems have both sides' fleets fighting at a ⚔ Front line marker, with reinforcements. Every ship you destroy pushes the front.
+- War contracts (take or hold a system) on the boards of stations whose faction is fighting within 16 ly. Finishing one pushes the front by 30%.
+- Fronts and war news in the Factions tab. Fronts on the galaxy map show a ring that fills as the attacker gains ground.
+
+### Galaxy events
+- Four timed events always run near you, and new ones roll in every war day: pirate incursions (three waves), convoys under fire, crystal storms, derelict fleets and wanted aces with a guaranteed Legendary or Mythic drop.
+- Events show on the galaxy map, in Missions and as HUD markers in-system. One that rolls in where you are starts straight away.
+
+### Endless progression
+- Five new career tracks: Ace, Trader, Salvager, Warden and Cartographer, each with paint, cabin lighting and a rank-three ship bonus.
+- Tracks keep going after rank three: every further step earns a renown star.
+- Codex: hull classes defeated, gear tiers found, event types resolved, faction territories, biomes, aces and fronts. A finished collection is worth two stars.
+- Renown adds contract pay and loot quality and gives you a title, from Spacer to Mythic captain.
+
+### Next up
+- A captain's log under the system name always lists a few things worth doing nearby: the current event, contracts, war fronts, new worlds, skill points and the closest career rank. The full list is in Missions with map buttons. Press O to hide or show it. On phones it shows one line at the top of the screen.
+
+### Tests
+- New `tests/war.mjs`, `tests/events.mjs`, `tests/renown.mjs` and `tests/world-test.py`.
+
 ## 0.9.0 — 2026-12-19 — Living worlds
 
 The biggest update yet: planets you can live on, ships you can walk through, crews with faces and voices, enemies that hunt as squads, and a full soundscape.

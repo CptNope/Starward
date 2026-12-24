@@ -21,6 +21,7 @@ import { studio, careerPage } from './studio.js';
 import { filters, upgradeScanner } from './survey.js';
 import { previewHull, PACK_LIMIT, tradeValue } from './refit.js';
 import { genMissions } from './missions.js';
+import { nextUpHTML, logHTML, eventsHTML, warHTML, drawWorld, mapInfoHTML } from './world-panel.js';
 import { RNG, hashInts } from './rng.js';
 import { PRESETS, detectTier } from './quality.js';
 import { guideHTML, aboutHTML, VERSION, LINKS } from './guide.js';
@@ -98,6 +99,16 @@ export class UI {
     this.last = {};
   }
   // ---------------- HUD ----------------
+  // Refreshed once a second from the game loop.
+  nextUp() {
+    const el = $('#nextup');
+    if (!el) return;
+    const g = this.game, hide = g.settings.nextUp === false || !g.player || g.mode?.env?.home;
+    let html = '';
+    // A hint list must never break a frame: skip it if the state is odd.
+    try { if (!hide) html = nextUpHTML(g, esc, g.touch?.active ? 1 : innerWidth < 700 ? 2 : 3); } catch (e) { console.warn(e); }
+    if (html !== this.nextUpCache) { this.nextUpCache = html; el.innerHTML = html; }
+  }
   setMode(m) {
     clearTimeout(this.game.welcome);
     for (const el of document.querySelectorAll('#toasts .toast'))
@@ -530,8 +541,9 @@ export class UI {
   tab_missions() {
     const P = this.game.player;
     const act = P.missions.filter(m => !m.done);
-    return `<div class="cols2"><div><h3>Active contracts <small>${act.length}/5</small></h3>${act.length ? act.map(m => this.missionCard(m, true)).join('') : '<div class="empty pad">Find contracts at station boards or inside planetary settlement halls.</div>'}</div>
-      <div><h3>Tips</h3><div class="muted pad">For local work, use Track to follow a gold marker on the surface. Return to the issuing hall for payment. Contract targets show on the galaxy map in gold and as ◆ markers in-system. Bounties and derelicts spawn when you arrive in the target system. Raids and surveys need you to land (L) on the named planet.</div></div></div>`;
+    return `<div class="cols2"><div>${logHTML(this.game, esc)}<h3>Active contracts <small>${act.length}/5</small></h3>${act.length ? act.map(m => this.missionCard(m, true)).join('') : '<div class="empty pad">Find contracts at station boards or inside planetary settlement halls.</div>'}
+      <div class="muted pad small">Use Track on local work to follow a gold marker on the surface, then return to the issuing hall for payment. Bounties and derelicts spawn when you arrive in the target system; raids and surveys need you to land (L) on the named planet. War contracts count ships of the named faction destroyed in that system.</div></div>
+      <div>${eventsHTML(this.game, esc)}</div></div>`;
   }
   missionCard(m, active) {
     const P = this.game.player; const here = this.game.U.systems[P.systemId]; const d = dist(here, this.game.U.systems[m.sysId]);
@@ -539,12 +551,12 @@ export class UI {
     const need = m.cargo && (P.cargo[m.cargo.commodity] || 0) < m.cargo.amount;
     const next = m.job === 'resupply' ? freightStatus(P,m) : need ? m.cargo.label + ' · ' + (P.cargo[m.cargo.commodity] || 0) + '/' + m.cargo.amount :
       m.steps?.[m.step]?.label || 'Return to the hall';
-    const progress = m.type === 'local' ? `<div class="up">${esc(m.townName)} · ${esc(next)}</div>` : '';
+    const progress = m.type === 'local' ? `<div class="up">${esc(m.townName)} · ${esc(next)}</div>` : m.type === 'war' && active ? `<div class="up">${m.count || 0}/${m.need} ${esc(this.game.U.factions[m.faction].name)} ships destroyed</div>` : '';
     return `<div class="mcard"><div class="mt">${esc(m.title)}</div><div class="md">${esc(m.desc)}</div>${progress}<div class="mm">${esc(m.sysName)} · ${d < 0.1 ? 'this system' : d.toFixed(1) + ' ly'} · Lv ${m.level} · <span class="gold">${fmt(m.type==='local'?contractCredits(P,m):m.reward.credits)} cr</span> · ${m.reward.xp} xp${m.reward.item ? ' · + gear' : ''}</div>${active ? `${track}<button data-a="abandon" data-v="${m.id}">Abandon</button> <button data-a="mapto" data-v="${m.sysId}">Show on map</button>` : `<button data-a="accept" data-v="${m.id}">Accept</button>`}</div>`;
   }
   tab_factions() {
     const U = this.game.U, P = this.game.player;
-    return `${directory(this.game,esc)}<h3>Factions</h3><div class="facs">${U.factions.map(f => {
+    return `${warHTML(this.game, esc)}${directory(this.game,esc)}<h3>Factions</h3><div class="facs">${U.factions.map(f => {
       const [lab, col] = repLabel(P.rep[f.id]); const allies = U.factions.filter(o => o.id !== f.id && f.relations[o.id] > 30).map(o => o.name); const foes = U.factions.filter(o => o.id !== f.id && f.relations[o.id] <= -45).map(o => o.name);
       const owned = U.systems.filter(s => s.owner === f.id).length;
       return `<div class="fac"><div class="fh"><span class="sw" style="background:${hex(f.color)}"></span><b>${esc(f.name)}</b> <small>${f.ideoName} · ${esc(U.species[f.species].name)} · ${owned} systems</small></div><div class="muted">“${esc(f.motto)}”</div><div class="rep"><div class="rb"><i style="left:${(P.rep[f.id] + 100) / 2}%;background:${col}"></i></div><span style="color:${col}">${lab} (${Math.round(P.rep[f.id])})</span></div><div class="rel">${allies.length ? `<span class="up">Allies:</span> ${allies.map(esc).join(', ')}` : ''}${foes.length ? ` <span class="down">At war:</span> ${foes.map(esc).join(', ')}` : ''}</div></div>`;
@@ -582,6 +594,9 @@ export class UI {
         if (s.id === this.mapSel) { ctx.strokeStyle = '#fff'; ctx.strokeRect(x - 11, y - 11, 22, 22); ctx.beginPath(); ctx.moveTo(tx(here.x), ty(here.y)); ctx.lineTo(x, y); ctx.stroke(); }
         if (V.z > 9 || known) { ctx.fillStyle = known ? '#cfe6ff' : '#6a7a90'; ctx.font = '11px "Chakra Petch", sans-serif'; ctx.fillText(s.name, x + 8, y + 4); }
       }
+      drawWorld(ctx, g, tx, ty, V);
+      ctx.fillStyle = 'rgba(200,220,255,.7)'; ctx.font = '11px "Chakra Petch", sans-serif';
+      ctx.fillText('⚔ war front   ⚠ ◈ ✦ ✚ ☠ galaxy events   ◆ contracts', 12, 18);
     };
     draw();
     const info = () => {
@@ -591,7 +606,7 @@ export class UI {
       const owner = s.owner !== null ? U.factions[s.owner] : null;
       const inRange = d <= ss.jumpRange && s.id !== here.id;
       const ms = P.missions.filter(m => !m.done && m.sysId === s.id);
-      el.innerHTML = `<h3>${esc(s.name)}</h3><div class="muted">${s.star.k}</div><div class="it-row"><span>Control</span><b style="color:${owner ? hex(owner.color) : '#aaa'}">${owner ? esc(owner.name) : 'Unclaimed'}</b></div><div class="it-row"><span>Threat · Level</span><b>${s.danger} · ${s.level}</b></div><div class="it-row"><span>Planets · Stations</span><b>${det.planets.length} · ${det.stations.length}</b></div><div class="it-row"><span>Distance</span><b>${d.toFixed(1)} ly</b></div>${ms.map(m => `<div class="gold">◆ ${esc(m.title)}</div>`).join('')}
+      el.innerHTML = `<h3>${esc(s.name)}</h3><div class="muted">${s.star.k}</div><div class="it-row"><span>Control</span><b style="color:${owner ? hex(owner.color) : '#aaa'}">${owner ? esc(owner.name) : 'Unclaimed'}</b></div><div class="it-row"><span>Threat · Level</span><b>${s.danger} · ${s.level}</b></div><div class="it-row"><span>Planets · Stations</span><b>${det.planets.length} · ${det.stations.length}</b></div><div class="it-row"><span>Distance</span><b>${d.toFixed(1)} ly</b></div>${mapInfoHTML(g, s.id, esc)}${ms.map(m => `<div class="gold">◆ ${esc(m.title)}</div>`).join('')}
         ${s.id === here.id ? '<div class="muted">You are here.</div>' : `<button data-a="jump" data-v="${s.id}" ${inRange ? '' : 'disabled'}>${inRange ? 'Engage jump drive' : 'Out of jump range'}</button>`}<div class="muted small">Drag to pan · wheel to zoom · click a star</div>`;
     };
     info();
@@ -672,7 +687,7 @@ export class UI {
     const day = Math.floor(P.time / 600);
     g.boardCache = g.boardCache || {};
     const key = `${P.systemId}:${st.id}:${day}`;
-    if (!g.boardCache[key]) g.boardCache[key] = genMissions(g.U, P.systemId, st, day);
+    if (!g.boardCache[key]) g.boardCache[key] = genMissions(g.U, P.systemId, st, day, P.war?.fronts);
     this.board = g.boardCache[key].filter(m => !P.missions.some(x => x.id === m.id));
     return `<div class="cols2"><div><h3>Available contracts</h3>${this.board.map(m => this.missionCard(m, false)).join('') || '<div class="empty pad">No more contracts today.</div>'}</div><div><h3>Your contracts <small>${P.missions.filter(m => !m.done).length}/5</small></h3>${P.missions.filter(m => !m.done).map(m => this.missionCard(m, true)).join('') || '<div class="empty pad">None yet.</div>'}</div></div>`;
   }
@@ -1009,7 +1024,7 @@ export class UI {
   }
   controls() {
     this.open('pause', `<div class="panel dlg wide"><div class="dn big">Controls</div><div class="cols2"><div><h3>Flying</h3><div class="keys">Mouse — aim; the ship turns to follow (click to capture the mouse)<br>W / S or wheel — throttle · X — all stop<br>A / D — yaw · Q / E — roll<br>Shift — boost · C — cruise drive<br>LMB / Space — guns · RMB / F — missile<br>T — cycle targets · R — target ahead<br>E — dock / board / hail · L — land<br>B — cabin at rest or at landed hatch<br>V — camera (chase, cockpit, wide) · M — galaxy map<br>N — bases and surface construction</div>
-      <div class="acts col"><button data-a="toggleFlight">Mouse flight: ${this.game.settings.flight === 'classic' ? 'Classic (cursor sets turn rate)' : 'Mouse aim (ship follows the cursor)'}</button></div></div><div><h3>On foot</h3><div class="keys">WASD — move · Mouse — look<br>LMB — fire · R — reload · F — bash · 1 / 2 — swap weapon<br>Space — jump · C — sneak · Shift — sprint<br>E — talk / loot / mine / exit · H — medkit<br>V — first / third person</div><h3>Menus</h3><div class="keys">I / Tab — inventory · K — skills · J — missions<br>M — galaxy map · Esc / P — pause</div><h3>Gamepad</h3><div class="keys">Sticks fly / move & look · RT fire · LT missile · RB boost/bash · A interact/jump · B target ahead/interact · Y target/swap · X reload · L3 cruise / sprint · R3 camera · D-pad up cabin · Start pause<br>Menus: D-pad moves · A selects · B back · LB / RB tabs</div></div></div><div class="acts"><button data-a="${this.game.player ? 'pauseback' : 'titleback'}">Back</button></div></div>`);
+      <div class="acts col"><button data-a="toggleFlight">Mouse flight: ${this.game.settings.flight === 'classic' ? 'Classic (cursor sets turn rate)' : 'Mouse aim (ship follows the cursor)'}</button></div></div><div><h3>On foot</h3><div class="keys">WASD — move · Mouse — look<br>LMB — fire · R — reload · F — bash · 1 / 2 — swap weapon<br>Space — jump · C — sneak · Shift — sprint<br>E — talk / loot / mine / exit · H — medkit<br>V — first / third person</div><h3>Menus</h3><div class="keys">I / Tab — inventory · K — skills · J — missions<br>M — galaxy map · O — next up list · Esc / P — pause</div><h3>Gamepad</h3><div class="keys">Sticks fly / move & look · RT fire · LT missile · RB boost/bash · A interact/jump · B target ahead/interact · Y target/swap · X reload · L3 cruise / sprint · R3 camera · D-pad up cabin · Start pause<br>Menus: D-pad moves · A selects · B back · LB / RB tabs</div></div></div><div class="acts"><button data-a="${this.game.player ? 'pauseback' : 'titleback'}">Back</button></div></div>`);
   }
   title() {
     const has = this.game.hasSave();
@@ -1152,6 +1167,7 @@ UI.prototype.refreshShopAware = function () { if (this.modal === 'shop') this.op
 const HUD_HTML = `
 <div id="hud" style="display:none">
   <div id="tl"></div>
+  <div id="nextup"></div>
   <div id="toasts"></div>
   <div id="tpanel" style="display:none"></div>
   <div id="navlayer"></div><div id="barlayer"></div>

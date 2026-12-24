@@ -3,7 +3,7 @@ import { getSystem, dist, genNPC } from './gen/universe.js';
 import { personName, shipName } from './gen/names.js';
 
 let mid = 1;
-export function genMissions(U, sysId, station, dayKey) {
+export function genMissions(U, sysId, station, dayKey, fronts = []) {
   const r = new RNG(hashInts(station.seed, dayKey));
   const here = U.systems[sysId];
   const giver = U.factions[station.faction];
@@ -43,6 +43,27 @@ export function genMissions(U, sysId, station, dayKey) {
     }
     m.reward.item = r.chance(0.5);
     out.push(m);
+  }
+  // War contracts: a faction fighting on a nearby front asks for guns.
+  for (const f of fronts) {
+    if (out.filter(m => m.type === 'war').length >= 2) break;
+    const side = f.att === giver.id ? 1 : f.def === giver.id ? -1 : 0;
+    if (!side) continue;
+    const t = U.systems[f.sys];
+    if (dist(t, here) > 16) continue;
+    const pirate = U.factions.find(x => x.ideology === 'pirate');
+    const foe = side > 0 ? (f.def ?? pirate?.id) : f.att;
+    if (foe === undefined || foe === null || foe === giver.id) continue;
+    const lvl = t.level + 1, base = 300 + lvl * 160 + dist(here, t) * 25;
+    const need = r.int(4, 6);
+    out.unshift({
+      id: `w${Date.now().toString(36)}${mid++}`, type: 'war', sysId: t.id, sysName: t.name, level: lvl, giver: giver.id, giverName: giver.name,
+      done: false, faction: foe, side, need, count: 0,
+      title: side > 0 ? `War: take ${t.name}` : `War: hold ${t.name}`,
+      desc: side > 0 ? `The ${giver.name} is pushing into ${t.name}. Destroy ${need} ${U.factions[foe].name} ships there to break their line.`
+        : `The ${U.factions[foe].name} is assaulting ${t.name}. Destroy ${need} of their ships there and help the ${giver.name} hold the system.`,
+      reward: { credits: Math.round(base * 1.7), xp: 90 + lvl * 28, rep: 8, item: true },
+    });
   }
   return out;
 }

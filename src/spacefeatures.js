@@ -18,26 +18,30 @@ export function buildRocks(mode, belt) {
   for (let i = 0; i < n; i++) {
     const a = r.range(0, Math.PI * 2), rad = belt.radius + r.gauss() * belt.width * 0.6;
     const kind = r.weighted([['ore', 7], ['crystal', 2.5], ['relic', 0.35]]);
-    const size = r.range(18, 55);
-    const geo = new THREE.IcosahedronGeometry(1, 1);
-    const p = geo.attributes.position;
-    for (let k = 0; k < p.count; k++) { _v.fromBufferAttribute(p, k).multiplyScalar(r.range(0.75, 1.2)); p.setXYZ(k, _v.x, _v.y, _v.z); }
-    const k = ROCK_KINDS[kind];
-    const m = new THREE.Mesh(geo, kind === 'ore' ? mat(k.color, { metal: 0.2, rough: 0.9 }) : mat(k.color, { emissive: k.color, ei: 0.55, metal: 0.6, rough: 0.3 }));
-    m.scale.set(size * r.range(0.8, 1.2), size, size * r.range(0.8, 1.2));
-    m.position.set(Math.cos(a) * rad, r.gauss() * 220, Math.sin(a) * rad);
-    m.rotation.set(r.next() * 6, r.next() * 6, r.next() * 6);
-    mode.scene.add(m);
-    const rock = {
-      rock: true, kind, mesh: m, pos: m.position, radius: size * 0.95, alive: true, hp: size * 9, spin: r.range(-0.2, 0.2),
-      hit(dmg, dtype) {
-        if (!this.alive) return;
-        this.hp -= dmg * (dtype === 'kinetic' || dtype === 'explosive' ? 1.3 : 0.8);
-        if (this.hp <= 0) breakRock(mode, this);
-      },
-    };
-    mode.rocks.push(rock);
+    addRock(mode, r, new THREE.Vector3(Math.cos(a) * rad, r.gauss() * 220, Math.sin(a) * rad), kind, r.range(18, 55));
   }
+}
+// One minable rock. Events use it for rich fields away from the belts.
+export function addRock(mode, r, pos, kind, size) {
+  const geo = new THREE.IcosahedronGeometry(1, 1);
+  const p = geo.attributes.position;
+  for (let k = 0; k < p.count; k++) { _v.fromBufferAttribute(p, k).multiplyScalar(r.range(0.75, 1.2)); p.setXYZ(k, _v.x, _v.y, _v.z); }
+  const k = ROCK_KINDS[kind];
+  const m = new THREE.Mesh(geo, kind === 'ore' ? mat(k.color, { metal: 0.2, rough: 0.9 }) : mat(k.color, { emissive: k.color, ei: 0.55, metal: 0.6, rough: 0.3 }));
+  m.scale.set(size * r.range(0.8, 1.2), size, size * r.range(0.8, 1.2));
+  m.position.copy(pos);
+  m.rotation.set(r.next() * 6, r.next() * 6, r.next() * 6);
+  mode.scene.add(m);
+  const rock = {
+    rock: true, kind, mesh: m, pos: m.position, radius: size * 0.95, alive: true, hp: size * 9, spin: r.range(-0.2, 0.2),
+    hit(dmg, dtype) {
+      if (!this.alive) return;
+      this.hp -= dmg * (dtype === 'kinetic' || dtype === 'explosive' ? 1.3 : 0.8);
+      if (this.hp <= 0) breakRock(mode, this);
+    },
+  };
+  mode.rocks.push(rock);
+  return rock;
 }
 function breakRock(mode, rock) {
   rock.alive = false;
@@ -48,6 +52,7 @@ function breakRock(mode, rock) {
   const k = ROCK_KINDS[rock.kind];
   mode.spawnCrate(rock.pos.clone(), { cargo: rock.kind, qty, label: k.label, color: k.color, parts: Math.random() < 0.3 ? 2 + Math.floor(rock.radius / 20) : 0 });
   mode.game.addXP(3 + Math.round(rock.radius / 10), null);
+  mode.onRockBroken?.(rock);
 }
 export function updateRocks(mode, dt) {
   const p = mode.player;

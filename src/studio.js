@@ -1,21 +1,34 @@
 import { BIOMES, HULL_CLASSES } from './data.js';
-import { options, tracks, count, rank, allowed, applyFinish, factory, finish } from './career.js';
+import { options, tracks, count, rank, stars, allowed, applyFinish, factory, finish, renown, title, TITLES, codex, codexEntries, codexGoal, codexDone, renownCredits, renownLuck } from './career.js';
 import { preview } from './preview.js';
 
 export function careerPage(p, home) {
   const log = p.career?.biomes || [];
   const cards = Object.entries(tracks).map(([id, track]) => {
-    const n = count(p, id), r = rank(p, id), goal = track.goals[r];
+    const n = count(p, id), r = rank(p, id), st = stars(p, id);
+    const goal = r < 3 ? track.goals[r] : track.step ? track.goals[2] + (st + 1) * track.step : null;
     const milestones = track.goals.map((g, i) =>
       '<li class="' + (i < r ? 'up' : '') + '"><b>' + (i < r ? '✓' : g) + '</b>' + track.rewards[i] + '</li>');
-    return '<section><small>RANK ' + r + ' / 3</small><h2>' + track.name + '</h2><p>' + track.task +
-      '</p><progress value="' + n + '" max="' + (goal || n) + '"></progress><div>' +
-      (goal ? n + ' / ' + goal + ' to next rank' : 'Mastered') + '</div><ol>' + milestones.join('') + '</ol></section>';
+    const next = r < 3 ? n + ' / ' + goal + ' to next rank' : goal ? n + ' / ' + goal + ' to renown ★' + (st + 1) : 'Mastered';
+    return '<section><small>RANK ' + r + ' / 3' + (st ? ' · ★' + st : '') + '</small><h2>' + track.name + '</h2><p>' + track.task +
+      '</p><progress value="' + n + '" max="' + (goal || n || 1) + '"></progress><div>' + next + '</div><ol>' + milestones.join('') + '</ol></section>';
   });
-  return '<h3>Captain’s career</h3><div class="muted">Rewards unlock automatically and stay with you across ships.</div>' +
+  const R = renown(p), nextTitle = TITLES.find(([k]) => k > R);
+  const books = Object.entries(codex).map(([id, c]) => {
+    const got = codexEntries(p, id), goal = codexGoal(p, id), done = codexDone(p, id);
+    const all = c.of && !c.fixed ? c.of(p) : null;
+    const chips = c.fixed || c.log ? '' : all ? all.map(x => '<span class="' + (got.includes(x) ? 'up">✓ ' : 'muted">○ ') + c.label(x) + '</span>').join('')
+      : got.slice(-8).map(x => '<span class="up">' + String(c.label(x)).replace(/[<>&]/g, '') + '</span>').join('');
+    return '<section><h4>' + (done ? '✓ ' : '') + c.name + ' <small class="muted">' + Math.min(got.length, goal) + ' / ' + goal + '</small></h4><div class="chips">' + chips + '</div></section>';
+  });
+  return '<h3>Captain’s career</h3><div class="renown"><b>' + R + '</b><div><div class="t">' + title(p) + '</div><div class="muted">Renown · +' +
+    Math.round(renownCredits(p) * 100) + '% contract pay · +' + Math.round(renownLuck(p) * 1000) / 10 + '% loot quality' +
+    (nextTitle ? ' · ' + nextTitle[1] + ' at ' + nextTitle[0] : '') + '</div></div><div class="muted small">Earn renown stars by going past rank 3 on any track and by completing codex collections. Every track keeps going.</div></div>' +
+    '<div class="muted">Rewards unlock automatically and stay with you across ships.</div>' +
     '<div class="career cols3">' + cards.join('') + '</div><h3>Biome log · ' + log.length + ' / ' + BIOMES.length + '</h3>' +
     '<div class="biomelog">' + BIOMES.map(b => '<span class="' + (log.includes(b.id) ? 'up">✓ ' : 'muted">○ ') + b.name + '</span>').join('') +
-    '</div><p>' + (home ? '<button data-a="studio">Hull paint &amp; cabin lights</button>' :
+    '</div><h3>Codex <small>each finished collection is worth two renown stars</small></h3><div class="codex">' + books.join('') + '</div>' +
+    '<p>' + (home ? '<button data-a="studio">Hull paint &amp; cabin lights</button>' :
       'Use the fabricator in your cabin to try paint and lighting, including locked colors.') + '</p>';
 }
 
