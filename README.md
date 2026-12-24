@@ -26,13 +26,15 @@ Made by **[Jeremy Anderson Tech](https://jeremyanderson.tech/)**
 
 - **Fly and fight** in arcade 6DOF space combat: mouse-aim flight, gimballed guns that lock onto a lead indicator, chase or furnished cockpit views, homing missiles, boost, cruise drive, and five damage types that each hit shields and hulls differently.
 - **Explore a living galaxy.** 140 star systems, seven factions with their own ideologies, territory and wars, and procedural alien species with their own naming languages. Faction fleets patrol, trade, raid and fight each other whether you're there or not.
+- **Shape the war.** Borders move as factions fight over their border systems. Join a battle in a contested system or take a war contract to tip a front, and watch the system change flags.
+- **Never run out of things to do.** Timed galaxy events roll in near you: pirate incursions, convoys under fire, crystal storms, derelict fleets and wanted aces. A **Next up** list always suggests what's worth doing nearby.
 - **Land on living worlds.** Eight biomes with their own terrain, weather, landmarks and hazards. Walk into **settlements** with contract halls, clinics, bazaars and supplier kiosks, earn standing in each town, explore ruins and raider compounds, mine seams and open relic vaults.
 - **Build a base.** Put a walk-in shelter on any planet, with storage, rooftop solar and an ore drill. Post a crew member there and run **courier supply routes** to nearby settlements.
 - **Walk your ship.** Every player hull has its own deck, from the Wayfarer's furnished cockpit, crew quarters and fabricator to a dreadnought's reactor hall. Landing gear, ramps and machinery move, and you can paint the hull and light the cabin.
 - **Fight on foot, or don't.** Sneak past guards, take them down silently, plant decoys and sabotage relays. Enemy squads flank, ambush and radio for help, commanders fire telegraphed volleys, and wildlife hunts in packs. Board and **capture ships**, or scrap them for salvage.
 - **Lead a crew.** Hire crew with faces, voices and moods. They eat, rest and work aboard, talk with you, fly as wingmen or join your away team with gear and orders.
 - **Loot endlessly.** Gear comes in seven tiers from Scrap to Mythic, with random bonus stats, procedural names and brands. Legendary weapons roll special effects like twin shots, homing, chain lightning and piercing.
-- **Grow your captain.** 35 skills across 7 trees, captain careers that unlock paint, cabin lights and ship perks, eight hull classes, shipyards, contracts, a commodity economy and faction reputation.
+- **Grow your captain.** 35 skills across 7 trees, eight career tracks that unlock paint, cabin lights and ship perks and keep going with renown stars, a codex to fill, eight hull classes, shipyards, contracts, a commodity economy and faction reputation.
 - **Play anywhere.** Keyboard and mouse, gamepad, or touch. Quality adapts to the device automatically.
 
 | | |

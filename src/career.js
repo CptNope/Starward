@@ -1,17 +1,30 @@
-import { BIOMES } from './data.js';
+import { BIOMES, HULL_CLASSES, TIERS } from './data.js';
 
 // Milestone rewards derive from the log so loading a save never pays them twice.
+// After rank 3 a track keeps going: every `step` more earns a renown star.
 export const tracks = {
   survey: { name: 'Pathfinder', task: 'Land in different biomes', goals: [1, 3, 8],
     rewards: ['Lagoon paint', 'Aurora lighting', '+1 ly jump range'] },
-  craft: { name: 'Engineer', task: 'Upgrade equipment at a workshop or aboard', goals: [1, 4, 10],
+  craft: { name: 'Engineer', task: 'Upgrade equipment at a workshop or aboard', goals: [1, 4, 10], step: 5,
     rewards: ['Copper paint', 'Foundry lighting', '+10% energy regeneration'] },
-  jobs: { name: 'Contractor', task: 'Complete contracts', goals: [1, 3, 8],
+  jobs: { name: 'Contractor', task: 'Complete contracts', goals: [1, 3, 8], step: 5,
     rewards: ['Iris paint', 'Orchid lighting', '+2 cargo capacity'] },
+  ace: { name: 'Ace', task: 'Destroy or disable hostile ships', goals: [10, 40, 120], step: 40,
+    rewards: ['Crimson paint', 'Afterburn lighting', '+5% ship weapon damage'] },
+  trader: { name: 'Trader', task: 'Sell commodities (units)', goals: [25, 150, 500], step: 250,
+    rewards: ['Brass paint', 'Lantern lighting', '+4 cargo capacity'] },
+  salvager: { name: 'Salvager', task: 'Board ships and wrecks', goals: [2, 8, 25], step: 10,
+    rewards: ['Rust paint', 'Ember lighting', '+5% loot quality'] },
+  warden: { name: 'Warden', task: 'Resolve galaxy events and war contracts', goals: [1, 5, 15], step: 5,
+    rewards: ['Signal blue paint', 'Beacon lighting', '+10% shield capacity'] },
+  cartographer: { name: 'Cartographer', task: 'Discover star systems', goals: [10, 30, 70], step: 15,
+    rewards: ['Nebula paint', 'Starlight lighting', '+20% radar range'] },
 };
 
 export function count(p, id) {
-  return id === 'survey' ? p.career?.biomes?.length || 0 : p.career?.[id] || 0;
+  if (id === 'survey') return p.career?.biomes?.length || 0;
+  if (id === 'cartographer') return p.discovered?.length || 0;
+  return p.career?.[id] || 0;
 }
 
 export function rank(p, id) {
@@ -19,15 +32,75 @@ export function rank(p, id) {
   return tracks[id].goals.filter(goal => n >= goal).length;
 }
 
-export function advance(p, id, biome) {
+// Stars earned past mastery on one track.
+export function stars(p, id) {
+  const t = tracks[id];
+  return t.step ? Math.max(0, Math.floor((count(p, id) - t.goals[2]) / t.step)) : 0;
+}
+
+// ---------------- Codex ----------------
+// Collections to fill. Each finished collection is worth two renown stars.
+export const codex = {
+  hulls: { name: 'Hull classes defeated', of: () => HULL_CLASSES.map(h => h.id), label: id => HULL_CLASSES.find(h => h.id === id)?.name || id },
+  tiers: { name: 'Gear tiers found', of: () => TIERS.map((t, i) => i), label: i => TIERS[i]?.name || i },
+  events: { name: 'Galaxy events resolved', of: () => ['incursion', 'convoy', 'storm', 'graveyard', 'ace'],
+    label: id => ({ incursion: 'Pirate incursion', convoy: 'Convoy under fire', storm: 'Crystal storm', graveyard: 'Derelict fleet', ace: 'Wanted ace' })[id] },
+  factions: { name: 'Faction territories entered', fixed: 7, label: id => id },
+  biomes: { name: 'Biomes landed', of: () => BIOMES.map(b => b.id), label: id => BIOMES.find(b => b.id === id)?.name || id, log: p => p.career?.biomes || [] },
+  aces: { name: 'Aces brought down', goal: 5, label: id => id },
+  fronts: { name: 'Fronts you helped decide', goal: 3, label: id => id },
+};
+
+export function codexEntries(p, id) {
+  const c = codex[id];
+  return c.log ? c.log(p) : p.codex?.[id] || [];
+}
+export function codexGoal(p, id) {
+  const c = codex[id];
+  return c.goal || c.fixed || c.of(p).length;
+}
+export const codexDone = (p, id) => codexEntries(p, id).length >= codexGoal(p, id);
+
+// Add an entry to a codex collection. Returns the announcement when it completes the set.
+export function record(p, id, entry) {
+  if (id === 'biomes') return null;
+  const list = (p.codex ??= {})[id] ??= [];
+  if (list.includes(entry)) return null;
+  const was = renown(p);
+  list.push(entry);
+  if (!codexDone(p, id)) return null;
+  return 'Codex complete · ' + codex[id].name + renownLine(p, was);
+}
+
+// ---------------- Renown ----------------
+export const TITLES = [[0, 'Spacer'], [1, 'Known captain'], [5, 'Respected captain'], [10, 'Renowned captain'], [20, 'Famed captain'], [35, 'Legend of the lanes'], [50, 'Mythic captain']];
+export function renown(p) {
+  let n = 0;
+  for (const id in tracks) n += stars(p, id);
+  for (const id in codex) if (codexDone(p, id)) n += 2;
+  return n;
+}
+const titleAt = n => TITLES.filter(([k]) => n >= k).at(-1)[1];
+export const title = p => titleAt(renown(p));
+// Small, uncapped-feeling but bounded rewards for renown.
+export const renownCredits = p => Math.min(0.5, renown(p) * 0.01);
+export const renownLuck = p => Math.min(0.15, renown(p) * 0.004);
+function renownLine(p, was) {
+  const now = renown(p);
+  if (now <= was) return '';
+  return ' · Renown ' + now + (titleAt(now) !== titleAt(was) ? ' · ' + titleAt(now) : '');
+}
+
+export function advance(p, id, biome, n = 1) {
   const log = p.career ??= { biomes: [], craft: 0, jobs: 0 };
-  const before = rank(p, id);
+  const before = rank(p, id), was = renown(p), starsBefore = stars(p, id);
   if (id === 'survey') {
     if (!BIOMES.some(b => b.id === biome) || log.biomes.includes(biome)) return;
     log.biomes.push(biome);
-  } else log[id]++;
+  } else if (id !== 'cartographer') log[id] = (log[id] || 0) + n;
   const after = rank(p, id);
-  if (after > before) return tracks[id].name + ' ' + after + ' · ' + tracks[id].rewards[after - 1];
+  if (after > before) return tracks[id].name + ' ' + after + ' · ' + tracks[id].rewards[after - 1] + renownLine(p, was);
+  if (stars(p, id) > starsBefore) return tracks[id].name + ' ★' + stars(p, id) + renownLine(p, was);
 }
 
 // [label, sRGB, optional required track]. Colors are saved by ID, never by index.
@@ -36,11 +109,15 @@ export const paints = {
   ember: ['Ember', 0xf0543c], cobalt: ['Cobalt', 0x3978ea], sun: ['Solar', 0xffc54f],
   gilt: ['Guild gold', 0xd49935, 'supplier'],
   lagoon: ['Lagoon', 0x21d2b8, 'survey'], copper: ['Copper', 0xd9804e, 'craft'], iris: ['Iris', 0xad75ff, 'jobs'],
+  crimson: ['Crimson', 0xc8203a, 'ace'], brass: ['Brass', 0xc6a24a, 'trader'], rust: ['Rust', 0x9a4a2c, 'salvager'],
+  signal: ['Signal blue', 0x1f6fd8, 'warden'], nebula: ['Nebula', 0x5a3aa8, 'cartographer'],
 };
 export const lights = {
   stock: ['Standard', null], arctic: ['Arctic', 0x65deff], dusk: ['Sunset', 0xffab6a],
   rose: ['Rose', 0xff738d], mint: ['Mint', 0x88fdd4], violet: ['Violet', 0xbb94ff],
   aurora: ['Aurora', 0x42ffb2, 'survey'], foundry: ['Foundry', 0xff6931, 'craft'], orchid: ['Orchid', 0xf368ff, 'jobs'],
+  afterburn: ['Afterburn', 0xff3b1f, 'ace'], lantern: ['Lantern', 0xffc66b, 'trader'], ember: ['Ember', 0xff8a3d, 'salvager'],
+  beacon: ['Beacon', 0x3fa0ff, 'warden'], starlight: ['Starlight', 0xdfe8ff, 'cartographer'],
 };
 export const levels = { low: ['Dim', 0.56], normal: ['Normal', 1], high: ['Bright', 1.36] };
 export const options = { body: paints, trim: paints, light: lights, level: levels };

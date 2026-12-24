@@ -1,6 +1,6 @@
 import { SKILLS, HULL_CLASSES, NPC_ROLES } from './data.js';
 import { genItem, genMedkit } from './gen/items.js';
-import { rank } from './career.js';
+import { rank, renownLuck } from './career.js';
 import { RNG } from './rng.js';
 
 export const SHIP_SLOTS = ['weapon1', 'weapon2', 'weapon3', 'weapon4', 'missile', 'shield', 'engine', 'reactor', 'plating'];
@@ -92,14 +92,16 @@ export function shipStats(p) {
   if (rank(p, 'survey') === 3) s.jumpRange++;
   if (rank(p, 'craft') === 3) s.energyRegen *= 1.1;
   if (rank(p, 'jobs') === 3) s.cargo += 2;
+  if (rank(p, 'trader') === 3) s.cargo += 4;
+  if (rank(p, 'warden') === 3) s.shieldMax *= 1.1;
   s.hullRegen = m.hullRegen || 0;
   s.regenDelay = Math.max(0.8, 3 + (m.regenDelay || 0));
-  s.luck += m.luck || 0;
+  s.luck += (m.luck || 0) + renownLuck(p) + (rank(p, 'salvager') === 3 ? 0.05 : 0);
   s.dropPct = m.dropPct || 0;
-  s.radar = 6000 * (1 + (m.radarPct || 0));
+  s.radar = 6000 * (1 + (m.radarPct || 0)) * (rank(p, 'cartographer') === 3 ? 1.2 : 1);
   s.disable = 0.15 + (m.disable || 0);
   s.missileCap = (p.equip.missile ? p.equip.missile.weapon.ammo : 0) + (m.missileCap || 0);
-  s.weaponMods = { dmg: 1 + (m.sDmgPct || 0), rate: 1 + (m.sRatePct || 0), crit: m.sCrit || 0, vel: 1 + (m.velPct || 0), ion: 1 + (m.ionPct || 0), missile: 1 + (m.missilePct || 0) };
+  s.weaponMods = { dmg: (1 + (m.sDmgPct || 0)) * (rank(p, 'ace') === 3 ? 1.05 : 1), rate: 1 + (m.sRatePct || 0), crit: m.sCrit || 0, vel: 1 + (m.velPct || 0), ion: 1 + (m.ionPct || 0), missile: 1 + (m.missilePct || 0) };
   s.weapons = [];
   for (let i = 1; i <= Math.min(4, hc.slots); i++) if (p.equip['weapon' + i]) s.weapons.push(p.equip['weapon' + i]);
   s.missile = p.equip.missile || null;

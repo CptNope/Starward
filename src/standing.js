@@ -1,3 +1,4 @@
+import { renownCredits } from './career.js';
 // Each port owns its points and claims, even when it shares a faction or
 // planet with another settlement. Only successful handoffs call awardStanding.
 export const tiers = [
@@ -32,7 +33,7 @@ export function awardStanding(p,source,job) {
 
 export function contractCredits(p,m) {
   const bonus=(m.job==='resupply' || m.job==='supply') && partner(p,m.townId);
-  return Math.round(m.reward.credits*(1+(p.skills.bounty||0)*0.1)*(bonus?1.1:1));
+  return Math.round(m.reward.credits*(1+(p.skills.bounty||0)*0.1)*(bonus?1.1:1)*(1+renownCredits(p)));
 }
 
 export function routeCredits(p,r) {

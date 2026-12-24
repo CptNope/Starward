@@ -16,6 +16,8 @@ import { recoil, syncHull } from './loadout.js';
 import { drivePlumes, distantFleet, orbitalLight, ringBands } from './flight-art.js';
 import { Cockpit } from './helm.js';
 import { Projectiles, fireWeapon } from './projectiles.js';
+import { startEvent, updateEvent, eventMarks } from './events.js';
+import { frontAt, frontLabel } from './war.js';
 
 const FWD = new THREE.Vector3(0, 0, -1), UP = new THREE.Vector3(0, 1, 0);
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
@@ -215,10 +217,13 @@ export class SpaceMode {
     for (const b of this._pendingBelts) buildRocks(this, b);
     this.populate();
     this.spawnMissionTargets();
+    this.frontChanged(true);
+    startEvent(this);
     spawnWingmen(this, Ship);
     for (let i = this.rng.int(1, 3); i > 0; i--) spawnSignal(this, false);
     this.signalTimer = this.rng.range(60, 110);
     g.ui.toast(`Entered ${sys.name} — ${sys.owner !== null ? this.U.factions[sys.owner].name : 'Unclaimed space'} · Threat ${sys.danger}`, '#9fd8ff');
+    if (this.front) g.ui.toast(`⚔ Contested system · ${frontLabel(this.U, this.front).text}`, '#ffb05a');
     this.camPos = this.player.pos.clone().add(new THREE.Vector3(0, 20, 60).applyQuaternion(this.player.quat));
     this.camera.position.copy(this.camPos);
   }
@@ -309,6 +314,22 @@ export class SpaceMode {
     }
     return out;
   }
+  // A contested system has both sides' fleets fighting in it, and they keep reinforcing.
+  frontChanged(arrival) {
+    const f = frontAt(this.game.player, this.sysId);
+    this.front = f;
+    if (f && arrival) { this.battleGroup(f.att); if (f.def !== null) this.battleGroup(f.def); }
+  }
+  battleGroup(faction, near) {
+    const r = this.rng, f = this.front;
+    if (!f) return [];
+    const at = this.battleAt ??= this.randomPointNear(r);
+    const out = this.spawnGroup({ faction, n: r.int(2, 3), role: 'patrol', level: this.sys.level + 1, at: at.clone().add(new THREE.Vector3(r.range(-600, 600), r.range(-100, 100), r.range(-600, 600))) }, !near);
+    for (const s of out) s.warSide = faction === f.att ? 'att' : 'def';
+    const foes = this.ships.filter(o => o.alive && !o.isPlayer && o.warSide && o.warSide !== out[0]?.warSide);
+    for (const [i, s] of out.entries()) if (foes.length) { const t = foes[i % foes.length]; s.target = t; s.state = 'attack'; s.aggro.add(t); t.aggro.add(s); }
+    return out;
+  }
   spawnMissionTargets() {
     for (const m of this.game.player.missions) {
       if (m.sysId !== this.sysId || m.done) continue;
@@ -318,6 +339,8 @@ export class SpaceMode {
         escorts.forEach(e => e.pos.copy(s.pos).add(new THREE.Vector3(this.rng.range(-150, 150), 0, this.rng.range(-150, 150))));
       }
       if (m.type === 'derelict') this.spawnGroup({ faction: m.faction, n: 1, role: 'derelict', name: m.targetName, missionId: m.id, disabled: true, level: m.level }, true);
+      // A war contract stays doable after its front closes: the enemy keeps a holding force here.
+      if (m.type === 'war' && !frontAt(this.game.player, this.sysId)) this.spawnGroup({ faction: m.faction, n: Math.min(4, m.need - (m.count || 0)), role: 'patrol', level: m.level }, true);
     }
   }
   canHit(owner, t) {
@@ -381,6 +404,7 @@ export class SpaceMode {
       if (this.U.factions[s.faction].ideology === 'pirate' || s.bounty) { const b = Math.round(60 + s.level * 40 * s.hc.size); g.addCredits(b, 'bounty'); }
     }
     if (s.missionId) g.missionProgress(s.missionId, 'kill');
+    g.onKill(s, s.aggro.has(this.player) || hostileToPlayer(this.U, g.player, s.faction) || (s.faction !== null && this.U.factions[s.faction].ideology === 'pirate'));
   }
   dropLoot(s) {
     const r = this.rng, st = this.player.st;
@@ -439,6 +463,7 @@ export class SpaceMode {
     if (this.rocks.length && this.rocks.some(r => !r.alive)) this.rocks = this.rocks.filter(r => r.alive);
     updateRocks(this, dt);
     updateSignals(this, dt);
+    updateEvent(this, dt);
     this.signalTimer -= dt;
     if (this.signalTimer <= 0) { this.signalTimer = this.rng.range(70, 130); if (this.signals.filter(s => !s.resolved).length < 3) spawnSignal(this, true); }
     this.updateCrates(dt);
@@ -448,8 +473,9 @@ export class SpaceMode {
       this.spawnTimer = this.rng.range(25, 45);
       const npcs = this.ships.filter(s => !s.isPlayer).length;
       if (npcs < Q.npcCap) {
-        const r = this.rng;
-        if (r.chance(0.25 + this.sys.danger * 0.05)) this.spawnGroup({ faction: r.pick(this.U.factions.filter(f => f.ideology === 'pirate')).id, n: r.int(1, 3), role: 'raid' });
+        const r = this.rng, f = this.front;
+        if (f && r.chance(0.6)) this.battleGroup(r.chance(0.5) || f.def === null ? f.att : f.def, true);
+        else if (r.chance(0.25 + this.sys.danger * 0.05)) this.spawnGroup({ faction: r.pick(this.U.factions.filter(f => f.ideology === 'pirate')).id, n: r.int(1, 3), role: 'raid' });
         else this.spawnGroup({ faction: this.sys.owner ?? r.int(0, this.U.factions.length - 1), n: r.int(1, 2), role: r.chance(0.3) ? 'trader' : 'patrol', cls: r.chance(0.3) ? 'freighter' : null });
       }
     }
@@ -898,6 +924,8 @@ export class SpaceMode {
     }
     for (const st of this.stations) marks.push({ name: st.data.name, d: st.pos.distanceTo(p.pos), s: this.project(st.pos), c: '#' + new THREE.Color(this.U.factions[st.data.faction].color).getHexString(), station: true });
     for (const s of this.ships) if (s.missionId && s.alive) marks.push({ name: '◆ ' + s.name, d: s.pos.distanceTo(p.pos), s: this.project(s.pos), c: '#ffd34d' });
+    marks.push(...eventMarks(this));
+    if (this.front && this.battleAt && this.ships.some(s => s.alive && s.warSide)) marks.push({ name: '⚔ Front line', d: this.battleAt.distanceTo(p.pos), s: this.project(this.battleAt), c: '#ffb05a' });
     ui.navMarkers(marks);
   }
   project(pos) {

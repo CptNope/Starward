@@ -12,6 +12,7 @@
 4. [Weapons](#weapons)
 5. [Boarding and capturing ships](#boarding-and-capturing-ships)
 6. [Signals and events](#signals-and-events)
+    - [Living galaxy: war and events](#living-galaxy-war-and-events)
 7. [Asteroid mining](#asteroid-mining)
 8. [Capital ships](#capital-ships)
 9. [Crew and away teams](#crew-and-away-teams)
@@ -39,6 +40,8 @@ You captain a small fighter in a galaxy generated from a seed. There's no script
 5. **Land** on planets (**L**) to mine ore, open caches and find relics in alien ruins.
 
 Danger and loot level rise the farther you travel from your starting system. Unclaimed space and pirate territory are the most dangerous and the most rewarding.
+
+**Not sure what to do?** The **Next up** list under your system name always suggests a few things nearby: an event, a contract, a war front, a new world or the career rank you're closest to. The full list is in **Missions** (**J**), with map buttons. Press **O** to hide or show it.
 
 **Seeds:** the same seed always builds the same galaxy, so you can share yours with friends. The About screen shows your current seed.
 
@@ -71,7 +74,20 @@ Every hull has its own layout. Look beside the aft hatch for Weapons and Enginee
 
 Open Hull paint & cabin lights at the fabricator or from Career while aboard. Choose Hull, Trim or Cabin. Rotate the ship with the arrows. Factory reset changes the preview. Apply saves the design for that hull class, and Cancel discards it. Diamonds mark locked colors you can preview.
 
-Career tracks new landings in distinct biomes, successful equipment upgrades and completed contracts. Each track unlocks paint at rank one, cabin lighting at rank two and a ship bonus at rank three. Visit all eight biomes for +1 ly jump range, upgrade gear ten times for +10% energy regeneration, and finish eight contracts for two extra cargo units. These bonuses follow you between ships.
+Career has eight tracks. Each unlocks paint at rank one, cabin lighting at rank two and a ship bonus at rank three, and the bonuses follow you between ships.
+
+| Track | Rank 3 goal | Bonus |
+|---|---|---|
+| Pathfinder | Land in all 8 biomes | +1 ly jump range |
+| Engineer | Upgrade gear 10 times | +10% energy regeneration |
+| Contractor | Finish 8 contracts | +2 cargo |
+| Ace | Destroy or disable 120 hostile ships | +5% ship weapon damage |
+| Trader | Sell 500 units of commodities | +4 cargo |
+| Salvager | Board 25 ships or wrecks | +5% loot quality |
+| Warden | Resolve 15 galaxy events or war contracts | +10% shield capacity |
+| Cartographer | Discover 70 star systems | +20% radar range |
+
+**Renown.** Every track keeps going after rank three: each further step earns a renown star. Finishing a **Codex** collection (hull classes defeated, gear tiers found, event types resolved, faction territories entered, biomes, aces, fronts) is worth two more. Renown adds 1% contract pay and 0.4% loot quality per star (up to +50% and +15%) and moves your title from Spacer to Mythic captain.
 
 At your fabricator, two Raw Ore yield one part. Spend it on a survey lens to see gold circles around mineral areas on future surveys. The lens stays with you across ships. Once the lens is installed, spend two Void Crystals and four parts at the cabin fabricator to fit Scan II. Filter the survey by ore, crystals or relics without moving your landing marker. A circle can contain several deposits. Hazard warnings stay visible with every filter. One unit of Medical Supplies makes one medkit if your pack has room. Upgrade equipped gear through Rare at station prices. Visit a station to salvage, reforge or upgrade further.
 
@@ -190,6 +206,30 @@ Every system has **unknown signals**, shown as purple **?** markers and radar do
 | Battle | Two factions at war fighting it out. Watch, pick a side, or loot what is left. |
 
 Signals aren't saved: every visit to a system rolls new ones.
+
+## Living galaxy: war and events
+
+The galaxy moves on every ten minutes of play (a war day), whether you're watching or not.
+
+### War fronts
+
+Factions at war push into each other's border systems, and expansionist factions move into unclaimed space. A front is marked ⚔ on the galaxy map with a ring that fills as the attacker gains ground. It ends in a **capture** (the system and its stations change flags), a **repulse** or a **stalemate**. Faction home systems never fall.
+
+In a contested system both sides' fleets are fighting at the **⚔ Front line** marker and keep reinforcing. Every ship you destroy pushes the front toward the other side. Stations of a faction fighting nearby post **war contracts** (see [Contracts](#contracts)). The **Factions** tab lists every front and the war news.
+
+### Galaxy events
+
+Four timed events are always running near you, and new ones roll in as old ones end or expire. They show on the galaxy map and in **Missions**.
+
+| Event | What happens |
+|---|---|
+| ⚠ Pirate incursion | Three waves of raiders, the last with a heavy leader. |
+| ◈ Convoy under fire | Three crippled freighters and two raider waves. Pay scales with how many freighters survive. |
+| ✦ Crystal storm | A rich field of crystal and relic rocks. Break 8 for a parts bonus. |
+| ✚ Derelict fleet | Lost wrecks guarded by scavengers. Board two of them. |
+| ☠ Wanted ace | A tough named pirate and their wing. Always drops Legendary or Mythic gear. |
+
+Events pay credits, XP and reputation with the local power, count toward the **Warden** career and fill your **Codex**. Leave mid-event and it restarts when you come back, until it expires.
 
 ## Asteroid mining
 
@@ -542,6 +582,7 @@ An automatic run keeps the price and payout agreed at launch. New Partner terms 
 | Courier run | Dock at the named station. |
 | Survey | Land on the named planet. |
 | Raid | Land on the named planet and defeat the warlord. |
+| War: take / hold | Destroy the named faction's ships in a contested system. Offered by stations whose faction is fighting on a front within 16 ly. Finishing one pushes the front hard. |
 
 Look for Settlement beside a planet name. Open the landing survey and pick a friendly square. Follow the cyan route to the Contracts hall, approach the terminal and press E, controller B or USE. Every starting system has a mercantile settlement on its first planet.
 
@@ -646,6 +687,7 @@ Use **C + WASD** for a measured walk around the cabin or settlement. Release C t
 | K | Skills |
 | J | Missions |
 | M | Galaxy map |
+| O | Show or hide the Next up list |
 | G | Field Guide |
 | Esc / P | Pause |
 
