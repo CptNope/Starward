@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased — Pets, nomad camps and background life
+
+### Pets
+- Offer 2 Xeno Biomatter to a calm grazer, critter or territorial animal to tame it. Chances are 60%, 50% and 35%, plus 15% when sneaking.
+- A pet gets a name, follows you, fights hostiles near you, sniffs out a point of interest every minute, and comes with you to every world. One at a time. If it's knocked out it's back on your next landing.
+
+### Nomad camps
+- One per landing: tents, a campfire that fully restores you, a family of one species and a trader.
+- The camp elder offers a job: hunt a predator pack or a rampaging colossus, harvest plants, catalogue a species, or find a missing scout guarded by predators. It pays credits, XP and often gear, and counts toward Contractor and contract orders.
+
+### Background life
+- Bird flocks wheel overhead, fish school in the shallows of water worlds, and fireflies, spores, sparkles, embers, flurries or dust drift around you by biome. Visual only: it never changes gameplay or the world's layout.
+
+### Also
+- Next up on a planet shows the camp job, a nearby animal you could tame, and your pet's status. The camp has a HUD marker.
+
 ## Unreleased — Planet life
 
 Every landing is now full of life and things to do.

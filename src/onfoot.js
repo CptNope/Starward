@@ -39,7 +39,10 @@ import { genLoot } from './gen/items.js';
 import { Q } from './quality.js';
 import { neutralMind, provoke, scanWildlife, creatureDrop, poiInteract, poiBlips, poiMarkers, usePoint, angryParent, wakeSurvivor } from './wilds.js';
 import { TEMPERS } from './fauna.js';
-import { travelerTitle } from './travelers.js';
+import { travelerTitle, strandedSpec } from './travelers.js';
+import { buildAmbient, updateAmbient } from './ambient.js';
+import { tameable, tameLabel, tryTame, spawnPet, petFollow, petSniff } from './pets.js';
+import { flicker, questLine } from './camps.js';
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), retreat = new THREE.Vector3();
 
@@ -147,8 +150,8 @@ export class OnFootMode {
       canHit: (o, t) => {
         if (!o) return false;
         const ot = o.isPlayer ? 'p' : o.team, tt = t.isPlayer ? 'p' : t.team;
-        if (t.actor?.companion && ot === 'p') return false;
-        if (o.companion) return tt === 'h';
+        if ((t.actor?.companion || t.actor?.pet) && ot === 'p') return false;
+        if (o.companion || o.pet) return tt === 'h';
         if (o.isPlayer) return !t.isPlayer;
         return ot !== tt || (t.actor && t.actor === o.target) || (t.isPlayer && o.target && o.target.isPlayer);
       },
@@ -165,6 +168,7 @@ export class OnFootMode {
       collideWorld: (pos) => this.env.blocksShot(pos),
     });
     for (const a of env.actors) this.addActor(a);
+    if (env.type === 'ground') { this.life = buildAmbient(this.scene, env); spawnPet(this); }
     formSquads(this);
     placeDevices(this);
     this.party = deploy(this);
@@ -301,6 +305,8 @@ export class OnFootMode {
     if (a.kind==='creature') creatureSound(this,a,'Down');
     a.alive = false;
     if (a.companion) return down(this, a);
+    if (a.pet) { a.mesh.visible = false; this.game.ui.toast(`${a.name.split(' the ')[0]} is hurt and runs off. It'll be back on your next landing.`, '#ffb05a'); return; }
+    this.campProgress?.('hunt', a, src);
     recordDefeat(this.env,a);
     if (a.tell) a.tell.visible = false;
     if (a.lance) cancelCharge(a);
@@ -308,7 +314,7 @@ export class OnFootMode {
     const behind = source && (source.x-a.pos.x)*Math.sin(a.mesh.rotation.y) +
       (source.z-a.pos.z)*Math.cos(a.mesh.rotation.y) > 0;
     this.fallen.push(startFall(a.mesh, behind ? 'DeathFront' : 'DeathBack', this.env));
-    if (!src?.owner?.isPlayer && !src?.owner?.companion) return;
+    if (!src?.owner?.isPlayer && !src?.owner?.companion && !src?.owner?.pet) return;
     if (a.team === 'h') rewardTeam(this, a.boss ? 18 : 6);
     const g = this.game;
     g.addXP(Math.round((a.temper && a.temper !== 'predator' && a.temper !== 'giant' ? 4 + a.level * 2 : 10 + a.level * 6) * (a.boss ? 4 : 1) * (a.temper === 'giant' ? 3 : 1)), a.name || 'Enemy down');
@@ -534,6 +540,10 @@ export class OnFootMode {
     }
     updateDevices(this);
     updateSquads(this);
+    if (this.life) updateAmbient(this.life, dt, this.me.pos, this.env.height);
+    if (this.env.camp) flicker(this.env.camp, this.time);
+    this.sniffT = (this.sniffT ?? 40) - dt;
+    if (this.sniffT <= 0) { this.sniffT = 60; const pet = this.actors.find(a => a.pet && a.alive); if (pet) petSniff(this, pet); }
     this.scanT = (this.scanT || 0) - dt;
     if (this.scanT <= 0 && this.env.type === 'ground') { this.scanT = 0.5; scanWildlife(this); }
     for (const a of this.actors) if (a.alive) {
@@ -602,6 +612,26 @@ export class OnFootMode {
     g.ui.toast(`+${Math.round(mk.heal * this.ps.healPct)} health`, '#7ee08a');
   }
   angryParent(p) { angryParent(this, p); }
+  // The camp elder's job for this landing.
+  campProgress(type, a, src) {
+    const q = this.campQuest;
+    if (!q || q.done || q.type !== type) return;
+    if (type === 'hunt' && (a.species !== q.species || !(src?.owner?.isPlayer || src?.owner?.pet || src?.owner?.companion))) return;
+    if (type === 'log' && a.key !== q.species) return;
+    if (type === 'gather' && a.name !== q.name) return;
+    q.got++;
+    if (q.got >= q.need) { q.done = true; this.game.ui.toast('Camp job done · return to the elder', '#ffd34d'); }
+    else this.game.ui.toast(questLine(q), '#ffd34d');
+  }
+  sendScout() {
+    const r = this.rng, at = this.env.pois?.filter(o => o.kind !== 'spring').sort((x, y) => y.pos.distanceTo(this.me.pos) - x.pos.distanceTo(this.me.pos))[0];
+    const pos = at ? at.pos.clone().add(new THREE.Vector3(3, 0, 2)) : this.me.pos.clone().add(new THREE.Vector3(120, 0, 80));
+    const scout = this.addActor({ ...strandedSpec(this.U, r, this.env.level, pos), traveler: null });
+    scout.camper = 'scout'; scout.npc = { ...scout.npc, speciesName: scout.npc.speciesName };
+    const sp = this.env.roster?.find(s => s.temper === 'predator');
+    if (sp) for (let i = 0; i < 2; i++) this.addActor({ kind: 'creature', seed: sp.seed, plan: sp.plan, pack: sp.seed + 77, level: this.env.level, team: 'h', aggro: 30, name: sp.name, species: sp.key, temper: 'predator', scale: sp.scale, pos: pos.clone().add(new THREE.Vector3(9 + i * 3, 0, -6)) });
+    return scout;
+  }
   wakeSurvivor(p) { wakeSurvivor(this, p); }
   updateActor(a, dt) {
     const env = this.env, me = this.me;
@@ -642,7 +672,9 @@ export class OnFootMode {
     if (a.kind === 'creature') {
       const before=a.strike;
       const fleeing = a.team === 'n' ? neutralMind(this, a, dt) : null;
-      moveTo = fleeing || (a.team === 'n' ? hunt(this, a, null, dt) : hunt(this,a,t,dt));
+      const follow = a.pet ? petFollow(this, a) : null;
+      moveTo = fleeing || follow || (a.team === 'n' ? hunt(this, a, null, dt) : hunt(this,a,a.pet ? (a.target?.alive ? a.target : null) : t,dt));
+      if (follow) speed *= a.pos.distanceTo(me.pos) > 14 ? 3.2 : 2.4;
       if (a.strike && before!==a.strike) creatureSound(this,a,'Threat');
       speed *= fleeing ? 1.45 : t && a.team !== 'n' ? 1.25 : .35;
     } else if (t) {
@@ -794,6 +826,8 @@ export class OnFootMode {
       best={type:'mine',d:dp,label:`Extract ${dp.label} · ${n}${dp.remaining ? ' left' : ''}`};
     }
     if (this.env.pois) best = poiInteract(this, p, best, best ? bd : 3.4);
+    if (this.env.camp?.pos && Math.hypot(this.env.camp.x - p.x, this.env.camp.z - p.z) < 3.2) best = { type: 'fire', label: 'Rest by the campfire' };
+    if (!best || best.type === 'poi') for (const a of this.actors) if (tameable(a) && a.pos.distanceTo(p) < 3.6 + (a.mesh.userData.radius || 0)) { best = { type: 'tame', a, label: tameLabel(this.game.player, a) }; break; }
     return best;
   }
   doInteract(it) {
@@ -806,6 +840,14 @@ export class OnFootMode {
     else if (it.type === 'dispatch' || it.type === 'supplier' || it.type === 'fieldwork') useLocal(this, it);
     else if (it.type === 'talk') g.ui.talk(it.a.npc, this, it.a);
     else if (it.type === 'poi') usePoint(this, it.poi);
+    else if (it.type === 'fire') { this.me.hp = this.ps.hpMax; this.me.shield = this.ps.pShieldMax; g.ui.toast('You rest by the fire with the nomads · fully restored', '#ffb05a'); }
+    else if (it.type === 'tame') {
+      const res = tryTame(this, it.a, this.rng.next());
+      if (res === 'cost') g.ui.toast(`You need ${2} Xeno Biomatter. Hunt or harvest some first.`, '#ff7a5a');
+      else if (res === 'tamed') { g.ui.toast(`${g.player.pet.name} the ${g.player.pet.species} is yours now. It will follow you to every world.`, '#9fe8b0', { milestone: true }); g.save(false); }
+      else if (res === 'spooked') { provoke(this, it.a, this.me); g.ui.toast(`The ${it.a.name} takes it badly!`, '#ff7a5a'); }
+      else { it.a.fleeT = 3; it.a.fleeFrom = this.me.pos.clone(); g.ui.toast(`The ${it.a.name} sniffs the biomatter and backs away. Try again, maybe sneaking.`, '#ffd34d'); }
+    }
     else if (it.type === 'crate') {
       const c=it.c, index=this.crates.indexOf(c);
       if (index<0) return;

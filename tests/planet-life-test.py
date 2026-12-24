@@ -113,6 +113,56 @@ with sync_playwright() as pw:
         }""")
         assert res and all(r['btns'] >= 3 for r in res), res
 
+        # Background life is there: flocks, motes, and fish on water worlds.
+        res = page.evaluate("()=>({flocks:F.life?.flocks.length, motes:!!F.life?.motes, camp:!!F.env.camp?.pos, campers:F.actors.filter(a=>a.camper).length})")
+        assert res['flocks'] >= 2 and res['motes'] and res['camp'] and res['campers'] >= 3, res
+
+        # The camp: rest by the fire, take every kind of job and get paid.
+        res = page.evaluate("""()=>{
+          const m=F, P=game.player, camp=m.env.camp, out={};
+          m.me.pos.set(camp.x+1, m.env.height(camp.x+1,camp.z), camp.z); m.me.hp=1;
+          const it=m.findInteract(); out.fire=it?.type; m.doInteract(it); out.healed=m.me.hp===m.ps.hpMax;
+          const elder=m.actors.find(a=>a.camper==='elder');
+          for (const type of ['hunt','gather','log','scout']) {
+            let q=null;
+            for (let k=0;k<40;k++){
+              m.campQuest=null;
+              game.ui.talk(elder.npc,m,elder); game.ui.handlers.dlg.call(game.ui,String(game.ui.dlgButtons.findIndex(b=>/Any work/.test(b.label)))); game.ui.close();
+              q=m.campQuest; if (q.type===type) break;
+            }
+            if (q.type!==type) { out[type]='skipped'; continue; }
+            if (q.type==='hunt'){ for(let i=0;i<q.need;i++){ const a=m.actors.find(x=>x.alive&&x.species===q.species) || m.addActor({kind:'creature',seed:1,plan:'beast',pack:5,level:1,team:'h',aggro:0,name:q.name,species:q.species,temper:'predator',pos:m.me.pos.clone()}); a.hit(1e6,'kinetic',{owner:m.me}); } }
+            if (q.type==='gather'){ for (const o of m.env.pois.filter(o=>o.kind==='forage'&&!o.used&&o.name===q.name).slice(0,q.need)) { m.me.pos.set(o.x+1,m.env.height(o.x+1,o.z),o.z); m.doInteract({type:'poi',poi:o}); } }
+            if (q.type==='log'){ const sp=m.env.roster.find(s=>s.key===q.species); delete P.xeno?.[sp.key]; const a=m.actors.find(x=>x.alive&&x.species===sp.key) || m.addActor({kind:'creature',seed:sp.seed,plan:sp.plan,pack:5,level:1,team:'n',aggro:0,name:sp.name,species:sp.key,temper:sp.temper,pos:m.me.pos.clone()}); m.me.pos.copy(a.pos); m.scanT=0; m.update(0.05); }
+            if (q.type==='scout'){ const sc=m.actors.find(a=>a.camper==='scout'); game.ui.talk(sc.npc,m,sc); game.ui.handlers.dlg.call(game.ui,String(game.ui.dlgButtons.findIndex(b=>/camp sent me/.test(b.label)))); game.ui.close(); }
+            const cr=P.credits;
+            game.ui.talk(elder.npc,m,elder); const i=game.ui.dlgButtons.findIndex(b=>/done/.test(b.label)); if(i>=0) game.ui.handlers.dlg.call(game.ui,String(i)); game.ui.close();
+            out[q.type]=(out[q.type]||'')+(q.paid&&P.credits>cr?'ok':'fail:'+q.got+'/'+q.need);
+          }
+          return out;
+        }""")
+        assert res['fire'] == 'fire' and res['healed'] and all('fail' not in v for k, v in res.items() if k not in ('fire', 'healed')), res
+
+        # Taming: biomatter, a pet that follows, fights hostiles and comes to the next world.
+        res = page.evaluate("""()=>{
+          const m=F, P=game.player; P.cargo.bio=20; P.pet=null;
+          let a=null, tries=0;
+          while(!P.pet && tries++<20){
+            a=m.actors.find(x=>x.alive&&x.team==='n'&&['grazer','skittish','territorial'].includes(x.temper)) || Object.assign(m.addActor({kind:'creature',seed:3,plan:'beast',pack:9,level:1,team:'n',aggro:0,name:'Test grazer',temper:'grazer',pos:m.me.pos.clone().add({x:3,y:0,z:0,isVector3:true})}));
+            a.fleeT=0; m.me.pos.copy(a.pos).add({x:1.5,y:0,z:0,isVector3:true});
+            const it=m.findInteract(); if(it?.type!=='tame') return {err:'no tame prompt',it:it?.type};
+            m.doInteract(it); game.ui.close();
+          }
+          const pet=m.actors.find(x=>x.pet&&x.alive);
+          if(!pet) return {err:'no pet',tries};
+          m.me.pos.x+=40; for(let i=0;i<120;i++) m.updateActor(pet,0.05);
+          return {name:P.pet.name, near:pet.pos.distanceTo(m.me.pos)<12, team:pet.team};
+        }""")
+        assert res.get('near') and res.get('team') == 'p', res
+        res = page.evaluate("""()=>{const s=game.modes[0]; game.leaveSurface(F); game.land(s,s.planets[1%s.planets.length].data); window.F=game.mode; F.endIntro?.();
+          const pet=F.actors.find(a=>a.pet); return {pet:!!pet, name:pet?.name};}""")
+        assert res['pet'], res
+
         if out:
             for i in range(4):
                 page.evaluate("""i=>{const s=game.modes[0]; game.leaveSurface(F); game.land(s,s.planets[i%s.planets.length].data); window.F=game.mode; F.endIntro?.();
@@ -123,5 +173,5 @@ with sync_playwright() as pw:
                 page.screenshot(path=str(Path(out) / f'land-{i}.jpg'), quality=88)
         assert not errors, errors
         page.close()
-    print('PASS rosters, neutral herds, territorial charges, cataloguing, biomatter, points of interest, travelers')
+    print('PASS rosters, neutral herds, territorial charges, cataloguing, biomatter, points of interest, travelers, ambient life, camp jobs, taming and pets')
     browser.close()

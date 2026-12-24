@@ -35,6 +35,7 @@ import { dressLanding, buildLedges } from './landing.js';
 import { roster, TEMPERS } from './fauna.js';
 import { planPois, buildPoi } from './pois.js';
 import { travelerSpecs } from './travelers.js';
+import { campSpecs, buildCamp } from './camps.js';
 export { PAD_LIMIT, PAD_CLEAR };
 
 export function makeGroundEnv(game, sys, planet, site = null) {
@@ -68,12 +69,13 @@ export function makeGroundEnv(game, sys, planet, site = null) {
   if (base) flats.push({ ...base, r: 15 });
 
   // A free spot on the mainland, clear of camps, towns, formations and the pad.
+  const occupied = [];
   const freeSpot = (rr, fromPad = 40, clear = 10) => {
     for (let attempt = 0; attempt < 60; attempt++) {
       const x = rr.range(-395, 395), z = rr.range(-395, 395);
       if (surface.mainland(x, z) && zones.every(o => Math.hypot(x - o.x, z - o.z) > o.r + clear) &&
           formations.every(o => Math.hypot(x - o.x, z - o.z) > o.r + clear) && Math.hypot(x - pad.x, z - pad.z) >= fromPad &&
-          flats.every(o => Math.hypot(x - o.x, z - o.z) > o.r + clear)) return { x, z };
+          flats.every(o => Math.hypot(x - o.x, z - o.z) > o.r + clear) && occupied.every(o => Math.hypot(x - o.x, z - o.z) > o.r + clear)) return { x, z };
     }
     return null;
   };
@@ -259,11 +261,22 @@ export function makeGroundEnv(game, sys, planet, site = null) {
     const raids = P.missions.filter(m=>!m.done && m.type==='raid' && m.sysId===sys.id && m.planetId===planet.id);
     const rally = surface.camp || surface.deposits[0];
     if (raids.length) raidCover(scene,env,rally);
+    // A nomad camp somewhere out in the wilds.
+    const campRng = stream('camp'), campAt = freeSpot(campRng, 60, 25);
+    if (campAt) {
+      env.camp = { x: campAt.x, z: campAt.z };
+      occupied.push({ x: campAt.x, z: campAt.z, r: 16 });
+      buildCamp(scene, env.camp, height(campAt.x, campAt.z), boxes, campRng);
+      const { species, specs } = campSpecs(U, campRng, level, campAt, height);
+      env.camp.species = species;
+      env.actors.push(...specs);
+    }
     // Points of interest out in the wilds.
     const poiRng = stream('pois');
     env.pois = planPois(poiRng, biome, 12, () => freeSpot(poiRng, 40, 10));
     const survivors = stream('survivors');
     for (const p of env.pois) {
+      occupied.push({ x: p.x, z: p.z, r: 3 });
       buildPoi(scene, p, height(p.x, p.z), boxes);
       p.survivor = p.kind === 'pod' && survivors.chance(0.4);
     }
