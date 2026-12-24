@@ -74,12 +74,17 @@ export const GUIDE = [
     <li><b>Battle</b> — two factions at war fighting it out. Watch, pick a side, or loot what's left.</li></ul>
     <p>Signals are never saved: every visit to a system rolls new ones.</p>` },
   { id: 'wildlife', title: 'Planet life & the wilds', html: () => `
+    <p>Flocks wheel overhead, fish school in the shallows of water worlds, and fireflies, spores, embers or dust drift around you depending on the biome.</p>
     <p>Every world has its own ecology: four to seven alien species with their own names, shapes and habits. Your radar shows hostile life in red, neutral animals in yellow and people in green.</p>
     <ul><li><b>Grazers</b> move in herds and bolt when you crowd them or open fire.</li><li><b>Critters</b> are small and quick, and flee anything that comes close.</li><li><b>Territorial</b> animals leave you be until you get within about 10 m (6 m sneaking), then charge with their group.</li><li><b>Predators</b> hunt in packs and attack on sight. Packs of three have an alpha.</li><li>A <b>colossus</b> is huge, slow and peaceful until you hurt it, and drops rare gear.</li></ul>
     <p><b>Xenobiology.</b> Get within 14 m of a living animal and your scanner catalogues its species for a data bounty. Logging species advances the <b>Xenobiologist</b> career. Hunting drops <b>Xeno Biomatter</b>, a commodity that sells at stations and pays best to wandering hunters.</p>
     <h4>Points of interest</h4>
     <p>Each landing has around a dozen places to explore, marked on your radar and HUD as you get near:</p>
     <ul><li><b>❀ Plants</b> — harvest for rations, medical supplies or biomatter.</li><li><b>⬣ Escape pods</b> — a sealed supply locker, and sometimes a survivor to rescue.</li><li><b>◍ Nests</b> — eggs worth biomatter and sometimes a relic, but the parents come back.</li><li><b>◬ Monoliths</b> — restore you, grant XP and can give a Precursor clue.</li><li><b>≋ Springs</b> — rest to restore health and shields, once a minute.</li><li><b>⌂ Survey cairns</b> — mark every point of interest on your radar.</li></ul>
+    <h4>Pets</h4>
+    <p>Walk up to a calm grazer, critter or territorial animal and press <kbd>E</kbd> to offer it 2 Xeno Biomatter. Critters take to you most easily and territorial animals least; sneaking helps. A tamed pet gets a name, follows you, fights anything hostile near you, sniffs out a nearby point of interest every minute, and comes with you to every world you land on. You can keep one pet at a time. If it's knocked out, it's back on your next landing.</p>
+    <h4>Nomad camps</h4>
+    <p>Every landing has a <b>⛺ nomad camp</b>: tents around a fire and a family of one species. Rest by the fire to restore health and shields. The <b>camp elder</b> has a job: hunt a predator pack or a rampaging colossus, harvest plants, catalogue a species, or find a missing scout. Do it and return to the elder for credits, XP and often gear. One of the nomads trades.</p>
     <h4>Travelers</h4>
     <p>People of every species roam between the sites. <b>Xenobiologists</b> pay for species you've catalogued on their world, <b>hunters</b> buy biomatter at 1.5×, <b>prospectors</b> point you to finds, <b>pilgrims</b> share lore and sometimes a Precursor clue, and <b>wandering traders</b> sell gear. Each helps once per landing.</p>` },
   { id: 'galaxy', title: 'Living galaxy: war & events', html: () => `

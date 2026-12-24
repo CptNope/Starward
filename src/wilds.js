@@ -55,6 +55,7 @@ export function scanWildlife(mode) {
     g.addXP(reward.xp, null);
     g.ui.toast(`◎ New species catalogued: ${sp.name} · ${TEMPERS[sp.temper].label}. ${TEMPERS[sp.temper].blurb}`, '#9fe8b0', { milestone: true });
     g.progress?.('xeno');
+    mode.campProgress?.('log', sp);
   }
 }
 
@@ -94,6 +95,11 @@ export function poiMarkers(mode) {
     if (v.z >= 1) continue;
     out.push({ name: POI[o.kind].mark + ' ' + (o.kind === 'forage' ? o.name : POI[o.kind].label.replace(/^(Search|Take|Touch|Rest at|Read) (the |an )?/, '')),
       d: Math.round(o.pos.distanceTo(me)), s: { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight }, c: POI[o.kind].color });
+  }
+  const camp = mode.env.camp;
+  if (camp?.pos) {
+    const v = camp.pos.clone(); v.y += 4; v.project(cam);
+    if (v.z < 1) out.push({ name: '⛺ Nomad camp', d: Math.round(camp.pos.distanceTo(me)), s: { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight }, c: '#ffb05a' });
   }
   return out;
 }

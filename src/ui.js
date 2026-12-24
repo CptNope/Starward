@@ -24,6 +24,7 @@ import { genMissions } from './missions.js';
 import { nextUpHTML, logHTML, eventsHTML, warHTML, drawWorld, mapInfoHTML, commandHTML, ordersHTML, rivalsHTML } from './world-panel.js';
 import { enlist, resign } from './commission.js';
 import { travelerOptions, travelerTitle } from './travelers.js';
+import { makeQuest, questLine } from './camps.js';
 import { shortageHere, PREMIUM } from './events.js';
 import { RNG, hashInts } from './rng.js';
 import { PRESETS, detectTier } from './quality.js';
@@ -967,12 +968,35 @@ export class UI {
       g.comms.dialog(npc,advice);
     }});
     if (actor.traveler) btns.push(...travelerOptions(g, footMode, actor, t => this.dlgText(t), esc));
+    if (actor.camper === 'elder' && footMode) {
+      const q = footMode.campQuest;
+      if (!q) btns.push({ label: 'Any work for a stranger?', fn: () => {
+        const nq = footMode.campQuest = makeQuest(footMode.env, g.player, footMode.rng);
+        if (nq.type === 'scout') footMode.sendScout();
+        this.dlgText(`“${esc(nq.text)}”`);
+      } });
+      else if (q.done && !q.paid) btns.push({ label: 'It’s done', fn: () => {
+        q.paid = true;
+        const lvl = footMode.env.level, cr = 220 + lvl * 90;
+        g.addCredits(cr, 'nomad reward'); g.addXP(40 + lvl * 12, 'Camp job done');
+        if (footMode.rng.chance(0.5)) g.giveItem(genItem(footMode.rng, { level: lvl + 1, luck: 0.4 }));
+        g.progress('jobs'); g.orderProgress?.('contract');
+        this.dlgText(`“The whole camp owes you. Take this, and come sit by our fire any time.” (+${cr} cr)`);
+      } });
+      else if (!q.paid) btns.push({ label: 'About that job…', fn: () => this.dlgText(`“${esc(q.text)}” · ${esc(questLine(q))}`) });
+    }
+    if (actor.camper === 'scout' && footMode?.campQuest?.type === 'scout' && !footMode.campQuest.done) btns.push({ label: 'Your camp sent me to find you', fn: () => {
+      const q = footMode.campQuest; q.got = 1; q.done = true;
+      if (footMode.env.camp) { actor.home.set(footMode.env.camp.x + 3, 0, footMode.env.camp.z + 3); actor.stationary = false; actor.roam = 6; }
+      g.ui.toast('Scout found · return to the camp elder', '#ffd34d');
+      this.dlgText('“Thank the stars. I twisted my ankle and those beasts have been circling for days. I’ll make my way back.”');
+    } });
     if (npc.role === 'merchant') btns.push({ label: actor.quartermaster ? 'Trade with the quartermaster' : 'Show me your wares', fn: () => this.openShop(`${npc.name}'s wares`, this.stock(`npc:${npc.id}`, npc.level, npc.seed, 8)) });
     if (npc.role === 'medic') btns.push({ label: 'Patch me up (50 cr)', disabled: P.credits < 50, fn: () => { g.addCredits(-50); footMode.me.hp = footMode.ps.hpMax; this.dlgText('“Hold still... there. Good as new.”'); g.comms.dialog(npc,'treated'); } });
     if (npc.role === 'engineer' || npc.role === 'scientist') btns.push({ label: 'Teach me something (1 skill point · 2,000 cr)', disabled: P.credits < 2000 || actor._taught, fn: () => { g.addCredits(-2000); P.skillPoints++; actor._taught = true; this.dlgText('“Watch closely. You\'ll pick it up.” (+1 skill point)'); g.comms.dialog(npc,'taught'); } });
     if (!actor.captain && !P.crew.some(c => c.id === npc.id)) btns.push({ label: `Join my crew (${fmt(npc.hireCost)} cr)`, disabled: P.credits < npc.hireCost || P.crew.length >= crewCap(P), fn: () => { g.addCredits(-npc.hireCost); P.crew.push(npc); g.statsChanged(); actor.alive = false; footMode.scene.remove(actor.mesh); this.close(); this.toast(`${npc.name} joined your crew`, '#7ee08a'); } });
     btns.push({ label: 'Goodbye', fn: () => this.close() });
-    this.dialog(npc.name, `${esc(npc.speciesName)} ${esc(travelerTitle(actor) || role.name)} · Lv ${npc.level} · ${esc(fac)}`, `“${esc(line.greet)}”`, btns, npc);
+    this.dialog(npc.name, `${esc(npc.speciesName)} ${esc(actor.camper === 'elder' ? 'Camp elder' : actor.camper === 'scout' ? 'Lost scout' : actor.camper ? 'Nomad' : travelerTitle(actor) || role.name)} · Lv ${npc.level} · ${esc(fac)}`, `“${esc(line.greet)}”`, btns, npc);
     g.comms.dialog(npc,line.greetKey);
   }
   dlgText(t) { const el = $('.dt', this.overlay); if (el) el.innerHTML = t; }

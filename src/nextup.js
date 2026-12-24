@@ -12,6 +12,7 @@ import { searchRing, trail, riftOpen, riftSystem, BEACONS } from './precursor.js
 import { riftState } from './rift.js';
 import { POI } from './pois.js';
 import { KINDS } from './travelers.js';
+import { questLine } from './camps.js';
 
 const ly = d => d < 0.1 ? 'here' : d.toFixed(1) + ' ly';
 const minutes = (p, e) => {
@@ -55,6 +56,15 @@ export function suggestions(game) {
       const o = open.reduce((a, b) => a.pos.distanceTo(me) < b.pos.distanceTo(me) ? a : b);
       add(46, POI[o.kind].mark, o.kind === 'forage' ? 'Harvest ' + o.name : POI[o.kind].label, `${Math.round(o.pos.distanceTo(me))} m · ${open.length} to explore here`, POI[o.kind].color);
     }
+    const q = foot.campQuest, camp = env.camp;
+    if (camp?.pos) {
+      const d = Math.round(camp.pos.distanceTo(me));
+      if (q && !q.paid) add(q.done ? 75 : 58, '⛺', q.done ? 'Return to the camp elder' : questLine(q), `Nomad camp · ${d} m`, '#ffb05a');
+      else if (!q) add(44, '⛺', 'Nomad camp', `${d} m · the elder has work, and the fire restores you`, '#ffb05a');
+    }
+    if (P.pet && !foot.actors.some(a => a.pet && a.alive)) add(12, '♥', `${P.pet.name} is resting`, 'Back on your next landing', '#9fe8b0');
+    const tame = foot.actors.find(a => a.alive && a.kind === 'creature' && a.team === 'n' && a.temper !== 'giant' && a.pos.distanceTo(me) < 40);
+    if (!P.pet && tame) add(36, '♥', `Tame the ${tame.name}`, (P.cargo.bio || 0) >= 2 ? 'Walk up to it and press E (sneaking helps)' : 'Needs 2 Xeno Biomatter: hunt or harvest some', '#9fe8b0');
     const tr = foot.actors.filter(a => a.alive && a.traveler && !a._helped);
     if (tr.length) {
       const t = tr.reduce((a, b) => a.pos.distanceTo(me) < b.pos.distanceTo(me) ? a : b);

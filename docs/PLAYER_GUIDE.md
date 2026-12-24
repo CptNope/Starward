@@ -212,6 +212,8 @@ Signals aren't saved: every visit to a system rolls new ones.
 
 ## Planet life and the wilds
 
+Flocks wheel overhead, fish school in the shallows of water worlds, and fireflies, spores, embers or dust drift around you depending on the biome.
+
 Every world has its own ecology: four to seven alien species with their own names, shapes and habits. Your radar shows hostile life in red, neutral animals in yellow and people in green.
 
 | Temperament | Behaviour |
@@ -236,6 +238,14 @@ Each landing has around a dozen places to explore, marked on your radar and HUD 
 | ◬ Monolith | Restores you, grants XP and can give a Precursor clue. |
 | ≋ Spring | Rest to restore health and shields, once a minute. |
 | ⌂ Survey cairn | Marks every point of interest on your radar. |
+
+### Pets
+
+Walk up to a calm grazer, critter or territorial animal and press **E** to offer it 2 Xeno Biomatter. Critters take to you most easily (60%), then grazers (50%) and territorial animals (35%); sneaking adds 15%. A tamed pet gets a name, follows you, fights anything hostile near you, sniffs out a nearby point of interest every minute, and comes with you to every world you land on. You can keep one pet at a time. If it's knocked out, it's back on your next landing.
+
+### Nomad camps
+
+Every landing has a **⛺ nomad camp**: tents around a fire and a family of one species. Rest by the fire to restore health and shields. The **camp elder** has a job: hunt a predator pack or a rampaging colossus, harvest plants, catalogue a species, or find a missing scout. Do it and return to the elder for credits, XP and often gear. Camp jobs count toward the Contractor career and contract orders. One of the nomads trades.
 
 ### Travelers
 

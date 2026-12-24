@@ -96,6 +96,7 @@ export function usePoi(mode, p) {
   if (p.mesh && p.kind !== 'shrine' && p.kind !== 'pod' && p.kind !== 'cairn') p.mesh.visible = false;
   g.orderProgress?.('forage');
   if (p.kind === 'forage') {
+    mode.campProgress?.('gather', p);
     const pick = r.pick(['food', 'med', 'bio']), n = r.int(1, 3);
     const got = g.addCargo(pick, n);
     g.addXP(4 + lvl, null);
