@@ -18,6 +18,8 @@ import { Cockpit } from './helm.js';
 import { Projectiles, fireWeapon } from './projectiles.js';
 import { startEvent, updateEvent, eventMarks } from './events.js';
 import { pickRival, spawnRival, hunterChance } from './rivals.js';
+import { nextBeacon, placeBeacon, riftOpen, riftSystem, trail } from './precursor.js';
+import { placeGate, updateRift } from './rift.js';
 import { frontAt, frontLabel } from './war.js';
 
 const FWD = new THREE.Vector3(0, 0, -1), UP = new THREE.Vector3(0, 1, 0);
@@ -221,6 +223,7 @@ export class SpaceMode {
     this.frontChanged(true);
     startEvent(this);
     if (this.arrival.type === 'warp') this.hunters();
+    this.precursorSites();
     spawnWingmen(this, Ship);
     for (let i = this.rng.int(1, 3); i > 0; i--) spawnSignal(this, false);
     this.signalTimer = this.rng.range(60, 110);
@@ -315,6 +318,17 @@ export class SpaceMode {
       if (!initial) this.proj.flash(s.pos, 0x9fd8ff, 120, 0.8, 1, true);
     }
     return out;
+  }
+  // The next Precursor beacon, and the Rift gate once it's open. Both sit far from the traffic.
+  precursorSites() {
+    const P = this.game.player, r = new RNG(hashInts(this.sysId, 4242));
+    const far = () => { const a = this.planets.at(-1)?.pos || new THREE.Vector3(9000, 0, 0); return a.clone().normalize().multiplyScalar(a.length() + 5000).add(new THREE.Vector3(r.range(-2500, 2500), r.range(-600, 600), r.range(-2500, 2500))); };
+    if (nextBeacon(this.U, P) === this.sysId) {
+      const sig = { type: 'beacon', pos: far(), resolved: true, war: null };
+      placeBeacon(this, sig); this.signals.push(sig);
+      this.game.ui.toast('◬ A Precursor beacon is ringing somewhere in this system. Find it and attune it (E).', '#7ff3ff', { milestone: true });
+    }
+    if (riftOpen(this.U, P) && riftSystem(this.U) === this.sysId) { r.next(); placeGate(this, far().multiplyScalar(1.15)); }
   }
   // Rivals who've had time to track you, or a kill team from a faction that hates you.
   hunters() {
@@ -478,6 +492,12 @@ export class SpaceMode {
     updateRocks(this, dt);
     updateSignals(this, dt);
     updateEvent(this, dt);
+    if (this.riftGate) this.riftGate.ring.rotation.z += dt * 0.3;
+    if (this.rift) {
+      const out = updateRift(this, dt);
+      if (out === 'cleared') g.riftCleared(this); else if (out === 'exit') g.riftExit(this);
+      this.updateCrates(dt); this.updateCamera(dt); this.updateHud(); return;
+    }
     this.signalTimer -= dt;
     if (this.signalTimer <= 0) { this.signalTimer = this.rng.range(70, 130); if (this.signals.filter(s => !s.resolved).length < 3) spawnSignal(this, true); }
     this.updateCrates(dt);
@@ -675,7 +695,8 @@ export class SpaceMode {
   findInteract() {
     const p = this.player;
     for (const st of this.stations) if (st.pos.distanceTo(p.pos) < st.radius + 260) return { type: 'dock', st };
-    for (const sig of this.signals) if (sig.mesh && sig.pos.distanceTo(p.pos) < 320) return { type: 'scan', sig };
+    for (const sig of this.signals) if (sig.mesh && sig.pos.distanceTo(p.pos) < (sig.beacon ? 400 : 320)) return { type: 'scan', sig };
+    if (this.riftGate && !this.rift && this.riftGate.pos.distanceTo(p.pos) < 520) return { type: 'rift' };
     for (const s of this.ships) {
       if (s.isPlayer || s.ally || !s.alive) continue;
       const d = s.pos.distanceTo(p.pos);
@@ -698,7 +719,20 @@ export class SpaceMode {
       if (this.player.vel.length() > 120) return g.ui.toast('Match speed to board (slow down)', '#ff7a5a');
       g.board(this, it.ship, false);
     } else if (it.type === 'hail') g.ui.hail(this, it.ship);
-    else if (it.type === 'scan' && !this.scan) { this.scan = { sig: it.sig, t: 0 }; g.ui.toast('Scanning anomaly… hold position', '#b766ff'); }
+    else if (it.type === 'rift') g.riftGateDialog(this);
+    else if (it.type === 'scan' && !this.scan) {
+      this.scan = { sig: it.sig, t: 0 };
+      if (it.sig.beacon) {
+        g.ui.toast('Attuning the beacon… hold within 400 m for 8 seconds', '#7ff3ff');
+        if (!it.sig.guarded) {
+          it.sig.guarded = true;
+          const n = 2 + trail(g.player).found.length;
+          const guards = this.spawnGroup({ faction: null, n, role: 'raid', level: this.sys.level + 1 + Math.floor(n / 2), at: it.sig.pos.clone().add(new THREE.Vector3(600, 80, -400)) });
+          for (const s of guards) { s.name = s.def.name = 'Precursor warden'; s.target = this.player; s.state = 'attack'; s.aggro.add(this.player); }
+          g.ui.toast('Precursor wardens wake to defend the beacon!', '#ff7a5a');
+        }
+      } else g.ui.toast('Scanning anomaly… hold position', '#b766ff');
+    }
   }
   spawnWingmenNow() { spawnWingmen(this, Ship); }
   removeShip(s) { s.alive = false; this.scene.remove(s.mesh); disposeTree(s.mesh); }
@@ -926,7 +960,8 @@ export class SpaceMode {
     ui.radar(blips);
     // nav markers (planets, stations)
     const marks = [];
-    for (const sg of this.signals) if (!sg.resolved || sg.mesh) marks.push({ name: sg.resolved ? '✦ Anomaly' : '? Unknown signal', d: sg.pos.distanceTo(p.pos), s: this.project(sg.pos), c: '#c792ff' });
+    for (const sg of this.signals) if (!sg.resolved || sg.mesh) marks.push({ name: sg.beacon ? sg.name : sg.resolved ? '✦ Anomaly' : '? Unknown signal', d: sg.pos.distanceTo(p.pos), s: this.project(sg.pos), c: sg.beacon ? '#7ff3ff' : '#c792ff' });
+    if (this.riftGate && !this.rift) marks.push({ name: '◉ Void Rift gate', d: this.riftGate.pos.distanceTo(p.pos), s: this.project(this.riftGate.pos), c: '#b98bff' });
     let nearRock = null, nrd = 30000; for (const rk of this.rocks) { const d = rk.pos.distanceTo(p.pos); if (d < nrd) { nrd = d; nearRock = rk; } }
     if (nearRock && nrd > 600) marks.push({ name: 'Asteroid field', d: nrd, s: this.project(nearRock.pos), c: '#c8a07a' });
     for (const s of this.ships) if (s.turrets && s.alive && !s.ally) marks.push({ name: '⚠ ' + s.name, d: s.pos.distanceTo(p.pos), s: this.project(s.pos), c: this.isHostileToPlayer(s) ? '#ff6b6b' : '#ffb05a' });

@@ -598,7 +598,7 @@ export class UI {
       }
       drawWorld(ctx, g, tx, ty, V);
       ctx.fillStyle = 'rgba(200,220,255,.7)'; ctx.font = '11px "Chakra Petch", sans-serif';
-      ctx.fillText('⚔ war front   ⚠ ◈ ✦ ✚ ☠ ⬢ galaxy events   ◆ contracts', 12, 18);
+      ctx.fillText('⚔ war front   ⚠ ◈ ✦ ✚ ☠ ⬢ galaxy events   ◆ contracts   ◬ Precursor search   ◉ Void Rift', 12, 18);
     };
     draw();
     const info = () => {

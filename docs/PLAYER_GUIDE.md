@@ -86,6 +86,7 @@ Career has eight tracks. Each unlocks paint at rank one, cabin lighting at rank 
 | Salvager | Board 25 ships or wrecks | +5% loot quality |
 | Warden | Resolve 15 galaxy events or war contracts | +10% shield capacity |
 | Cartographer | Discover 70 star systems | +20% radar range |
+| Delver | Clear 25 Void Rift tiers | +10% hull |
 
 **Renown.** Every track keeps going after rank three: each further step earns a renown star. Finishing a **Codex** collection (hull classes defeated, gear tiers found, event types resolved, faction territories entered, biomes, aces, fronts) is worth two more. Renown adds 1% contract pay and 0.4% loot quality per star (up to +50% and +15%) and moves your title from Spacer to Mythic captain.
 
@@ -248,6 +249,26 @@ Ranks: Recruit, Ensign (15), Lieutenant (40), Commander (90), Captain (180), Com
 ### Rivals and kill teams
 
 A pilot who kills you may become your **rival**, and so does a wanted ace you let get away. After a day they can jump in on you anywhere within 26 ly, stronger than before, with a wing. Bring them down and they may eject and swear revenge, coming back tougher each time. The third time is final, and pays a big bounty and Legendary or Mythic gear. **Missions** lists your rivals. In the space of a faction that hates you (reputation −35 or lower), expect kill teams.
+
+### The Precursor trail
+
+Seven Precursor beacons are hidden across the galaxy, each a little farther from your start. The next one shows on the galaxy map as a dashed **◬ search ring**. Scanning anomalies (60% of the time) and resolving events (30%) gives clues that shrink the ring; after three it points to one system. In that system, follow the ◬ marker, get within 400 m and press **E** to attune it for 8 seconds while Precursor wardens try to stop you. Each beacon pays XP, credits and Epic-or-better gear and tells more of the story. The third opens the **Void Rift**; the seventh gives you the Precursor key.
+
+### The Void Rift
+
+Fly into the ◉ gate and press **E**. Each tier is a few waves of Voidborn with stacking modifiers, and deeper tiers add more of them:
+
+| Modifier | Effect |
+|---|---|
+| Shielded | +60% shields |
+| Armored | +50% hull |
+| Swift | +35% speed and turning |
+| Deadly | +30% damage |
+| Mending | Shields recover twice as fast |
+| Swarm | 50% more ships, a little frailer |
+| Elite | Every wave has a heavy leader |
+
+Kills and cleared tiers build **void essence**. After each tier choose to go deeper or leave. Essence is banked as credits, parts and gear only when you leave alive, by choice or by flying to the edge of the pocket. Die inside and it's lost. The jump drive doesn't work inside. You can start a run at half your best tier. The Precursor key makes banked essence worth 25% more, and clearing tiers advances the **Delver** career.
 
 ### Captain's orders
 
