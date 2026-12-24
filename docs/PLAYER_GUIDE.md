@@ -247,6 +247,18 @@ Walk up to a calm grazer, critter or territorial animal and press **E** to offer
 
 Every landing has a **⛺ nomad camp**: tents around a fire and a family of one species. Rest by the fire to restore health and shields. The **camp elder** has a job: hunt a predator pack or a rampaging colossus, harvest plants, catalogue a species, or find a missing scout. Do it and return to the elder for credits, XP and often gear. Camp jobs count toward the Contractor career and contract orders. One of the nomads trades.
 
+### Happenings
+
+A minute or two after you land, and every few minutes after that, something happens:
+
+| Happening | What to do |
+|---|---|
+| ☄ Meteor shower | Stones streak down nearby. Chip each meteorite for ore, crystal and sometimes a relic. |
+| ⬣ Crash landing | A ship comes down hard. Loot its two crates before the scavengers arrive. |
+| ☠ Apex predator | A huge, named hunter comes for you. Its trophy is Legendary or Mythic gear, biomatter and a Codex entry. |
+| ⚔ Camp under attack | Raiders hit the nomad camp. Drive them off for the elder's thanks. |
+| ϟ Lightning storm | The air thickens and lightning strikes around you. Step away from ground that starts to glow, then collect the fulgurite the strikes leave behind. |
+
 ### Travelers
 
 People of every species roam between the sites. **Xenobiologists** pay for species you've catalogued on their world, **hunters** buy biomatter at 1.5×, **prospectors** point you to finds, **pilgrims** share lore and sometimes a Precursor clue, and **wandering traders** sell gear. Each helps once per landing.

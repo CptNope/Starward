@@ -13,6 +13,7 @@ import { riftState } from './rift.js';
 import { POI } from './pois.js';
 import { KINDS } from './travelers.js';
 import { questLine } from './camps.js';
+import { HAPPENINGS } from './happenings.js';
 
 const ly = d => d < 0.1 ? 'here' : d.toFixed(1) + ' ly';
 const minutes = (p, e) => {
@@ -56,6 +57,8 @@ export function suggestions(game) {
       const o = open.reduce((a, b) => a.pos.distanceTo(me) < b.pos.distanceTo(me) ? a : b);
       add(46, POI[o.kind].mark, o.kind === 'forage' ? 'Harvest ' + o.name : POI[o.kind].label, `${Math.round(o.pos.distanceTo(me))} m · ${open.length} to explore here`, POI[o.kind].color);
     }
+    const H = foot.happening;
+    if (H && !H.over && H.label) { const T = HAPPENINGS[H.type]; add(96, T.mark, T.name, H.label, T.color); }
     const q = foot.campQuest, camp = env.camp;
     if (camp?.pos) {
       const d = Math.round(camp.pos.distanceTo(me));

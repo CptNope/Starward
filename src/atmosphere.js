@@ -422,9 +422,10 @@ export function addAtmosphere(scene, env, rng) {
   fields.update(0);
   return mode => {
     clock.value = mode.time;
-    strength.value=front(env.planet.seed,mode.time);
+    strength.value=front(env.planet.seed,mode.time)*(env.storm||1);
     env.wind.update(mode.time,strength.value);
-    const dim=veil*strength.value;
+    // A storm happening thickens the air on every world, even airless ones a little.
+    const dim=Math.min(.62, veil*strength.value + ((env.storm||1)>1 ? .22 : 0));
     sun.intensity=power*(1-dim*.56);
     scene.fog.near=near*(1-dim*1.42);
     scene.fog.far=far*(1-dim);

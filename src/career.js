@@ -54,6 +54,7 @@ export const codex = {
   biomes: { name: 'Biomes landed', of: () => BIOMES.map(b => b.id), label: id => BIOMES.find(b => b.id === id)?.name || id, log: p => p.career?.biomes || [] },
   aces: { name: 'Aces brought down', goal: 5, label: id => id },
   fronts: { name: 'Fronts you helped decide', goal: 3, label: id => id },
+  apex: { name: 'Apex predators slain', goal: 5, label: id => id },
 };
 
 export function codexEntries(p, id) {

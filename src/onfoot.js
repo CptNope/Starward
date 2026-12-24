@@ -43,6 +43,7 @@ import { travelerTitle, strandedSpec } from './travelers.js';
 import { buildAmbient, updateAmbient } from './ambient.js';
 import { tameable, tameLabel, tryTame, spawnPet, petFollow, petSniff } from './pets.js';
 import { flicker, questLine } from './camps.js';
+import { updateHappenings, happeningMarker, start as startHappening } from './happenings.js';
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), retreat = new THREE.Vector3();
 
@@ -244,6 +245,7 @@ export class OnFootMode {
     c.update=update;
     if (c.opened) update(.86,this.time);
     if (!c.empty) this.crates.push(c);
+    return c;
   }
   playerHit(dmg, dtype, src) {
     if (!this.me.alive) return;
@@ -542,6 +544,7 @@ export class OnFootMode {
     updateSquads(this);
     if (this.life) updateAmbient(this.life, dt, this.me.pos, this.env.height);
     if (this.env.camp) flicker(this.env.camp, this.time);
+    updateHappenings(this, dt);
     this.sniffT = (this.sniffT ?? 40) - dt;
     if (this.sniffT <= 0) { this.sniffT = 60; const pet = this.actors.find(a => a.pet && a.alive); if (pet) petSniff(this, pet); }
     this.scanT = (this.scanT || 0) - dt;
@@ -612,6 +615,7 @@ export class OnFootMode {
     g.ui.toast(`+${Math.round(mk.heal * this.ps.healPct)} health`, '#7ee08a');
   }
   angryParent(p) { angryParent(this, p); }
+  startHappening(type) { return startHappening(this, type); }
   // The camp elder's job for this landing.
   campProgress(type, a, src) {
     const q = this.campQuest;
@@ -968,7 +972,7 @@ export class OnFootMode {
       if (!clear.some(overlaps)) clear.push(bar);
     }
     ui.worldBars(clear);
-    if (this.exit) { const v = this.exit.pos.clone(); v.y += 3; v.project(this.camera); ui.navMarkers([...(local?.markers || []), ...scoutMarkers(this), ...(this.env.pois ? poiMarkers(this) : []), ...(v.z < 1 ? [{ name: this.exit.label.replace(/^.*?· /, ''), d: Math.round(this.exit.pos.distanceTo(me.pos)), s: { x: (v.x * .5 + .5) * innerWidth, y: (-v.y * .5 + .5) * innerHeight }, c: '#9fd8ff' }] : [])]); }
+    if (this.exit) { const v = this.exit.pos.clone(); v.y += 3; v.project(this.camera); ui.navMarkers([...(local?.markers || []), ...scoutMarkers(this), ...(this.env.pois ? poiMarkers(this) : []), ...[happeningMarker(this)].filter(Boolean), ...(v.z < 1 ? [{ name: this.exit.label.replace(/^.*?· /, ''), d: Math.round(this.exit.pos.distanceTo(me.pos)), s: { x: (v.x * .5 + .5) * innerWidth, y: (-v.y * .5 + .5) * innerHeight }, c: '#9fd8ff' }] : [])]); }
     const scale=this.sneaking?38:80;
     const blips = this.actors.filter(a=>a.alive && a.pos.distanceTo(me.pos)<scale).map(a=>{
       const rel=a.pos.clone().sub(me.pos).applyAxisAngle(new THREE.Vector3(0,1,0),-this.yaw);

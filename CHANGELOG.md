@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — Happenings on the surface
+
+- Something happens a minute or two after you land, then every 2.5–4 minutes, while you're on foot:
+  - **Meteor shower:** 4–6 stones land nearby. Chip each for ore, crystal and sometimes a relic.
+  - **Crash landing:** a ship comes down 70–150 m away with two crates (one locked). Pirate scavengers arrive after 14 seconds.
+  - **Apex predator:** a huge, named predator (e.g. *Vondsond the Quiet Death*) with five times the health hunts you. It drops Legendary or Mythic gear, biomatter and credits, and goes in a new Codex collection, Apex predators slain.
+  - **Camp under attack:** four raiders hit the nomad camp. Clear them for credits, XP and a chance of gear.
+  - **Lightning storm:** 75 seconds of thick air and telegraphed strikes. Standing on a strike hurts. Strikes leave fulgurite to collect for crystal.
+- Running happenings show in Next up and as a HUD marker.
+- New `tests/happenings-test.py`.
+
 ## Unreleased — Pets, nomad camps and background life
 
 ### Pets

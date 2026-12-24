@@ -349,6 +349,7 @@ class Game {
     } else this.ui.toast('Left the Rift', '#b98bff');
     this.save(false);
   }
+  recordCodex(id, entry) { return record(this.player, id, entry); }
   codexNote(line) { if (line) { this.statsChanged(); this.ui.toast(line, '#ffd34d', { milestone: true }); } }
   // Every ship the player destroys or disables.
   onKill(s, hostile) {
