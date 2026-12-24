@@ -23,6 +23,7 @@ import { previewHull, PACK_LIMIT, tradeValue } from './refit.js';
 import { genMissions } from './missions.js';
 import { nextUpHTML, logHTML, eventsHTML, warHTML, drawWorld, mapInfoHTML, commandHTML, ordersHTML, rivalsHTML } from './world-panel.js';
 import { enlist, resign } from './commission.js';
+import { travelerOptions, travelerTitle } from './travelers.js';
 import { shortageHere, PREMIUM } from './events.js';
 import { RNG, hashInts } from './rng.js';
 import { PRESETS, detectTier } from './quality.js';
@@ -965,12 +966,13 @@ export class UI {
       this.dlgText('“'+esc(spoken[advice].text)+'”');
       g.comms.dialog(npc,advice);
     }});
+    if (actor.traveler) btns.push(...travelerOptions(g, footMode, actor, t => this.dlgText(t), esc));
     if (npc.role === 'merchant') btns.push({ label: actor.quartermaster ? 'Trade with the quartermaster' : 'Show me your wares', fn: () => this.openShop(`${npc.name}'s wares`, this.stock(`npc:${npc.id}`, npc.level, npc.seed, 8)) });
     if (npc.role === 'medic') btns.push({ label: 'Patch me up (50 cr)', disabled: P.credits < 50, fn: () => { g.addCredits(-50); footMode.me.hp = footMode.ps.hpMax; this.dlgText('“Hold still... there. Good as new.”'); g.comms.dialog(npc,'treated'); } });
     if (npc.role === 'engineer' || npc.role === 'scientist') btns.push({ label: 'Teach me something (1 skill point · 2,000 cr)', disabled: P.credits < 2000 || actor._taught, fn: () => { g.addCredits(-2000); P.skillPoints++; actor._taught = true; this.dlgText('“Watch closely. You\'ll pick it up.” (+1 skill point)'); g.comms.dialog(npc,'taught'); } });
     if (!actor.captain && !P.crew.some(c => c.id === npc.id)) btns.push({ label: `Join my crew (${fmt(npc.hireCost)} cr)`, disabled: P.credits < npc.hireCost || P.crew.length >= crewCap(P), fn: () => { g.addCredits(-npc.hireCost); P.crew.push(npc); g.statsChanged(); actor.alive = false; footMode.scene.remove(actor.mesh); this.close(); this.toast(`${npc.name} joined your crew`, '#7ee08a'); } });
     btns.push({ label: 'Goodbye', fn: () => this.close() });
-    this.dialog(npc.name, `${esc(npc.speciesName)} ${role.name} · Lv ${npc.level} · ${esc(fac)}`, `“${esc(line.greet)}”`, btns, npc);
+    this.dialog(npc.name, `${esc(npc.speciesName)} ${esc(travelerTitle(actor) || role.name)} · Lv ${npc.level} · ${esc(fac)}`, `“${esc(line.greet)}”`, btns, npc);
     g.comms.dialog(npc,line.greetKey);
   }
   dlgText(t) { const el = $('.dt', this.overlay); if (el) el.innerHTML = t; }

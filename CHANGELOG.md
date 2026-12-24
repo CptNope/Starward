@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased — Planet life
+
+Every landing is now full of life and things to do.
+
+### Ecologies
+- Every world rolls its own roster of 4–7 alien species with generated names, body plans, sizes and colours: grazing herds, skittish critters, territorial brutes, pack predators and the occasional colossus.
+- Neutral wildlife behaves like it: herds bolt when crowded or shot, critters flee, territorial animals charge when you get close (less when sneaking), and a colossus only fights back. Neutral animals show yellow on the radar.
+- Species are catalogued when you get within 14 m, for a data bounty. New **Xenobiologist** career track (Moss paint, Biolume lighting, +15% personal shield).
+- Hunting drops **Xeno Biomatter**, a new commodity. Existing system prices don't change.
+
+### Points of interest
+- About a dozen per landing: harvestable plants, crashed escape pods (sometimes with a survivor), nests whose parents come back, monoliths, healing springs and survey cairns. They show on radar and as HUD markers as you get close.
+
+### Travelers
+- People of every species roam the wilds: xenobiologists, hunters, prospectors, pilgrims and wandering traders, plus stranded spacers. Each has something to offer once per landing.
+
+### Also
+- New captain's orders: hunt creatures, explore points of interest.
+- Next up on a planet shows species left to catalogue, the nearest place to explore and travelers to talk to.
+- New `tests/planet-life-test.py`.
+
 ## Unreleased — The Precursor trail and the Void Rift
 
 ### Precursor trail

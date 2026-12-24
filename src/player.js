@@ -119,7 +119,7 @@ export function personalStats(p) {
     for (const [k, v] of Object.entries(it.stats)) s[k] = (s[k] || 0) + v;
   }
   s.hpMax *= 1 + (m.hpPct || 0);
-  s.pShieldMax *= 1 + (m.pShieldPct || 0);
+  s.pShieldMax *= (1 + (m.pShieldPct || 0)) * (rank(p, 'xeno') === 3 ? 1.15 : 1);
   s.move = 9 * (1 + s.moveSpeed + (m.movePct || 0));
   s.jump = 9 + (p.skills.sprint || 0) * 0.6;
   s.weaponMods = { dmg: 1 + (m.pDmgPct || 0), rate: 1 + (m.pRatePct || 0), crit: (m.pCrit || 0) + s.crit, reload: 1 + (m.reloadPct || 0), ion: 1 + (m.ionPct || 0), vel: 1 };

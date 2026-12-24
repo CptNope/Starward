@@ -10,6 +10,8 @@ import { serving, rankOf } from './commission.js';
 import { orderText, minutesLeft } from './orders.js';
 import { searchRing, trail, riftOpen, riftSystem, BEACONS } from './precursor.js';
 import { riftState } from './rift.js';
+import { POI } from './pois.js';
+import { KINDS } from './travelers.js';
 
 const ly = d => d < 0.1 ? 'here' : d.toFixed(1) + ' ly';
 const minutes = (p, e) => {
@@ -41,6 +43,23 @@ export function suggestions(game) {
   if (riftOpen(U, P) && !mode?.rift) {
     const id = riftSystem(U), d = dist(here, U.systems[id]);
     add(id === P.systemId ? 80 : 24, '◉', id === P.systemId ? 'Void Rift gate in this system' : 'Void Rift at ' + U.systems[id].name, `${ly(d)} · best tier ${riftState(P).best}`, '#b98bff', id);
+  }
+
+  // On a planet: species still to log, places to explore, people to meet.
+  const foot = game.mode?.kind === 'ground' ? game.mode : null;
+  if (foot?.env?.roster) {
+    const env = foot.env, logged = env.roster.filter(sp => P.xeno?.[sp.key]).length;
+    if (logged < env.roster.length) add(52, '◎', `Species here: ${logged}/${env.roster.length} catalogued`, 'Get within 14 m of an animal to log it', '#9fe8b0');
+    const me = foot.me.pos, open = (env.pois || []).filter(o => o.pos && !o.used && o.kind !== 'spring');
+    if (open.length) {
+      const o = open.reduce((a, b) => a.pos.distanceTo(me) < b.pos.distanceTo(me) ? a : b);
+      add(46, POI[o.kind].mark, o.kind === 'forage' ? 'Harvest ' + o.name : POI[o.kind].label, `${Math.round(o.pos.distanceTo(me))} m · ${open.length} to explore here`, POI[o.kind].color);
+    }
+    const tr = foot.actors.filter(a => a.alive && a.traveler && !a._helped);
+    if (tr.length) {
+      const t = tr.reduce((a, b) => a.pos.distanceTo(me) < b.pos.distanceTo(me) ? a : b);
+      add(40, '☺', `Talk to ${t.npc.name}`, `${KINDS[t.traveler].title} · ${t.npc.speciesName} · ${Math.round(t.pos.distanceTo(me))} m`, '#7ee08a');
+    }
   }
 
   // What's happening right here.
@@ -117,5 +136,7 @@ export function suggestions(game) {
   if (!active.length && game.mode?.kind === 'space' && getSystem(U, P.systemId).stations.length)
     add(30, '⌂', 'Pick up contracts', 'Dock at a station for its mission board', '#9fd8ff');
 
+  // On a planet, what's around you matters more than what's a jump away.
+  if (game.mode?.kind === 'ground') for (const o of out) if (o.sys !== undefined && o.sys !== P.systemId) o.score -= 30;
   return out.sort((a, b) => b.score - a.score);
 }

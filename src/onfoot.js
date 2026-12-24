@@ -37,6 +37,9 @@ import { recordCache, restoreCache, recordDefeat, recordMining } from './explora
 import { cacheLabel, cacheModel, collectCache } from './caches.js';
 import { genLoot } from './gen/items.js';
 import { Q } from './quality.js';
+import { neutralMind, provoke, scanWildlife, creatureDrop, poiInteract, poiBlips, poiMarkers, usePoint, angryParent, wakeSurvivor } from './wilds.js';
+import { TEMPERS } from './fauna.js';
+import { travelerTitle } from './travelers.js';
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), retreat = new THREE.Vector3();
 
@@ -93,6 +96,7 @@ class Actor {
     if (!o) return;
     if (this.companion) return;
     if (o.isPlayer && this.team === 'p') this.mode.betray(this);
+    if (this.team === 'n') { provoke(this.mode, this, o); if (this.team === 'n') return; }
     if (this.squad) { squadHit(this.mode,this,o); return; }
     this.target = o;
     // Hurt one animal and the rest of its pack comes for you.
@@ -182,7 +186,10 @@ export class OnFootMode {
   addActor(spec) {
     let mesh;
     const guard=spec.npc && !spec.companion && (spec.team==='h' || spec.boss || ['soldier','gunner'].includes(spec.npc.role));
-    if (spec.kind === 'creature') mesh = buildCreature(spec.seed, spec.level, spec.name === 'Ruin Guardian' ? 'guardian' : null);
+    if (spec.kind === 'creature') {
+      mesh = buildCreature(spec.seed, spec.level, spec.name === 'Ruin Guardian' ? 'guardian' : spec.plan || null);
+      if (spec.scale) { mesh.scale.multiplyScalar(spec.scale); mesh.userData.radius *= spec.scale; mesh.userData.height *= spec.scale; }
+    }
     else if (spec.companion) {
       const c = spec.npc;
       mesh = buildCharacter(this.U.species[c.species], c.seed, 0x428eaa, { role: c.role, companion: true, playerGear: true, jointed:true, fieldHead:true, traits:c.traits, suit:c.kit?.suit });
@@ -202,7 +209,9 @@ export class OnFootMode {
       extra.hp = Math.round((60 + spec.level * 24) * c.hp * (al ? al.hp : 1));
       extra.bite = (6.5 + spec.level * 3.3) * c.dmg * (al ? al.dmg : 1);
       extra.spd = c.spd; extra.armor = spec.level * 1.5 * (c.armor || 1);
-      extra.name = spec.name === 'Wildlife' ? (al ? `Alpha ${c.name.toLowerCase()}` : c.name) : spec.name;
+      extra.name = spec.name === 'Wildlife' ? (al ? `Alpha ${c.name.toLowerCase()}` : c.name) : (al ? 'Alpha ' : '') + spec.name;
+      const T = spec.temper && TEMPERS[spec.temper];
+      if (T) { extra.hp = Math.round(extra.hp * T.hp); extra.bite *= spec.temper === 'giant' ? 1.7 : spec.temper === 'skittish' ? 0.35 : 1; if (spec.temper === 'giant') extra.spd *= 0.6; if (spec.temper === 'skittish') extra.spd *= 1.3; }
       if (al) extra.boss = true;
     }
     const a = new Actor(this, { ...spec, mesh, hp: spec.hp || (spec.npc ? spec.npc.hp : 40 + spec.level * 12), armor: spec.level * 1.5, ...extra });
@@ -302,7 +311,8 @@ export class OnFootMode {
     if (!src?.owner?.isPlayer && !src?.owner?.companion) return;
     if (a.team === 'h') rewardTeam(this, a.boss ? 18 : 6);
     const g = this.game;
-    g.addXP(Math.round(10 + a.level * 6 * (a.boss ? 4 : 1)), a.name || 'Enemy down');
+    g.addXP(Math.round((a.temper && a.temper !== 'predator' && a.temper !== 'giant' ? 4 + a.level * 2 : 10 + a.level * 6) * (a.boss ? 4 : 1) * (a.temper === 'giant' ? 3 : 1)), a.name || 'Enemy down');
+    if (a.kind === 'creature') g.orderProgress?.('hunt');
     if (a.npc && a.npc.faction !== null && a.team === 'h') { for (const f of this.U.factions) if ((f.relations[a.npc.faction] || 0) < -45) changeRep(this.U, g.player, f.id, 0.8); }
     if (a.missionId) g.missionProgress(a.missionId, 'kill');
     // drop
@@ -310,7 +320,9 @@ export class OnFootMode {
     const items = [];
     if (a.npc && r.chance(0.45)) { const it = JSON.parse(JSON.stringify(a.npc.weapon)); it.id = 'i' + Math.random().toString(36).slice(2); items.push(it); }
     if (r.chance(0.35 + this.ps.luck) || a.boss) items.push(genLoot(r, a.level, this.ps.luck + (a.boss ? 0.4 : 0)));
-    if (items.length || r.chance(0.5)) this.addCrate({ pos: a.pos.clone(), items, credits: r.int(5, 25) * a.level, drop: true });
+    const harvest = creatureDrop(a);
+    if (harvest) { if (a.temper === 'giant' || a.boss) items.push(genLoot(r, a.level + 1, this.ps.luck + 0.3)); this.addCrate({ pos: a.pos.clone(), items: items.filter(it => !a.npc || it), credits: 0, drop: true, ...harvest }); }
+    else if (items.length || r.chance(0.5)) this.addCrate({ pos: a.pos.clone(), items, credits: r.int(5, 25) * a.level, drop: true });
   }
 
   // The landing: the ship descends on its thrusters while the camera watches from the edge of the pad.
@@ -522,6 +534,8 @@ export class OnFootMode {
     }
     updateDevices(this);
     updateSquads(this);
+    this.scanT = (this.scanT || 0) - dt;
+    if (this.scanT <= 0 && this.env.type === 'ground') { this.scanT = 0.5; scanWildlife(this); }
     for (const a of this.actors) if (a.alive) {
       if (a.companion) updateCompanion(this, a, dt);
       else this.updateActor(a, dt);
@@ -587,6 +601,8 @@ export class OnFootMode {
     this.me.hp = Math.min(this.ps.hpMax, this.me.hp + mk.heal * this.ps.healPct);
     g.ui.toast(`+${Math.round(mk.heal * this.ps.healPct)} health`, '#7ee08a');
   }
+  angryParent(p) { angryParent(this, p); }
+  wakeSurvivor(p) { wakeSurvivor(this, p); }
   updateActor(a, dt) {
     const env = this.env, me = this.me;
     // Settlement staff hold their posts and never fire a hidden weapon.
@@ -616,7 +632,7 @@ export class OnFootMode {
       }
       if (!a.target || (a.target.alive === false)) {
         a.target = null;
-        for (const o of this.actors) if (o !== a && o.alive && o.team !== a.team && o.pos.distanceTo(a.pos) < 30) { a.target = o; break; }
+        if (a.team !== 'n') for (const o of this.actors) if (o !== a && o.alive && o.team !== a.team && o.team !== 'n' && o.pos.distanceTo(a.pos) < 30) { a.target = o; break; }
         if (a.team === 'h' && me.alive && me.pos.distanceTo(a.pos) < a.aggro) a.target = this.me;
       }
     }
@@ -625,9 +641,10 @@ export class OnFootMode {
     const t = a.target && (a.target.isPlayer ? (me.alive ? me : null) : (a.target.alive ? a.target : null));
     if (a.kind === 'creature') {
       const before=a.strike;
-      moveTo = hunt(this,a,t,dt);
+      const fleeing = a.team === 'n' ? neutralMind(this, a, dt) : null;
+      moveTo = fleeing || (a.team === 'n' ? hunt(this, a, null, dt) : hunt(this,a,t,dt));
       if (a.strike && before!==a.strike) creatureSound(this,a,'Threat');
-      speed *= t ? 1.25 : .35;
+      speed *= fleeing ? 1.45 : t && a.team !== 'n' ? 1.25 : .35;
     } else if (t) {
       const d = t.pos.distanceTo(a.pos);
       a.mesh.rotation.y = Math.atan2(-(t.pos.x - a.pos.x), -(t.pos.z - a.pos.z));
@@ -766,7 +783,7 @@ export class OnFootMode {
       if (local) return local;
     }
     let best = null, bd = 3.2;
-    for (const a of this.actors) if (a.team === 'p' && a.npc && !a.companion) { const d = a.pos.distanceTo(p); if (d < bd) { bd = d; best = { type: 'talk', a, label: `Talk to ${a.npc.name} (${a.quartermaster ? 'Quartermaster' : a.npc.roleName})` }; } }
+    for (const a of this.actors) if (a.team === 'p' && a.npc && !a.companion) { const d = a.pos.distanceTo(p); if (d < bd) { bd = d; best = { type: 'talk', a, label: `Talk to ${a.npc.name} (${a.quartermaster ? 'Quartermaster' : travelerTitle(a) || a.npc.roleName})` }; } }
     for (const c of this.crates) { const d = c.pos.distanceTo(p); if (d < bd) { bd = d; best = { type: 'crate', c, label: cacheLabel(c) }; } }
     // Keep the longer reach for a vein, but never replace a closer prompt.
     for (const dp of this.deposits) {
@@ -776,6 +793,7 @@ export class OnFootMode {
       const n=yieldLeft(dp,this.ps.mining);
       best={type:'mine',d:dp,label:`Extract ${dp.label} · ${n}${dp.remaining ? ' left' : ''}`};
     }
+    if (this.env.pois) best = poiInteract(this, p, best, best ? bd : 3.4);
     return best;
   }
   doInteract(it) {
@@ -787,6 +805,7 @@ export class OnFootMode {
     else if (it.type === 'revive') rescue(this, it.a);
     else if (it.type === 'dispatch' || it.type === 'supplier' || it.type === 'fieldwork') useLocal(this, it);
     else if (it.type === 'talk') g.ui.talk(it.a.npc, this, it.a);
+    else if (it.type === 'poi') usePoint(this, it.poi);
     else if (it.type === 'crate') {
       const c=it.c, index=this.crates.indexOf(c);
       if (index<0) return;
@@ -907,14 +926,15 @@ export class OnFootMode {
       if (!clear.some(overlaps)) clear.push(bar);
     }
     ui.worldBars(clear);
-    if (this.exit) { const v = this.exit.pos.clone(); v.y += 3; v.project(this.camera); ui.navMarkers([...(local?.markers || []), ...scoutMarkers(this), ...(v.z < 1 ? [{ name: this.exit.label.replace(/^.*?· /, ''), d: Math.round(this.exit.pos.distanceTo(me.pos)), s: { x: (v.x * .5 + .5) * innerWidth, y: (-v.y * .5 + .5) * innerHeight }, c: '#9fd8ff' }] : [])]); }
+    if (this.exit) { const v = this.exit.pos.clone(); v.y += 3; v.project(this.camera); ui.navMarkers([...(local?.markers || []), ...scoutMarkers(this), ...(this.env.pois ? poiMarkers(this) : []), ...(v.z < 1 ? [{ name: this.exit.label.replace(/^.*?· /, ''), d: Math.round(this.exit.pos.distanceTo(me.pos)), s: { x: (v.x * .5 + .5) * innerWidth, y: (-v.y * .5 + .5) * innerHeight }, c: '#9fd8ff' }] : [])]); }
     const scale=this.sneaking?38:80;
     const blips = this.actors.filter(a=>a.alive && a.pos.distanceTo(me.pos)<scale).map(a=>{
       const rel=a.pos.clone().sub(me.pos).applyAxisAngle(new THREE.Vector3(0,1,0),-this.yaw);
       const fan=this.sneaking && a.squad ? visionFan(this,a) : null;
-      return {x:rel.x/scale,z:rel.z/scale,y:0,c:a.team==='h'?'#ff4d4d':'#7ee08a',fan,
+      return {x:rel.x/scale,z:rel.z/scale,y:0,c:a.team==='h'?'#ff4d4d':a.team==='n'?'#e6d36a':'#7ee08a',fan,
         alert:a.target===me,watch:a.suspicion>0};
     });
+    if (this.env.pois && !this.sneaking) poiBlips(this, scale, blips);
     if (this.sneaking) deviceBlips(this,blips,scale);
     else if (local) blips.push(local.radar);
     ui.radar(blips);

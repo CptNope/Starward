@@ -21,11 +21,14 @@ export const tracks = {
     rewards: ['Nebula paint', 'Starlight lighting', '+20% radar range'] },
   delver: { name: 'Delver', task: 'Clear Void Rift tiers', goals: [3, 10, 25], step: 10,
     rewards: ['Void paint', 'Rift lighting', '+10% hull'] },
+  xeno: { name: 'Xenobiologist', task: 'Catalogue alien species', goals: [5, 20, 60], step: 25,
+    rewards: ['Moss paint', 'Biolume lighting', '+15% personal shield'] },
 };
 
 export function count(p, id) {
   if (id === 'survey') return p.career?.biomes?.length || 0;
   if (id === 'cartographer') return p.discovered?.length || 0;
+  if (id === 'xeno') return Object.keys(p.xeno || {}).length;
   return p.career?.[id] || 0;
 }
 
@@ -102,7 +105,7 @@ export function advance(p, id, biome, n = 1) {
   if (id === 'survey') {
     if (!BIOMES.some(b => b.id === biome) || log.biomes.includes(biome)) return;
     log.biomes.push(biome);
-  } else if (id !== 'cartographer') log[id] = (log[id] || 0) + n;
+  } else if (id !== 'cartographer' && id !== 'xeno') log[id] = (log[id] || 0) + n;
   const after = rank(p, id);
   if (after > before) return tracks[id].name + ' ' + after + ' · ' + tracks[id].rewards[after - 1] + renownLine(p, was);
   if (stars(p, id) > starsBefore) return tracks[id].name + ' ★' + stars(p, id) + renownLine(p, was);
@@ -115,14 +118,14 @@ export const paints = {
   gilt: ['Guild gold', 0xd49935, 'supplier'],
   lagoon: ['Lagoon', 0x21d2b8, 'survey'], copper: ['Copper', 0xd9804e, 'craft'], iris: ['Iris', 0xad75ff, 'jobs'],
   crimson: ['Crimson', 0xc8203a, 'ace'], brass: ['Brass', 0xc6a24a, 'trader'], rust: ['Rust', 0x9a4a2c, 'salvager'],
-  signal: ['Signal blue', 0x1f6fd8, 'warden'], nebula: ['Nebula', 0x5a3aa8, 'cartographer'], voidp: ['Void', 0x24103f, 'delver'],
+  signal: ['Signal blue', 0x1f6fd8, 'warden'], nebula: ['Nebula', 0x5a3aa8, 'cartographer'], voidp: ['Void', 0x24103f, 'delver'], moss: ['Moss', 0x4f7a3a, 'xeno'],
 };
 export const lights = {
   stock: ['Standard', null], arctic: ['Arctic', 0x65deff], dusk: ['Sunset', 0xffab6a],
   rose: ['Rose', 0xff738d], mint: ['Mint', 0x88fdd4], violet: ['Violet', 0xbb94ff],
   aurora: ['Aurora', 0x42ffb2, 'survey'], foundry: ['Foundry', 0xff6931, 'craft'], orchid: ['Orchid', 0xf368ff, 'jobs'],
   afterburn: ['Afterburn', 0xff3b1f, 'ace'], lantern: ['Lantern', 0xffc66b, 'trader'], ember: ['Ember', 0xff8a3d, 'salvager'],
-  beacon: ['Beacon', 0x3fa0ff, 'warden'], starlight: ['Starlight', 0xdfe8ff, 'cartographer'], rift: ['Rift', 0xb766ff, 'delver'],
+  beacon: ['Beacon', 0x3fa0ff, 'warden'], starlight: ['Starlight', 0xdfe8ff, 'cartographer'], rift: ['Rift', 0xb766ff, 'delver'], biolume: ['Biolume', 0x5cffc8, 'xeno'],
 };
 export const levels = { low: ['Dim', 0.56], normal: ['Normal', 1], high: ['Bright', 1.36] };
 export const options = { body: paints, trim: paints, light: lights, level: levels };
