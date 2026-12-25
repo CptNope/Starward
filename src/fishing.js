@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { RNG, hashInts } from './rng.js';
 import { fishRoster, pickFish, weigh, price, poolLog, newFight, fight, fishArt, caught, RARITY, MEALS, MEAL_TIME } from './fishing-rules.js';
-import { glowSprite, litMat } from './models.js';
+import { glowSprite, litMat, fuse } from './models.js';
 import { record } from './career.js';
 
 const WATER = { desert: 0x2fa6a0, ice: 0x8fd0f0, jungle: 0x2a7f68, volcanic: 0xff6420, toxic: 0x9ccc38, barren: 0x5a78ae, ocean: 0x2fa8dc, crystal: 0xa866f0 };
@@ -33,6 +33,7 @@ export function buildPool(scene, p, height, color) {
   for (let i = 0; i < 19; i++) { const a = i / 19 * 6.283, d = POOL_R + r.range(-.05, .3), k = r.range(.28, .62), x = Math.cos(a) * d, z = Math.sin(a) * d, low = height(p.x + x, p.z + z) - y, o = new THREE.Mesh(new THREE.DodecahedronGeometry(k, 0), stone); o.position.set(x, low / 2, z); o.scale.set(1, (Math.abs(low) + k * 1.1) / k / 1.4, 1); o.rotation.y = r.range(0, 6); g.add(o); }
   const reed = litMat({ color: new THREE.Color(color).lerp(new THREE.Color(0x4f7a3a), .6), roughness: .8 });
   for (let i = 0; i < 11; i++) { const a = r.range(0, 1.9) + (i > 6 ? 3.3 : 0), h = r.range(.7, 1.7), o = new THREE.Mesh(new THREE.ConeGeometry(.045, h, 4), reed); o.position.set(Math.cos(a) * (POOL_R - .35), h / 2 - .05, Math.sin(a) * (POOL_R - .35)); o.rotation.set(r.range(-.15, .15), 0, r.range(-.15, .15)); g.add(o); }
+  fuse(g, [disc, deep]);
   // Shadows of what's down there.
   const dark = new THREE.MeshBasicMaterial({ color: 0x04080c, transparent: true, opacity: .42, depthWrite: false });
   p.shoal = [0, 1, 2, 3].map(i => { const o = new THREE.Mesh(new THREE.CircleGeometry(1, 12), dark); o.scale.set(.11 + i * .02, .34 + i * .07, 1); o.rotation.x = -Math.PI / 2; o.position.y = .025; g.add(o); return { o, r: .7 + i * .55, s: (i % 2 ? -1 : 1) * (.5 - i * .07), a: i * 1.7 }; });

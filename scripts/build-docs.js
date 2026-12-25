@@ -24,6 +24,10 @@ const md = `# Starward Player Guide
 4. [Weapons](#weapons)
 5. [Boarding and capturing ships](#boarding-and-capturing-ships)
 6. [Signals and events](#signals-and-events)
+    - [Life in open space](#life-in-open-space)
+    - [Planet life and the wilds](#planet-life-and-the-wilds)
+    - [Bars and crew stories](#bars-and-crew-stories)
+    - [Living galaxy: war and events](#living-galaxy-war-and-events)
 7. [Asteroid mining](#asteroid-mining)
 8. [Capital ships](#capital-ships)
 9. [Crew and away teams](#crew-and-away-teams)
@@ -52,6 +56,8 @@ You captain a small fighter in a galaxy generated from a seed. There's no script
 
 Danger and loot level rise the farther you travel from your starting system. Unclaimed space and pirate territory are the most dangerous and the most rewarding.
 
+**Not sure what to do?** The **Next up** list under your system name always suggests a few things nearby: an event, a contract, a war front, a new world or the career rank you're closest to. The full list is in **Missions** (**J**), with map buttons. Press **O** to hide or show it.
+
 **Seeds:** the same seed always builds the same galaxy, so you can share yours with friends. The About screen shows your current seed.
 
 ## Flying and combat
@@ -75,7 +81,7 @@ Use **V**, **R3** or **VIEW** to cycle into the cockpit. The left panel shows sh
 **Flight warnings.** Look above the radar for the most urgent issue. Hull integrity at 25% or less takes priority, followed by depleted shields, energy at 15% or less and shields at 20% or less. On compact screens, SHD means shield, THR means throttle and PWR means energy.
 
 - **In space**, turn off cruise, cut throttle (**X**) and wait for a full stop clear of hostiles. Enter with **B**, **D-pad up** or **CABIN**.
-- **On a planet**, use the same controls at your landed hatch. **E**, gamepad **B** or **USE** still launches directly.
+- **On a planet**, use the same controls at your landed hatch. **E**, gamepad **B** or **USE** starts the launch sequence.
 - **At a station**, choose **Cabin**. The aft hatch returns to the same station tab. Elsewhere it returns to your landing site or previous flight view.
 - **Inside**, walk up to a fixture and press **E**, controller **B** or **USE**. The forward chair launches, undocks or resumes cockpit flight. The bunk opens your roster. The locker and cargo shelves open inventory. Saving aboard keeps your gear and upgrades. Loading resumes in space.
 
@@ -83,7 +89,22 @@ Every hull has its own layout. Look beside the aft hatch for Weapons and Enginee
 
 Open Hull paint & cabin lights at the fabricator or from Career while aboard. Choose Hull, Trim or Cabin. Rotate the ship with the arrows. Factory reset changes the preview. Apply saves the design for that hull class, and Cancel discards it. Diamonds mark locked colors you can preview.
 
-Career tracks new landings in distinct biomes, successful equipment upgrades and completed contracts. Each track unlocks paint at rank one, cabin lighting at rank two and a ship bonus at rank three. Visit all eight biomes for +1 ly jump range, upgrade gear ten times for +10% energy regeneration, and finish eight contracts for two extra cargo units. These bonuses follow you between ships.
+Career has eight tracks. Each unlocks paint at rank one, cabin lighting at rank two and a ship bonus at rank three, and the bonuses follow you between ships.
+
+| Track | Rank 3 goal | Bonus |
+|---|---|---|
+| Pathfinder | Land in all 8 biomes | +1 ly jump range |
+| Engineer | Upgrade gear 10 times | +10% energy regeneration |
+| Contractor | Finish 8 contracts | +2 cargo |
+| Ace | Destroy or disable 120 hostile ships | +5% ship weapon damage |
+| Trader | Sell 500 units of commodities | +4 cargo |
+| Salvager | Board 25 ships or wrecks | +5% loot quality |
+| Warden | Resolve 15 galaxy events or war contracts | +10% shield capacity |
+| Cartographer | Discover 70 star systems | +20% radar range |
+| Delver | Clear 25 Void Rift tiers | +10% hull |
+| Xenobiologist | Catalogue 60 species | +15% personal shield |
+
+**Renown.** Every track keeps going after rank three: each further step earns a renown star. Finishing a **Codex** collection (hull classes defeated, gear tiers found, event types resolved, faction territories entered, biomes, aces, fronts) is worth two more. Renown adds 1% contract pay and 0.4% loot quality per star (up to +50% and +15%) and moves your title from Spacer to Mythic captain.
 
 At your fabricator, two Raw Ore yield one part. Spend it on a survey lens to see gold circles around mineral areas on future surveys. The lens stays with you across ships. Once the lens is installed, spend two Void Crystals and four parts at the cabin fabricator to fit Scan II. Filter the survey by ore, crystals or relics without moving your landing marker. A circle can contain several deposits. Hazard warnings stay visible with every filter. One unit of Medical Supplies makes one medkit if your pack has room. Upgrade equipped gear through Rare at station prices. Visit a station to salvage, reforge or upgrade further.
 
@@ -165,6 +186,287 @@ Every system has **unknown signals**, shown as purple **?** markers and radar do
 ${t(['Signal', 'What happens'], [['Distress call', 'A freighter under pirate attack. Save it for credits, XP, reputation with its faction and sometimes gear.'], ['Ambush', 'The distress call was bait. Pirates jump in around you.'], ['Derelict', 'An abandoned ship to explore (**E**) for extra caches. A few scavengers may be aboard. Scuttle it on the way out for parts.'], ['Anomaly', 'Fly within 300 m, press **E** and hold position for 5 seconds. Rewards: XP plus a relic, datachip, high-tier gear or parts.'], ['Battle', 'Two factions at war fighting it out. Watch, pick a side, or loot what is left.']])}
 Signals aren't saved: every visit to a system rolls new ones.
 
+## Life in open space
+
+Every system has its own species between the worlds. Follow a **Life signs** marker, fly close and press **E** to scan it (3 seconds). It counts toward the Xenobiologist track. Each herd then has one gift per visit.
+
+| Creature | What it does |
+| --- | --- |
+| Leviathan | Shield and energy recharge within 700 m. Ride its wake to restore both, plus 35% hull. It sometimes carries a Precursor clue. |
+| Void jelly | Sheds 2–4 Xeno Biomatter. |
+| Star ray | Keep pace with the flock for 10 seconds for XP and full energy. |
+| Spark shoal | Drops 2–4 Void Crystals. |
+| Lurker | Nests in dangerous systems and attacks within 1.3 km. You can lock on to it. Clearing the nest pays a bounty and sometimes a relic. |
+
+### Things adrift
+
+Three to five curios drift in each system. New ones arrive every two hours of play. Fly within 330 m and press **E**.
+
+| Curio | What you get |
+| --- | --- |
+| Survey probe | Credits, and one undiscovered star added to your map |
+| Cold wreck | Parts, sometimes cargo or gear |
+| Monument | XP and a Precursor clue |
+| Message buoy | A message from someone, and XP |
+| Smuggler cache | Good gear and credits. Outside your home system it may be a trap. |
+| Space reef | 3–5 Xeno Biomatter |
+| Comet | 2–4 Void Crystals |
+
+### Hails
+
+A minute or two after you arrive in a system, and every three to five minutes after that, a ship flies up and hails you. Fly within 900 m and press **E** to answer. They wait two and a half minutes. Nobody hails you in a fight, at a dock, in cruise or during a race.
+
+| Who | What it's about |
+| --- | --- |
+| Refugee ship | Give food, medicine or credits, or rob them |
+| Peddler | A small shop, or six parts for a mystery crate |
+| Customs patrol | Open the hold, bribe them or lie. Munitions, relics and smuggled luxury goods are contraband. |
+| Smuggler | Half-price luxury goods that customs will want, or a tip-off reward |
+| Toll collectors | Pay, talk them down or fight |
+| Defector | Protect them from pursuers, turn them in or stay out of it |
+| Duellist | Fight to 30% hull. Nobody dies and your hull is repaired. |
+| Drifting mind | Answer a riddle for good gear |
+| Survey ship | Pays for deep-space species, shares charts |
+| Travelling mechanic | Hull repairs in space, or free parts |
+| Gambler | Three pods, one prize |
+| Pilgrim ship | A bell, XP and sometimes a Precursor clue |
+
+People remember you. Someone you helped may return at least twenty minutes of play later with a gift. Someone you robbed or betrayed may return with two gunmen.
+
+### Ring races
+
+About two thirds of systems have a course around their first world. Fly through the green gate to start, then take the gates in order. Cruise drive ends the run. Medal times are set for your own hull, so any ship can win gold. Each medal pays once per course, and a better medal pays the difference.
+
+## Planet life and the wilds
+
+Flocks wheel overhead, fish school in the shallows of water worlds, and fireflies, spores, embers or dust drift around you depending on the biome.
+
+Every world has its own ecology: four to seven alien species with their own names, shapes and habits. Your radar shows hostile life in red, neutral animals in yellow and people in green.
+
+| Temperament | Behaviour |
+|---|---|
+| Grazer | Moves in herds and bolts when you crowd it or open fire. |
+| Critter | Small and quick; flees anything that comes close. |
+| Territorial | Leaves you be until you get within about 10 m (6 m sneaking), then charges with its group. |
+| Predator | Hunts in packs and attacks on sight. Packs of three have an alpha. |
+| Colossus | Huge, slow and peaceful until you hurt it. Drops rare gear. |
+
+**Xenobiology.** Get within 14 m of a living animal and your scanner catalogues its species for a data bounty. Logging species advances the **Xenobiologist** career. Hunting drops **Xeno Biomatter**, a commodity that sells at stations and pays best to wandering hunters.
+
+### Points of interest
+
+Each landing has around a dozen places to explore, marked on your radar and HUD as you get near:
+
+| Place | What it does |
+|---|---|
+| ❀ Plants | Harvest for rations, medical supplies or biomatter. |
+| ⬣ Escape pod | A sealed supply locker, and sometimes a survivor to rescue. |
+| ◍ Nest | Eggs worth biomatter and sometimes a relic, but the parents come back. |
+| ◬ Monolith | Restores you, grants XP and can give a Precursor clue. |
+| ≋ Spring | Rest to restore health and shields, once a minute. |
+| ⌂ Survey cairn | Marks every point of interest on your radar. |
+
+### Pets
+
+Walk up to a calm grazer, critter or territorial animal and press **E** to offer it 2 Xeno Biomatter. Critters take to you most easily (60%), then grazers (50%) and territorial animals (35%); sneaking adds 15%. A tamed pet gets a name, follows you, fights anything hostile near you, sniffs out a nearby point of interest every minute, and comes with you to every world you land on. You can keep one pet at a time. If it's knocked out, it's back on your next landing.
+
+### Nomad camps
+
+Every landing has a **⛺ nomad camp**: tents around a fire and a family of one species. Rest by the fire to restore health and shields. The **camp elder** has a job: hunt a predator pack or a rampaging colossus, harvest plants, catalogue a species, or find a missing scout. Do it and return to the elder for credits, XP and often gear. Camp jobs count toward the Contractor career and contract orders. One of the nomads trades.
+
+### The skimmer
+
+A hover bike waits beside your ship on every world. Press **E** next to it to ride.
+
+| Action | Keyboard | Gamepad | Touch |
+| --- | --- | --- | --- |
+| Steer | WASD, relative to the camera | Left stick | Left thumb |
+| Boost (about 3 seconds) | Shift | L3 | SPRINT |
+| Hop | Space | A | JUMP |
+| Step off | E | B | USE |
+| Call it to you | X | D-pad right | SKIMMER |
+
+It drifts in turns and leaves the ground over a crest. You can shoot while riding. Hitting a hostile creature at speed hurts it, and calm animals scatter. Crew and pets catch up if you leave them far behind.
+
+- **Dust runs:** start at the green arch near the pad and ride the gates in order. Each medal pays once per world, and a better medal pays the difference. Every surface gold adds 3% to the skimmer's top speed, up to 15%.
+- **Starglass:** lines of glowing shards on every world. Each pays a little, and collecting them all pays a bonus and two Void Crystals. They grow back after up to two hours of play.
+
+### World surveys
+
+Every planet has a checklist of up to ten things to do. Open Missions (**J**) while you're on foot there to see it. Depending on the world it covers:
+
+- cataloguing the wildlife, on the surface and underground
+- the cavern's heartstone
+- the reef's great pearl and everything that lives there
+- landing three kinds of its fish
+- studying the titan
+- a dust run medal
+- all the starglass
+- a job for the nomad camp
+
+Each line pays once and stays finished, even after caverns and reefs refill. Finish them all to master the world for credits, XP and a Legendary or Mythic item.
+
+### Reefs
+
+Ocean, jungle, frozen, toxic, desert and crystal worlds have a blue hole, marked **◉**. Walk up and press **E** to dive. Your crew and pet wait at the top. Each world's reef keeps the same shape for good: a bright shelf under the hole, sloping down to a dark trench.
+
+**Swimming.** You swim where you look, so look down to dive. Space (A on a gamepad, JUMP on touch) rises and C (LB, SNEAK) sinks. Shift sprints.
+
+**Air.** You have 80 seconds, and sprinting uses it 1.6 times as fast. It refills at the surface and in the streams of bubbles from vents, shown in pale blue on the radar. When it runs low, the nearest vent gets a marker. With no air left you lose health until you breathe. Under a frozen world the surface is solid ice, so only the vents and the hole you came down will do.
+
+What you'll find:
+
+- **Life.** Nine kinds in every reef. Five are the same fish that live in that world's pools. Swim close to log each one, and meet all nine for a bonus.
+- **Rays.** Press E beside one to hold on. It circles the whole reef and comes up to breathe. Press E or Space to let go.
+- **Clams.** They open for a few seconds at a time. Take the pearl while they're open, and empty every clam for a bonus.
+- **The wreck.** Two caches lie around it. There are also veins, a fossil and a painted wall on the sea bed, and another cache in deep water.
+- **The great pearl.** It sits in the trench, worth credits and a good item. Three hunters circle it. They charge one at a time, and their eyes turn red first, so swim sideways. You can shoot them, or slip in and out. Taking the pearl wakes any that are left.
+- **Jellyfish** sting if you touch them.
+
+Leave by the light at the entrance. What you take grows back after two hours of play.
+
+### Titans
+
+About a third of all worlds have a titan: a creature around 30 metres tall that walks a route of its own. You can see it from a long way off, and an orange marker shows you where it is. Each has its own name and always lives on the same world.
+
+- **Study it.** Get within 48 m. This pays once per titan.
+- **Climb it.** Press E at its feet. Take the amber growing on its back, enjoy the view, then press E again to climb down. The amber grows back after two hours of play.
+- **Fight it.** It is peaceful until you shoot it. Its hide shrugs off nearly everything, so aim for the four glowing knees. When all four are broken it drops for 13 seconds and the heart under its chest opens. If it gets back up, two knees glow again.
+
+In a fight, run out of the red rings before a foot or boulder lands. Jump the shockwave that follows a stamp, or be on the skimmer when it passes. Get more than 150 m away for a few seconds and the titan loses interest and heals. A beaten titan falls asleep, and walks again after two hours of play.
+
+### Fishing
+
+Every world has up to three pools, marked **≈**, and each cavern has one more. One is already marked when you land, and you'll spot the others as you explore.
+
+1. Stand at the edge and press **E** to cast. Moving stops you.
+2. Wait. When the float goes under, press **E** within about a second.
+3. Hold **E**, **Space** or fire to reel. Let go when the fish runs, or the line snaps. Don't let it go slack for long, or the fish gets away.
+
+| What to do with it | What you get |
+| --- | --- |
+| Cook it | Full health and a bonus for 15 minutes. It stacks with a bar drink. Rarer fish give a bigger bonus. |
+| Sell it | Credits, more for rare and heavy fish |
+| Let it go | XP |
+
+Each world has five fish found nowhere else, plus a **legendary** one that bites only after you've caught the other five. Caverns have three of their own, including a legend. A first catch counts toward the Xenobiologist track. A pool goes quiet after six catches and recovers within half an hour of play. Being attacked makes you drop the line.
+
+### Caverns
+
+Every landing has one cave mouth, marked **◗** on the HUD and radar. Walk up and press **E** to climb down. Each world's cavern keeps the same shape for good: an entrance, several halls and side chambers joined by tunnels, and a heart chamber at the bottom.
+
+| Find | What it does |
+| --- | --- |
+| Cave species | Three per world, found only underground. They count toward the Xenobiologist track. |
+| Cave bloom | 1–3 Xeno Biomatter |
+| Fossil | Credits and XP |
+| Painted wall | XP, and sometimes a Precursor clue |
+| Spring | Restores health and shields |
+| Veins and caches | Ore, void crystals, sometimes a relic, and gear one level above the surface |
+| Lost spacer | Sometimes someone needs rescuing |
+| Heartstone | Credits, XP and good gear. You can't take it while the guardian lives. |
+
+Crew and your pet come with you. To leave, return to the daylight at the entrance. Whatever you take stays gone for up to two hours of play, then the cavern fills again.
+
+### Happenings
+
+A minute or two after you land, and every few minutes after that, something happens:
+
+| Happening | What to do |
+|---|---|
+| ☄ Meteor shower | Stones streak down nearby. Chip each meteorite for ore, crystal and sometimes a relic. |
+| ⬣ Crash landing | A ship comes down hard. Loot its two crates before the scavengers arrive. |
+| ☠ Apex predator | A huge, named hunter comes for you. Its trophy is Legendary or Mythic gear, biomatter and a Codex entry. |
+| ⚔ Camp under attack | Raiders hit the nomad camp. Drive them off for the elder's thanks. |
+| ϟ Lightning storm | The air thickens and lightning strikes around you. Step away from ground that starts to glow, then collect the fulgurite the strikes leave behind. |
+
+### Travelers
+
+People of every species roam between the sites. **Xenobiologists** pay for species you've catalogued on their world, **hunters** buy biomatter at 1.5×, **prospectors** point you to finds, **pilgrims** share lore and sometimes a Precursor clue, and **wandering traders** sell gear. Each helps once per landing.
+
+## Bars and crew stories
+
+Every station bar has a different night every ten minutes of play.
+
+| At the bar | What you get |
+|---|---|
+| Drinks | Three on the menu, each a bonus for 15 minutes: ship damage, speed, personal damage, health, shield regeneration or loot quality. One at a time. |
+| Table talk | Buy a round once a night for a real tip: a trade run with actual prices, two undiscovered stars, or a Precursor clue. |
+| Burnout | Dice for credits. Roll as often as you dare; the highest total wins and past 15 you burn out. The house rolls to 12. Five hands a night. |
+| A favour | One patron has a job that pays 35% over the board, plus gear. |
+
+### Crew stories
+
+Everyone who signs on is carrying something. At 10, 25 and 40% trust they'll tell you a chapter of it: open **Crew** and choose **Hear them out**. The first two chapters set the crew a goal; the third is a showdown marked on the galaxy map, which doesn't use up a contract slot. Finish it and they're **loyal** for good: full trust and double their ship bonus. Each finished story also goes in the Codex. If you abandon the showdown you can pick up the trail again.
+
+Trust grows with field XP, and with checking in aboard your ship.
+
+## Living galaxy: war and events
+
+The galaxy moves on every ten minutes of play (a war day), whether you're watching or not.
+
+### War fronts
+
+Factions at war push into each other's border systems, and expansionist factions move into unclaimed space. A front is marked ⚔ on the galaxy map with a ring that fills as the attacker gains ground. It ends in a **capture** (the system and its stations change flags), a **repulse** or a **stalemate**. Faction home systems never fall.
+
+In a contested system both sides' fleets are fighting at the **⚔ Front line** marker and keep reinforcing. Every ship you destroy pushes the front toward the other side. Stations of a faction fighting nearby post **war contracts** (see [Contracts](#contracts)). The **Factions** tab lists every front and the war news.
+
+### Galaxy events
+
+Four timed events are always running near you, and new ones roll in as old ones end or expire. They show on the galaxy map and in **Missions**.
+
+| Event | What happens |
+|---|---|
+| ⚠ Pirate incursion | Three waves of raiders, the last with a heavy leader. |
+| ◈ Convoy under fire | Three crippled freighters and two raider waves. Pay scales with how many freighters survive. |
+| ✦ Crystal storm | A rich field of crystal and relic rocks. Break 8 for a parts bonus. |
+| ✚ Derelict fleet | Lost wrecks guarded by scavengers. Board two of them. |
+| ☠ Wanted ace | A tough named pirate and their wing. Always drops Legendary or Mythic gear. |
+| ⬢ Market shortage | A system's stations are out of one commodity. Sell what they need there at 2.2× the market price. Nobody there sells it while the shortage lasts. |
+
+Events pay credits, XP and reputation with the local power, count toward the **Warden** career and fill your **Codex**. Leave mid-event and it restarts when you come back, until it expires. A wanted ace who outlasts their event becomes your rival.
+
+### Commissions
+
+Open **Command** at a non-pirate station and enlist once your reputation with them is 25 or more. Every faction at war with them will treat you as hostile.
+
+| Earn merit by | Merit |
+|---|---|
+| Destroying a ship of a faction at war with yours | 1 (2 in a system your faction is fighting over) |
+| Finishing a war contract for your faction | 10 |
+| Resolving an event in your faction's space | 5 |
+| A front decided in your faction's favour after you fought there | 15 |
+
+Ranks: Recruit, Ensign (15), Lieutenant (40), Commander (90), Captain (180), Commodore (320) and Admiral (500), then a service star every 200 merit. Each promotion pays a requisition and issues gear, and war contracts for your faction pay 10% more per rank. Drop below 0 reputation with them and you're discharged. You can resign at any of their stations, but you lose your merit.
+
+### Rivals and kill teams
+
+A pilot who kills you may become your **rival**, and so does a wanted ace you let get away. After a day they can jump in on you anywhere within 26 ly, stronger than before, with a wing. Bring them down and they may eject and swear revenge, coming back tougher each time. The third time is final, and pays a big bounty and Legendary or Mythic gear. **Missions** lists your rivals. In the space of a faction that hates you (reputation −35 or lower), expect kill teams.
+
+### The Precursor trail
+
+Seven Precursor beacons are hidden across the galaxy, each a little farther from your start. The next one shows on the galaxy map as a dashed **◬ search ring**. Scanning anomalies (60% of the time) and resolving events (30%) gives clues that shrink the ring; after three it points to one system. In that system, follow the ◬ marker, get within 400 m and press **E** to attune it for 8 seconds while Precursor wardens try to stop you. Each beacon pays XP, credits and Epic-or-better gear and tells more of the story. The third opens the **Void Rift**; the seventh gives you the Precursor key.
+
+### The Void Rift
+
+Fly into the ◉ gate and press **E**. Each tier is a few waves of Voidborn with stacking modifiers, and deeper tiers add more of them:
+
+| Modifier | Effect |
+|---|---|
+| Shielded | +60% shields |
+| Armored | +50% hull |
+| Swift | +35% speed and turning |
+| Deadly | +30% damage |
+| Mending | Shields recover twice as fast |
+| Swarm | 50% more ships, a little frailer |
+| Elite | Every wave has a heavy leader |
+
+Kills and cleared tiers build **void essence**. After each tier choose to go deeper or leave. Essence is banked as credits, parts and gear only when you leave alive, by choice or by flying to the edge of the pocket. Die inside and it's lost. The jump drive doesn't work inside. You can start a run at half your best tier. The Precursor key makes banked essence worth 25% more, and clearing tiers advances the **Delver** career.
+
+### Captain's orders
+
+Every hour of play you get three new orders, such as destroying pirates, selling cargo, landing on planets, boarding ships, resolving events, breaking asteroids or visiting new systems. Each pays on completion, and finishing all three adds parts and a requisitioned item. They're in **Missions** and in Next up.
+
 ## Asteroid mining
 
 Systems with an asteroid belt have mineable rocks, marked **Asteroid field** on the HUD and shown as brown radar dots. Shoot them; kinetic and explosive weapons break rock fastest.
@@ -183,6 +485,10 @@ Their huge hull makes them hard to disable, but if you manage it you can board a
 ## Crew and away teams
 
 Hire at station bars or talk to friendly travelers. In your cabin, approach a moving crew member or open Crew and choose Talk. Check in again after they earn field XP. Trust and morale improve their damage.
+
+Watch the flight deck for seated meal breaks and check crew quarters for resting crew. Specialists use tools, tablets and controls aboard ship and at staffed shelters. These routines do not spend supplies or repair your equipment.
+
+Choose **Talk** to see the speaker gesture and listen. Reading a reply pauses the game, including the crew member’s current task. Choose **Carry on** to return. You can also talk with a posted worker from inside their shelter.
 
 Assign up to two healthy crew to Away team before landing or boarding. They join you on planets and hostile decks, and stay home on peaceful visits. A wing pilot must leave the wing to deploy. Issue weapons and suits from your pack. Return gear before dismissal.
 
@@ -214,9 +520,30 @@ Equipped gear can be upgraded and reforged in place. Both cost parts plus some c
 
 A station's shape tells you what it is before you read its name: a **Station** is a spinning wheel, a **Spire** a tall needle of stacked decks, a **Citadel** an armoured fortress with gun bastions, a **Dock** a shipyard with a hull on the slip, an **Exchange** a trade hub with cargo on its docking arms, an **Outpost** a cluster of pressurised cans and solar wings, and a **Haven** a base dug into an asteroid.
 
+### Walking the station
+
+While docked, choose **Walk the station** to step off your ship. The concourse has a counter for every service in the station menu, and they all work on foot. The shipyard takes you back to your berth first. Weapons stay aboard. Return through the dock gate.
+
+| On the concourse | What it does |
+| --- | --- |
+| Shop counters | Open that service. Pirate stations have no Command desk, and some stations have no shipyard. |
+| Locals | Talk, trade with some, or hire them. The crowd changes every ten minutes of play. |
+| Yellow **!** | A short errand: deliver a parcel, find something lost or ask three people a question. A new one comes up every half hour of play. An errand you accept waits for you. |
+| Rockfall cabinet | An arcade game. Beating the station's record pays a prize once per station. |
+| Notice board | Nearby systems. Reading it can add one to your map. |
+| Vending machine | Medkits |
+| Musician, mascot, plaque | For their own sake |
+| Great window | The view from the station. Your first look counts toward the Codex. |
+
+Off-duty crew may be sitting on the benches.
+
 ## Planets and exploration
 
-Fly close to a planet (the prompt tells you how far you have to go) and press **L**. A **survey map** of the landing zone opens, with settlements, pirate camps and ruins marked. Click anywhere on it to choose where to set down, or pick a site from the list. Your ship then dives into the atmosphere and you watch it settle onto the pad; any key skips the touchdown. Terrain, props, outposts, wildlife and loot are all generated from the planet's seed.
+Fly close to a planet (the prompt tells you how far you have to go) and press **L**. A **survey map** of the landing zone opens, with settlements, pirate camps and ruins marked. Click anywhere on it to choose where to set down, or pick a site from the list. Your ship then dives into the atmosphere and you watch it settle onto the pad; press Space, E, Enter, click, or use the jump or interaction button to skip after the first moment. Terrain, props, outposts, wildlife and loot are all generated from the planet's seed.
+
+**Board or launch.** Once the struts settle and the ramp opens, walk up the lit treads at the stern. Use **B**, **D-pad up** or **CABIN** to enter. At the ship, **E**, controller **B** or **USE** launches directly. You can also take the helm inside. The hatch closes and the ramp retracts before liftoff. The same skip controls work on departure.
+
+**Climb onto cover.** Look for a waist-high platform with amber stripes and cyan lights near the ship, at pirate camps or among ruins. Stand close to the middle of an edge and face it. When **Climb** appears, press **Space**, **A** on a controller or **JUMP** on touch. Your hands are busy for 1.2 seconds. Walk off the top to drop down. Jump works normally away from a marked edge.
 
 On Oceanic worlds the two trails start at the centre of the survey. Follow single cyan beacons over the dry ridge or double amber beacons across the shorter tidal flats. The shortcut has a timed surge and hunting wildlife. Both routes end at the ore vein beside the basalt arch. If your hold fills up, the remaining ore stays in the vein for your next visit.
 
@@ -227,15 +554,43 @@ ${t(['Biome', 'Ambient hazard', 'Weather', 'Local hazard', 'Field advice'], BIOM
 - **Cover.** Use the solid part of a boulder as cover. Guards can see and shoot over low edges, and leaves offer no protection.
 - **Revisiting a planet.** First landings earn discovery XP once per planet. Mined deposits and opened surface containers are recorded in your save, even if you return at another landing pad. Ore and crystal seams recover on the next landing at least ten minutes of game time after depletion. Relic deposits, vaults and other surface caches stay cleared. Partly collected rewards wait for you. Take loose battlefield drops before launching.
 - **Pirate camps** are hostile and guard caches.
-- **Alien ruins** hold relic vaults guarded by creatures. Relics sell for a fortune.
+- **Mining** shows how much you can extract. A partially worked seam still glows. A bare, dark bed is exhausted. Look for blue crystal tips or a brass ring around a violet relic.
+- **Open cases** project a coloured symbol while rewards are waiting. Make space in your inventory for equipment or the cargo hold for a Xeno Relic, then return to the case.
+- **Weather** can change visibility while you explore. Market awnings and service roofs keep rain off the screen. Watch your hazard indicator and marked field boundaries to judge exposure.
+- **Landmarks** help you find the original landing area. Look for a coral crown on Oceanic worlds, for example, or a cluster of glowing parasols on Toxic worlds. A new landing point can put the landmark farther away.
+- **Markets** display local goods under striped awnings. The merchant stays between the display counters. Passing residents are background characters.
+- **Alien ruins** can be observatories, long avenues or crescent courts. Violet markings lead to a guarded vault. Follow the purple diamond. The vault holds two items, including at least one Rare or better piece of equipment, and a Xeno Relic for the cargo hold.
 - **Deposits** of ore, void crystals and relics can be extracted into your cargo hold.
-- **Locked caches** (red) need the Hacking skill.
+- **Locked caches** show a red padlock. Meet the displayed Hacking rank for at least one Uncommon or better piece of equipment. Locked relic vaults keep the higher vault guarantee.
 
-Wildlife comes in many body plans: four-legged beasts, two-legged raptors, low armoured crawlers (some with a scorpion's stinger), spiders, drifting floaters and winged flyers. All of them bite at close range, so keep your distance. Beasts and crawlers soak up fire, raptors and flyers are fast, and hurting one animal brings the rest of its pack. A pack of three or more is led by a bigger, tougher **alpha** that is worth more XP and always drops loot. **Ruin Guardians** are stone golems with a glowing core, and the toughest things on any planet.
+If your pack or hold fills up, make room and use the open container again. Its prompt lists what remains. An empty case stays open and dims.
+
+Wildlife comes in many body plans: four-legged beasts, two-legged raptors, low armoured crawlers (some with a scorpion's stinger), spiders, drifting floaters and winged flyers. You can watch them feed or glide from a distance. When one winds up to strike, you have **0.4 seconds** to get out of reach, slip behind it or take solid cover. It commits to a direction, so use the recovery after a miss to counterattack. Beasts and crawlers soak up fire, raptors and flyers are fast, and hurting one animal brings the rest of its pack. A pack of three or more is led by a bigger, tougher **alpha** that is worth more XP and always drops loot. **Ruin Guardians** are stone golems with a glowing core, and the toughest things on any planet.
 
 Walk back to your ship and press **E** to launch.
 
 ## Loot and gear
+
+### Customize your captain
+
+Open **Character → Appearance**. Select **Hair** on a human captain or **Markings** on any species to cycle through the choices. Choose **None** to clear the markings. **Apply look** saves your changes. **Cancel** or Escape discards the preview.
+
+With a suit equipped, select **Preview helmet** and **Turn around** to see the equipment and rear tier lights. Your captain wears the helmet automatically outside the home cabin. Away-team members use their issued suits. Conversations show uncovered faces.
+
+| Equipped suit | Helmet fittings |
+|---|---|
+| Flight Suit | Compact ear units and rear fins |
+| Combat Armor | Reinforced jaw guards and vent lights |
+| Exo-Rig | Raised sensor posts and work lights |
+| Vanguard Plate | Heavy brow plates and side shields |
+
+Select **Full body** to inspect armor from head to toe. **Finish** cycles between the factory choice and ceramic, titanium, carbon weave or enamel. **Insignia** cycles between Auto, Independent and the factions in your universe. Auto uses the suit maker's faction when known. Independent removes the emblem. Your saved choices apply across suits. They have no effect on armor stats, reputation or allegiance.
+
+The backpack shows suit tier in the middle. Side modules appear with a personal shield generator or implant. More illuminated bars mean higher item tiers. Away teams keep their own duty and rank markings.
+
+The armor shows light wear at 80% health, deeper scoring at 50% and critical damage at 25%. The backpack status light changes from teal to yellow, orange and red. Shield-only hits leave the finish intact. Healing reduces the visible damage automatically.
+
+### Equipment tiers
 
 ${t(['Tier', 'Power', 'Bonus stats'], TIERS.map(x => [`**${x.name}**`, `×${x.mult}`, x.affixes]))}
 **Legendary and Mythic special effects:**
@@ -348,7 +703,8 @@ An automatic run keeps the price and payout agreed at launch. New Partner terms 
 
 ## Contracts
 
-${t(['Contract', 'What to do'], [['Bounty', 'A named ship and its escorts spawn when you arrive in the target system. Destroy it.'], ['Recover black box', 'Board the derelict and loot the recorder from its bridge.'], ['Courier run', 'Dock at the named station.'], ['Survey', 'Land on the named planet.'], ['Raid', 'Land on the named planet and defeat the warlord.']])}
+${t(['Contract', 'What to do'], [['Bounty', 'A named ship and its escorts spawn when you arrive in the target system. Destroy it.'], ['Recover black box', 'Board the derelict and loot the recorder from its bridge.'], ['Courier run', 'Dock at the named station.'], ['Survey', 'Land on the named planet.'], ['Raid', 'Land on the named planet and defeat the warlord.']])}| War: take / hold | Destroy the named faction's ships in a contested system. Offered by stations whose faction is fighting on a front within 16 ly. Finishing one pushes the front hard. |
+
 Look for Settlement beside a planet name. Open the landing survey and pick a friendly square. Follow the cyan route to the Contracts hall, approach the terminal and press E, controller B or USE. Every starting system has a mercantile settlement on its first planet.
 
 Use Track in Missions to follow a gold objective. Reset the workshop breaker before aligning the relay, scan both marked mineral sites without needing to mine, or bring supplies from your hold. Buy medical supplies and rations at a station. Collect payment at the original hall. Bring a healthy engineer, scout or medic within 12 m of the terminal for a one-part bonus on repairs, surveys or deliveries respectively. Offers refresh every ten minutes of game time. Accepted jobs carry over.
@@ -372,28 +728,56 @@ ${t(['Role', 'Crew bonus'], NPC_ROLES.map(r => [r.name, cap(r.crew.label)]))}
 ### Keyboard and mouse: flying
 
 ${t(['Key', 'Action'], [['Mouse', 'Aim; the ship follows (click to capture)'], ['W / S · X', 'Throttle · all stop'], ['Scroll wheel', 'Throttle'], ['A / D · Q / E', 'Yaw · roll'], ['Shift · C', 'Boost · cruise'], ['Left mouse / Space', 'Guns'], ['Right mouse / F', 'Missile'], ['T · R', 'Cycle targets · target ahead'], ['E', 'Dock, board, hail'], ['L', 'Land'], ['V', 'Camera: chase, cockpit, wide'], ['B', 'Enter cabin when stopped'], ['M', 'Galaxy map']])}
+### On-foot combat
+
+Hold **right mouse**, **LT** or **AIM** to focus. Your view narrows, aiming slows and the weapon kicks less. Focus interrupts sprinting. Release to return to normal movement. The Longrifle has the tightest zoom.
+
+The magazine strip turns amber when rounds run low and fills during reload. The arc around your reticle points toward incoming fire. Blue means your shield absorbed the hit. Orange means a shield break or health damage. Rapid hits on the same target add up briefly beside the reticle.
+
+On a planet, the compass above your view marks your ship and its distance. Follow the arrow at either edge until the ship marker moves to the centre. Use the radar for nearby contacts.
+
+When an armed enemy loses sight of you, they must aim again before firing. Watch for the growing muzzle glow and listen for the rising tone.
+
+Press **F** on keyboard, **RB** on a gamepad or **BASH** on touch to strike with an equipped firearm. Face a nearby hostile and keep them in reach until contact. A swing hits one target and uses no ammunition. Cover blocks the blow. You cannot bash while reloading, in your cabin or during a peaceful visit.
+
+Weapons use a compact, rifle or heavy grip. Beam Carbine, Ion Blaster and Plasma Caster use a power cell reload. Switching weapons interrupts a reload. Allies and armed enemies pause to reload after emptying a magazine.
+
+First-person defeat briefly shows your character falling, then opens the respawn screen. Your view preference stays unchanged. Fallen away-team members can still be rescued with a medkit.
+
 ### Keyboard and mouse: on foot
 
-${t(['Key', 'Action'], [['WASD · Mouse', 'Move · look'], ['Left mouse', 'Fire'], ['R', 'Reload'], ['1 / 2', 'Switch weapon'], ['Hold C · Hold Shift', 'Sneak · sprint'], ['Space', 'Jump or climb a marked edge'], ['F', 'Weapon bash or prompted silent takedown'], ['E', 'Talk, loot, mine, use fixture or exit'], ['B', 'Enter cabin at landed hatch'], ['H', 'Medkit'], ['Q', 'Team orders'], ['V', 'First / third person']])}
+Use **C + WASD** for a measured walk around the cabin or settlement. Release C to jog. On a controller or touch stick, tilt partway to walk. Use **V** to see the character in third person.
+
+${t(['Key', 'Action'], [['WASD · Mouse', 'Move · look'], ['Left mouse', 'Fire'], ['Hold right mouse', 'Focus aim'], ['R', 'Reload'], ['F', 'Weapon bash or prompted silent takedown'], ['1 / 2', 'Switch weapon'], ['Hold C · Hold Shift', 'Sneak · sprint'], ['Space', 'Jump or climb a marked edge'], ['E', 'Talk, loot, mine, use fixture or exit'], ['B', 'Enter cabin at landed hatch'], ['H', 'Medkit'], ['Q', 'Team orders'], ['X', 'Call the skimmer'], ['V', 'First / third person']])}
 ### Menus
 
-${t(['Key', 'Menu'], [['I / Tab', 'Inventory'], ['N', 'Bases'], ['K', 'Skills'], ['J', 'Missions'], ['M', 'Galaxy map'], ['G', 'Field Guide'], ['Esc / P', 'Pause']])}
+${t(['Key', 'Menu'], [['I / Tab', 'Inventory'], ['N', 'Bases'], ['K', 'Skills'], ['J', 'Missions'], ['M', 'Galaxy map'], ['O', 'Show or hide the Next up list'], ['G', 'Field Guide'], ['Esc / P', 'Pause']])}
 ### Touch
 
 - **Left thumb:** steer (flying) or move (on foot).
 - **Right thumb:** drag for throttle and roll (flying) or to look (on foot).
-- Flight buttons include FIRE, MSL, BOOST, USE, TARGET and CRUISE. On foot, use FIRE, AIM, JUMP, USE, RELOAD, SWAP, HEAL, SPRINT, SNEAK and BASH.
+- Flight buttons include FIRE, MSL, BOOST, USE, TARGET and CRUISE. On foot, use FIRE, AIM, JUMP, USE, RELOAD, SWAP, HEAL, SPRINT, SNEAK, BASH and SKIMMER.
 - **Top right:** CABIN, VIEW (camera), MAP, GEAR, MENU.
 
 ### Gamepad (standard layout)
 
-${t(['Input', 'Flying', 'On foot'], [['Left stick', 'Pitch / yaw', 'Move'], ['Right stick', 'Roll / throttle', 'Look'], ['RT · LT', 'Guns · missile', 'Fire'], ['LB', '—', 'Hold to sneak'], ['RB', 'Boost', 'Weapon bash or silent takedown'], ['A', 'Interact', 'Jump'], ['B', 'Target ahead', 'Interact'], ['X', '—', 'Reload'], ['Y', 'Target', 'Swap weapon'], ['L3', 'Cruise', 'Sprint'], ['R3', 'Camera', 'First / third person'], ['D-pad up', 'Cabin when stopped', 'Cabin at landed hatch'], ['D-pad down', '—', 'Medkit'], ['D-pad left', '—', 'Team orders'], ['Back · Start', 'Inventory · pause', 'Inventory · pause']])}
+${t(['Input', 'Flying', 'On foot'], [['Left stick', 'Pitch / yaw', 'Move'], ['Right stick', 'Roll / throttle', 'Look'], ['RT · LT', 'Guns · missile', 'Fire'], ['LB', '—', 'Hold to sneak'], ['RB', 'Boost', 'Weapon bash or silent takedown'], ['A', 'Interact', 'Jump'], ['B', 'Target ahead', 'Interact'], ['X', '—', 'Reload'], ['Y', 'Target', 'Swap weapon'], ['L3', 'Cruise', 'Sprint'], ['R3', 'Camera', 'First / third person'], ['D-pad up', 'Cabin when stopped', 'Cabin at landed hatch'], ['D-pad down', '—', 'Medkit'], ['D-pad left', '—', 'Team orders'], ['D-pad right', '—', 'Call the skimmer'], ['Back · Start', 'Inventory · pause', 'Inventory · pause']])}
 In menus, the D-pad or left stick moves the highlight, **A** selects, **B** goes back and **LB / RB** switch tabs. On the galaxy map the D-pad picks stars, the triggers zoom and **A** engages the jump drive.
 
 ## Graphics, saving and troubleshooting
 
 - Listen for patrol footsteps and turn toward the radio squawk to find the guard calling for backup. A rising whine followed by a short tick means a commander has locked aim. Dodge or interrupt the shot.
 - In cockpit view, a lower chime warns of low energy and a higher one warns of low shields. Gameplay cues stay audible when you turn down ambience and voices. Use the sound effects slider to adjust them.
+
+- Open **Pause → Graphics & sound** and adjust **Ambience & engines** to hear footsteps and combat more clearly. The sound effects volume applies to both groups. Music has its own volume.
+- **Alien vocal effects** adjusts the extra resonance in alien voices. Turn it off to hear the same performances without the effect. Human characters and the ship computer are unaffected.
+- **Talking to people** brings up a close-up during crew check-ins, station bar conversations, direct encounters and ship hails. The world pauses while you read. Use **Say that again** at the bar to replay an introduction and its rumor. Returning to the bar keeps the last exchange in writing.
+- **Reduced motion** in your system or browser settings softens conversational gestures. Mouth movements continue with the sound off.
+- **Voices & computer** sets speech volume relative to sound effects. Turn it off to read conversations silently. Procedural system names, faction names and trade details appear in full in the dialogue.
+- Ask a resident **Any tips for a visitor?** for local advice. Crew talk while on watch and acknowledge orders in the field. The computer warns you about shield loss, critical hull damage and hazardous exposure.
+- Distant calls come from living creatures. Turn toward a call until you hear it centred. When an animal winds up to attack, dodge before the swipe. Lowering ambience leaves nearby threats, footsteps and weapon sounds audible.
+- A passing shot whistles on the side it missed. Listen for muffled gunfire behind cover. Boots change with the terrain and splash in shallow water.
+- Switch to cockpit view for a quieter engine. On foot, listen for the ship's idle, the settlement crowd or the echo from a nearby ruin. Shelter muffles rain and wind.
 
 - Starward picks a **Low / Medium / High** preset for your device and adjusts render resolution to hold the frame rate. Under **Pause → Graphics**, turn on **Show FPS** to see frame rate, quality preset, render scale, draw calls, triangle count and textures in use.
 - Texture and terrain detail changes apply the next time you enter a system or land.

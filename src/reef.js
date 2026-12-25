@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RNG, hashInts, clamp } from './rng.js';
 import { DAMAGE_TYPES } from './data.js';
-import { litMat, glowSprite } from './models.js';
+import { litMat, glowSprite, fuse } from './models.js';
 import { genItem } from './gen/items.js';
 import { buildPoi } from './pois.js';
 import { fishRoster } from './fishing-rules.js';
@@ -43,6 +43,7 @@ export function buildBlueHole(scene, p, height, biome) {
   disc(1, new THREE.Color(L.sea).lerp(new THREE.Color(0xffffff), .25), 0); disc(.82, L.sea, .012); disc(.6, new THREE.Color(L.sea).lerp(new THREE.Color(L.deep), .5), .024); disc(.4, L.deep, .036);
   const stone = litMat({ color: new THREE.Color(biome.ground[1]).lerp(new THREE.Color(0x77747a), .5), roughness: 1, flatShading: true });
   for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283, k = r.range(.4, .85), d = R + r.range(.05, .45), x = Math.cos(a) * d, z = Math.sin(a) * d, low = height(p.x + x, p.z + z) - y, o = new THREE.Mesh(new THREE.DodecahedronGeometry(k, 0), stone); o.position.set(x, low / 2, z); o.scale.set(1, (Math.abs(low) + k * 1.1) / (k * 1.6), 1); o.rotation.y = r.range(0, 3); g.add(o); }
+  fuse(g);
   if (typeof document !== 'undefined') { const l = glowSprite(L.sea, 13, .32); l.position.y = 1; g.add(l); }
   scene.add(g); p.mesh = g; p.pos = new THREE.Vector3(p.x, y, p.z);
 }

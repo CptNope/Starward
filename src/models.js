@@ -45,6 +45,20 @@ function vcLit() { const k = Q.lambert ? 'L' : 'S'; if (!vcMats[k]) { vcMats[k] 
 function vcGlow() { if (!vcMats.G) { vcMats.G = new THREE.MeshBasicMaterial({ vertexColors: true }); vcMats.G.userData.shared = true; } return vcMats.G; }
 const _inv = new THREE.Matrix4(), _rel = new THREE.Matrix4(), _c = new THREE.Color();
 // Bake every Mesh under `root` (except those in `skip`) into vertex-coloured geometry.
+// Draw a prop's still parts in one go: direct children that share a material become one mesh.
+export function fuse(root, keep = []) {
+  const sets = new Map();
+  for (const o of root.children) if (o.isMesh && !o.isInstancedMesh && !o.children.length && !keep.includes(o) && !Array.isArray(o.material)) sets.set(o.material, [...(sets.get(o.material) || []), o]);
+  for (const [m, list] of sets) {
+    if (list.length < 2) continue;
+    const parts = list.map(o => { o.updateMatrix(); const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); return g.applyMatrix4(o.matrix); });
+    const geo = mergeGeometries(parts); if (!geo) continue;
+    for (const o of list) { root.remove(o); o.geometry.dispose(); }
+    for (const g of parts) g.dispose();
+    root.add(new THREE.Mesh(geo, m));
+  }
+  return root;
+}
 export function bake(root, skip = new Set()) {
   root.updateMatrixWorld(true);
   _inv.copy(root.matrixWorld).invert();

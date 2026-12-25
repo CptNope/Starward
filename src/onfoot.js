@@ -37,6 +37,7 @@ import { recordCache, restoreCache, recordDefeat, recordMining } from './explora
 import { cacheLabel, cacheModel, collectCache } from './caches.js';
 import { genLoot } from './gen/items.js';
 import { Q } from './quality.js';
+import { surveyTick } from './world-survey.js';
 import { swimStep, swimPose, reefPrompt, useReef, reefMarks, reefBlips, endReef } from './reef.js';
 import { placeTitan, updateTitan, titanTargets, titanAims, titanPrompt, useTitan, hopOff, titanShake, titanMark, endTitan, angry } from './titans.js';
 import { updateFishing, stopFishing, fishingPrompt, swimPools } from './fishing.js';
@@ -567,7 +568,7 @@ export class OnFootMode {
     updateSquads(this);
     if (this.life) updateAmbient(this.life, dt, this.me.pos, this.env.height);
     if (this.env.camp) flicker(this.env.camp, this.time);
-    updateHappenings(this, dt);
+    updateHappenings(this, dt); surveyTick(this, dt);
     this.sniffT = (this.sniffT ?? 40) - dt;
     if (this.sniffT <= 0) { this.sniffT = 60; const pet = this.actors.find(a => a.pet && a.alive); if (pet) petSniff(this, pet); }
     this.scanT = (this.scanT || 0) - dt;
@@ -578,6 +579,7 @@ export class OnFootMode {
       if (this.death) return;
     }
     this.actors = this.actors.filter(a => a.alive);
+    this.thinOut();
     guardStep(this);
     distantWildlife(this);
     showDamage(this.pmesh,me.hp/ps.hpMax);
@@ -1034,6 +1036,15 @@ export class OnFootMode {
     if (this.sneaking) deviceBlips(this,blips,scale);
     else if (local) blips.push(local.radar);
     ui.radar(blips);
+  }
+  // On lighter presets, people too far off to make out aren't drawn. They still walk about.
+  thinOut() {
+    if (this.kind !== 'ground' || Q.drawDist > 300) return;
+    const far = Q.drawDist * .56;
+    for (const a of this.actors) if (a.npc && !a.companion) {
+      const hide = a.team !== 'h' && a.pos.distanceTo(this.me.pos) > far;
+      if (hide !== !!a.unseen) { a.unseen = hide; a.mesh.visible = !hide; }
+    }
   }
   titanStep(dt) { updateTitan(this, dt); }
   rideMarkers() {

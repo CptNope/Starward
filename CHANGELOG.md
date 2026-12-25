@@ -1,6 +1,22 @@
 # Changelog
 
-## Unreleased — Reefs
+## 0.10.0 — 2026-12-25 — Always something to do
+
+The biggest update so far. The war moves on its own, captains hail you, and every world now has caverns, wildlife, fishing, a skimmer and much more. Saves from 0.9.0 carry over.
+
+### World surveys
+
+- Every world has a checklist of up to ten things to do, from cataloguing its wildlife to helping its nomad camp. Find it under Missions while you're on a planet.
+- Each finished line pays, and stays finished even after caverns and reefs refill. Finish them all to master the world for credits and Legendary or Mythic gear.
+- A Codex collection for worlds mastered, and a Next up entry for the next line.
+- New `tests/world-survey-test.py`.
+
+### Lighter landings
+
+- Props are drawn in fewer calls, and on Low and Medium people too far off to make out aren't drawn.
+- `npm run docs` now holds the whole player guide, so regenerating it no longer drops sections.
+
+### Reefs
 
 - Dive. About three worlds in four have a blue hole near the pad, leading down to a reef of its own. Each kind of world has its own water, coral and sand.
 - Swim freely: go where you look, rise with Space, sink with C. You have 80 seconds of air. Refill it at the surface or in a stream of bubbles. Under ice, only the hole you came down is open.
@@ -9,7 +25,7 @@
 - Two Codex collections, a captain's order and Next up entries. A reef refills after two hours of play.
 - New `tests/reef.mjs` and `tests/reef-test.py`.
 
-## Unreleased — Titans
+### Titans
 
 - About a third of all worlds have a titan: a creature around 30 metres tall that walks a route of its own and can be seen from far off. There are three kinds, each with a fixed name, colour and size for its world.
 - Leave one alone and it leaves you alone. Get close to study it, or climb onto its back for amber and the view.
@@ -18,7 +34,7 @@
 - Two Codex collections, a captain's order and Next up entries.
 - New `tests/titans.mjs` and `tests/titans-test.py`.
 
-## Unreleased — Fishing
+### Fishing
 
 - Up to three fishing pools on every world, and one in every cavern. Cast, strike when the float goes under, and reel without snapping the line. Works on keyboard, mouse, gamepad and touch.
 - Five fish and a legendary for each world, and three more underground. The legend bites only after you've caught the rest.
@@ -26,7 +42,7 @@
 - A catch card with a portrait of each fish, a Codex collection for legends, a captain's order and Next up entries.
 - New `tests/fishing.mjs` and `tests/fishing-test.py`.
 
-## Unreleased — Walk the station
+### Walk the station
 
 - Every station now has a walkable concourse. Choose Walk the station while docked.
 - A counter with a shopkeeper for each service, all working on foot. Pirate stations look and feel different.
@@ -37,7 +53,7 @@
 - Two new Codex collections, a captain's order and Next up entries.
 - New `tests/concourse.mjs` and `tests/concourse-test.py`.
 
-## Unreleased — The skimmer
+### The skimmer
 
 - A rideable hover bike waits by your ship on every world. It boosts, hops, drifts and takes off over crests, on keyboard, gamepad and touch. X calls it from anywhere.
 - **Dust runs:** a course of up to ten gates on most worlds, with bronze, silver and gold times. Each surface gold tunes the skimmer's top speed, up to 15%.
@@ -46,7 +62,7 @@
 - New Codex collection, two captain's orders and Next up entries.
 - New `tests/skimmer-test.py`, which rides a course on nine worlds.
 
-## Unreleased — Caverns
+### Caverns
 
 - Every landing now has a cave mouth leading down to a walkable cavern: halls, side chambers and tunnels, with a heart chamber at the bottom. Each world's cavern has its own fixed shape.
 - Three species per world that live only underground, plus veins, caches, cave blooms, fossils, painted walls, springs and the occasional lost spacer.
@@ -55,7 +71,7 @@
 - Crew and pets follow you down. New Codex collection, captain's order and Next up entries.
 - New `tests/cavern.mjs` checks 400 cavern layouts, and `tests/cavern-test.py` plays one through.
 
-## Unreleased — Captains who hail you
+### Captains who hail you
 
 - Ships now seek you out. A minute or two after you arrive, and every few minutes after that, one flies up and hails you.
 - Twelve kinds of visitor with 37 choices between them, plus two who come back because of what you did: friends with gifts, and people you wronged with gunmen.
@@ -64,7 +80,7 @@
 - **Fixed:** the first hit on a derelict or an unaligned ship threw an error.
 - New `tests/encounters-test.py`.
 
-## Unreleased — Life in open space
+### Life in open space
 
 - **Space creatures:** every system has two to four species of its own in open space: leviathans, void jellies, star rays, spark shoals and, in dangerous systems, lurkers. Scan them for the Xenobiologist track. Each peaceful herd has a gift.
 - **Lurkers** wake within 1.3 km, bite and peel away. Targeting, lead markers and missiles work on them. Clearing a nest pays a bounty.
@@ -74,21 +90,21 @@
 - **Fixed:** flying up to an open Void Rift gate froze the game, because the gate had no on-screen prompt.
 - New `tests/space-life-test.py`.
 
-## Unreleased — Bars and crew stories
+### Bars and crew stories
 
-### Station bars
+#### Station bars
 - Three drinks a night, each a 15-minute bonus. One at a time.
 - Table talk: once a night, buy a real tip (a trade run at live prices, two undiscovered stars, or a Precursor clue).
 - Burnout, a push-your-luck dice game for credits: five hands a night, tuned to about even for the best strategy.
 - One patron a night has a favour that pays 35% over the mission board, plus gear.
 
-### Crew stories
+#### Crew stories
 - Each of the eight crew roles has its own three-chapter story, unlocked at 10, 25 and 40% trust from the Crew page.
 - The last chapter is a showdown on the galaxy map. Finishing it makes that crew member loyal: full trust, double ship bonus and a new Codex collection, Crew stories finished.
 - Next up shows when someone wants to talk and how a chapter is going.
 - New `tests/cantina.mjs` and `tests/cantina-test.py`.
 
-## Unreleased — Happenings on the surface
+### Happenings on the surface
 
 - Something happens a minute or two after you land, then every 2.5–4 minutes, while you're on foot:
   - **Meteor shower:** 4–6 stones land nearby. Chip each for ore, crystal and sometimes a relic.
@@ -99,110 +115,110 @@
 - Running happenings show in Next up and as a HUD marker.
 - New `tests/happenings-test.py`.
 
-## Unreleased — Pets, nomad camps and background life
+### Pets, nomad camps and background life
 
-### Pets
+#### Pets
 - Offer 2 Xeno Biomatter to a calm grazer, critter or territorial animal to tame it. Chances are 60%, 50% and 35%, plus 15% when sneaking.
 - A pet gets a name, follows you, fights hostiles near you, sniffs out a point of interest every minute, and comes with you to every world. One at a time. If it's knocked out it's back on your next landing.
 
-### Nomad camps
+#### Nomad camps
 - One per landing: tents, a campfire that fully restores you, a family of one species and a trader.
 - The camp elder offers a job: hunt a predator pack or a rampaging colossus, harvest plants, catalogue a species, or find a missing scout guarded by predators. It pays credits, XP and often gear, and counts toward Contractor and contract orders.
 
-### Background life
+#### Background life
 - Bird flocks wheel overhead, fish school in the shallows of water worlds, and fireflies, spores, sparkles, embers, flurries or dust drift around you by biome. Visual only: it never changes gameplay or the world's layout.
 
-### Also
+#### Also
 - Next up on a planet shows the camp job, a nearby animal you could tame, and your pet's status. The camp has a HUD marker.
 
-## Unreleased — Planet life
+### Planet life
 
 Every landing is now full of life and things to do.
 
-### Ecologies
+#### Ecologies
 - Every world rolls its own roster of 4–7 alien species with generated names, body plans, sizes and colours: grazing herds, skittish critters, territorial brutes, pack predators and the occasional colossus.
 - Neutral wildlife behaves like it: herds bolt when crowded or shot, critters flee, territorial animals charge when you get close (less when sneaking), and a colossus only fights back. Neutral animals show yellow on the radar.
 - Species are catalogued when you get within 14 m, for a data bounty. New **Xenobiologist** career track (Moss paint, Biolume lighting, +15% personal shield).
 - Hunting drops **Xeno Biomatter**, a new commodity. Existing system prices don't change.
 
-### Points of interest
+#### Points of interest
 - About a dozen per landing: harvestable plants, crashed escape pods (sometimes with a survivor), nests whose parents come back, monoliths, healing springs and survey cairns. They show on radar and as HUD markers as you get close.
 
-### Travelers
+#### Travelers
 - People of every species roam the wilds: xenobiologists, hunters, prospectors, pilgrims and wandering traders, plus stranded spacers. Each has something to offer once per landing.
 
-### Also
+#### Also
 - New captain's orders: hunt creatures, explore points of interest.
 - Next up on a planet shows species left to catalogue, the nearest place to explore and travelers to talk to.
 - New `tests/planet-life-test.py`.
 
-## Unreleased — The Precursor trail and the Void Rift
+### The Precursor trail and the Void Rift
 
-### Precursor trail
+#### Precursor trail
 - Seven beacons hidden across the galaxy, found in order, each farther out than the last.
 - The next one is a search ring on the galaxy map that tightens with clues from anomaly scans and resolved events. After three clues it points to one system.
 - Attuning a beacon wakes Precursor wardens and tells part of the story. Each pays XP, credits and Epic-or-better gear.
 - The third beacon opens the Void Rift; the seventh grants the Precursor key (+25% on banked essence).
 
-### Void Rift
+#### Void Rift
 - An endless ladder of tiers behind a gate in the third beacon's system. Each tier is a few waves of Voidborn with modifiers that stack as you go deeper: shielded, armored, swift, deadly, mending, swarm, elite.
 - Kills and clears build void essence. After each tier, go deeper or leave. Leaving alive banks the essence as credits, parts and gear; dying inside loses it.
 - Start at half your best tier. Your best tier and runs are saved.
 - New Delver career track (Void paint, Rift lighting, +10% hull).
 
-### Also
+#### Also
 - Next up shows the beacon search, the beacon to attune and the Rift. The galaxy map draws the search ring and the Rift.
 - New `tests/precursor.mjs` and `tests/rift-test.py`.
 
-## Unreleased — Service and rivals
+### Service and rivals
 
-### Faction commissions
+#### Faction commissions
 - Enlist at a station's new **Command** tab once your reputation is 25 or more. Factions at war with yours treat you as hostile.
 - Earn merit from your faction's enemies (double on its fronts), its war contracts, events in its space and fronts decided its way.
 - Seven ranks from Recruit to Admiral, then service stars. Each promotion pays a requisition and issues gear. War contracts for your faction pay 10% more per rank.
 - Falling below 0 reputation with your faction gets you discharged.
 
-### Rivals and kill teams
+#### Rivals and kill teams
 - A pilot who kills you can become a rival, and so does a wanted ace who outlasts their event.
 - Rivals track you down within 26 ly, stronger each time, with a wing. They can eject and return up to three times. The final kill pays a big bounty and Legendary or Mythic gear and goes in the Codex.
 - Factions that hate you send kill teams into their space.
 
-### Captain's orders
+#### Captain's orders
 - Three new orders every hour of play, from a pool of ten (pirates, kills, fronts, trade, landings, boarding, events, contracts, mining, new systems).
 - Each order pays on completion. Finishing all three adds parts and a requisitioned item.
 
-### Market shortages
+#### Market shortages
 - A sixth galaxy event: a system's stations pay 2.2× for one commodity until their need is met. Buying it there is blocked.
 
-### Also
+#### Also
 - Missions shows your orders and rivals. Next up adds rivals in the system, your rank and merit, and the closest order.
 - New `tests/service.mjs`. `tests/world-test.py` now covers shortages, commissions, rivals and orders.
 
-## Unreleased — Always something to do (PR #12)
+### Always something to do
 
 The galaxy now keeps moving and always has something waiting for you.
 
-### Living war front
+#### Living war front
 - Factions at war push into each other's border systems every war day (ten minutes of play). Fronts end in a capture, a repulse or a stalemate, and borders move on the galaxy map. Home systems never fall, and a long absence catches up at most a week.
 - A captured system's stations change flags. Planets, stations and bases keep their layout because generation always uses the founding owner.
 - Contested systems have both sides' fleets fighting at a ⚔ Front line marker, with reinforcements. Every ship you destroy pushes the front.
 - War contracts (take or hold a system) on the boards of stations whose faction is fighting within 16 ly. Finishing one pushes the front by 30%.
 - Fronts and war news in the Factions tab. Fronts on the galaxy map show a ring that fills as the attacker gains ground.
 
-### Galaxy events
+#### Galaxy events
 - Four timed events always run near you, and new ones roll in every war day: pirate incursions (three waves), convoys under fire, crystal storms, derelict fleets and wanted aces with a guaranteed Legendary or Mythic drop.
 - Events show on the galaxy map, in Missions and as HUD markers in-system. One that rolls in where you are starts straight away.
 
-### Endless progression
+#### Endless progression
 - Five new career tracks: Ace, Trader, Salvager, Warden and Cartographer, each with paint, cabin lighting and a rank-three ship bonus.
 - Tracks keep going after rank three: every further step earns a renown star.
 - Codex: hull classes defeated, gear tiers found, event types resolved, faction territories, biomes, aces and fronts. A finished collection is worth two stars.
 - Renown adds contract pay and loot quality and gives you a title, from Spacer to Mythic captain.
 
-### Next up
+#### Next up
 - A captain's log under the system name always lists a few things worth doing nearby: the current event, contracts, war fronts, new worlds, skill points and the closest career rank. The full list is in Missions with map buttons. Press O to hide or show it. On phones it shows one line at the top of the screen.
 
-### Tests
+#### Tests
 - New `tests/war.mjs`, `tests/events.mjs`, `tests/renown.mjs` and `tests/world-test.py`.
 
 ## 0.9.0 — 2026-12-19 — Living worlds

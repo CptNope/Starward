@@ -1,5 +1,6 @@
 // Captain's log "Next up": a short, always-current list of things worth doing from where you
 // are. It reads the game state only; nothing here changes the save.
+import { surveyNow } from './world-survey.js';
 import { titanLine, angry } from './titans.js';
 import { BIOMES } from './data.js';
 import { dist, getSystem } from './gen/universe.js';
@@ -63,6 +64,8 @@ export function suggestions(game) {
     if (!e.paid) add(e.on ? 92 : 70, '!', e.on ? deck.objective() : `${deck.folk.giver.name} needs a hand`, e.on ? 'On this concourse' : 'Near the dock gate', '#ffd34d');
     if (!P.arcade?.[P.systemId + '/' + deck.station.id]) add(40, '▲', 'Beat the Rockfall record', 'The purple cabinet by the shops', '#ff8ae0');
   }
+  const S = surveyNow(game);
+  if (S && !S.mastered && S.next) add(S.of - S.n <= 2 ? 57 : 30, '☑', `World survey: ${S.n}/${S.of}`, S.next.label, '#ffd98a');
   if (game.mode?.kind === 'reef') {
     const m = game.mode, env = m.env, [n, of] = reefTally(P, env), clams = env.clams.filter(o => !o.taken).length;
     if (m.air < .25) add(99, '○', 'Get some air', env.iced ? 'Find a bubbling vent, or the hole you came down' : 'Find a bubbling vent or swim to the surface', '#ff8f5a');

@@ -1,6 +1,6 @@
 # Starward Player Guide
 
-*Version 0.9.0. This guide is generated from the game's data (`npm run docs`). The same guide is in the game: press **G**.*
+*Version 0.10.0. This guide is generated from the game's data (`npm run docs`). The same guide is in the game: press **G**.*
 
 **[▶ Play Starward](https://cptnope.github.io/Starward/)** · Made by **[Jeremy Anderson Tech](https://jeremyanderson.tech/)**
 
@@ -316,6 +316,21 @@ It drifts in turns and leaves the ground over a crest. You can shoot while ridin
 
 - **Dust runs:** start at the green arch near the pad and ride the gates in order. Each medal pays once per world, and a better medal pays the difference. Every surface gold adds 3% to the skimmer's top speed, up to 15%.
 - **Starglass:** lines of glowing shards on every world. Each pays a little, and collecting them all pays a bonus and two Void Crystals. They grow back after up to two hours of play.
+
+### World surveys
+
+Every planet has a checklist of up to ten things to do. Open Missions (**J**) while you're on foot there to see it. Depending on the world it covers:
+
+- cataloguing the wildlife, on the surface and underground
+- the cavern's heartstone
+- the reef's great pearl and everything that lives there
+- landing three kinds of its fish
+- studying the titan
+- a dust run medal
+- all the starglass
+- a job for the nomad camp
+
+Each line pays once and stays finished, even after caverns and reefs refill. Finish them all to master the world for credits, XP and a Legendary or Mythic item.
 
 ### Reefs
 
@@ -759,6 +774,7 @@ Each system sets its own prices. In the Commodity exchange, goods marked *cheap 
 | Luxury Goods | 260 cr |
 | Fuel Cells | 45 cr |
 | Xeno Relics | 520 cr |
+| Xeno Biomatter | 70 cr |
 
 Cargo space depends on your hull. Mining on planets fills your hold for free, and Commerce lowers buy prices and raises sell prices.
 

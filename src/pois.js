@@ -2,7 +2,7 @@
 // monoliths, healing springs and survey cairns. They're rolled per landing from the planet seed,
 // so each visit has the same places; harvests and finds reset when you come back.
 import * as THREE from 'three';
-import { mat, glowSprite as glow } from './models.js';
+import { mat, fuse, glowSprite as glow } from './models.js';
 import { COMMODITIES } from './gen/items.js';
 import { useCave } from './cavern.js';
 import { cast } from './fishing.js';
@@ -137,6 +137,7 @@ export function buildPoi(scene, p, y, boxes) {
     const flag = glowSprite(0xffd34d, 1.6, 0.9); flag.position.y = 2.4; g.add(flag);
   }
   scene.add(g);
+  if (['forage', 'cave', 'nest', 'cairn'].includes(p.kind)) fuse(g);
   p.mesh = g;
   p.pos = new THREE.Vector3(p.x, y + 1, p.z);
   return g;
