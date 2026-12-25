@@ -70,6 +70,8 @@ export const codex = {
   runs: { name: 'Dust run golds', goal: 5, label: id => id },
   worlds: { name: 'Worlds mastered', goal: 5, label: id => id },
   reef: { name: 'Reef life', goal: 24, label: id => id },
+  skylife: { name: 'Sky life', goal: 15, label: id => id },
+  crowns: { name: 'Skystones', goal: 6, label: id => id },
   pearls: { name: 'Great pearls', goal: 6, label: id => id },
   caverns: { name: 'Cavern hearts', goal: 10, label: id => id },
   folk: { name: 'Captains met', of: () => Object.keys(FOLK_NAMES), label: id => FOLK_NAMES[id] },

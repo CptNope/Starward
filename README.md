@@ -36,6 +36,7 @@ Made by **[Jeremy Anderson Tech](https://jeremyanderson.tech/)**
 - **Answer the call.** Captains fly up and hail you: refugees, smugglers, customs, defectors, duellists, a ship that asks riddles. Every one is a choice, and they remember it.
 - **Walk the stations.** Step off your ship onto a busy concourse with working shops, locals from every species, errands, an arcade cabinet and a window on the system.
 - **Master a world.** Every planet has a survey of things to do, from its wildlife to its deepest cavern. Finish the list for a big reward.
+- **Fly between sky isles.** Ride an updraft above the clouds, open your glider and hop from isle to isle to the crown. Or hold on to the serpent.
 - **Dive a reef.** Drop through a blue hole into a sea full of fish, ride a ray, rob the clams and bring up the great pearl before your air runs out.
 - **Meet a titan.** Some worlds have a creature 30 metres tall walking the horizon. Study it, climb onto its back, or break its knees and strike its heart.
 - **Go fishing.** Pools on every world and under it, with fish found nowhere else and a legend in each. Cook them, sell them or let them go.

@@ -23,7 +23,7 @@ with sync_playwright() as pw:
       window.lines=()=>{ game.ui.close(); game.ui.openMenu('missions'); const o=[...document.querySelectorAll('.survey>div')].map(d=>[d.classList.contains('done'),d.textContent]); game.ui.close(); return o; }; }""")
     # An older save has no `worlds`; the list appears on foot and nowhere else.
     res = page.evaluate("()=>{ delete P.worlds; const o={space:lines().length}; land(1,0); step(G,200); o.list=lines(); return o; }")
-    assert res["space"] == 0 and 7 <= len(res["list"]) <= 11, res
+    assert res["space"] == 0 and 7 <= len(res["list"]) <= 12, res
     if out:
         page.evaluate("()=>game.ui.openMenu('missions')")
         page.screenshot(path=f"{out}/survey.png")
@@ -33,8 +33,9 @@ with sync_playwright() as pw:
       const cave=e.pois.find(p=>p.kind==='cave'); G.me.pos.copy(cave.pos); G.doInteract(G.findInteract()); const F=game.mode; for(const s of F.env.roster) P.xeno[s.key]=1; for(const a of F.actors) if(a.guardian) a.alive=false; F.me.hp=1e6; const h=F.env.pois.find(p=>p.kind==='heart'); F.me.pos.set(h.x+1,0,h.z+1); F.doInteract({type:'poi',poi:h}); step(F,150); o.under=P.worlds['1/0'].done.includes('heart')&&P.worlds['1/0'].done.includes('deep'); game.popFoot(F); return o; }""")
     assert res["life"] == 1 and res["paid"] and res["once"] and res["under"], res
     res = page.evaluate("""()=>{ const o={}, hole=G.env.pois.find(p=>p.kind==='hole'); o.hole=!!hole; if(hole){ G.me.pos.copy(hole.pos); G.doInteract(G.findInteract()); const F=game.mode; F.me.hp=1e6; for(const s of F.env.life) ((P.codex??={}).reef??=[]).push(s.name); F.doInteract({type:'reef',act:'great'}); step(F,150); game.popFoot(F); }
+      const up=G.env.pois.find(p=>p.kind==='lift'); o.lift=!!up; if(up){ G.me.pos.copy(up.pos); G.doInteract(G.findInteract()); const F=game.mode; F.me.hp=1e6; F.doInteract({type:'sky',act:'crown'}); for(let i=0;i<F.env.rings.length;i++) if(!F.env.log.rings.includes(i)) F.env.log.rings.push(i); step(F,150); game.popFoot(F); }
       for(const f of G.fishes) (P.fish??={})[f.key]={n:1}; if(G.titan) (P.titans??={})[G.titan.spec.key]={...(P.titans[G.titan.spec.key]||{}),seen:true}; if(G.run) (P.runs??={})[G.run.key]={best:30,medal:1}; for(const s of G.glass?.list||[]) s.got=true; const items=P.inventory.length; step(G,70); o.before=!!P.worlds['1/0'].mastered; G.campQuest={paid:true}; step(G,70); o.after=P.worlds['1/0'].mastered; o.item=P.inventory.length>items||G.crates.some(c=>c.drop); o.codex=P.codex.worlds; return o; }""")
-    assert res["hole"] and not res["before"] and res["after"] and res["item"] and len(res["codex"]) == 1, res
+    assert res["hole"] and res["lift"] and not res["before"] and res["after"] and res["item"] and len(res["codex"]) == 1, res
     # Two hours on, the heart and pearl are back but the survey stays finished, through a save and load.
     res = page.evaluate("""()=>{ P.time+=9000; game.save(); while(game.modes.length>1) game.popFoot(game.mode); game.loadGame(); P=game.player; land(1,0); step(G,70); const l=lines(), c=P.credits; step(G,200); return {all:l.every(x=>x[0]),n:l.length,still:P.credits===c,codex:P.codex.worlds.length}; }""")
     assert res["all"] and res["still"] and res["codex"] == 1, res

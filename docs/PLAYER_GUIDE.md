@@ -319,11 +319,12 @@ It drifts in turns and leaves the ground over a crest. You can shoot while ridin
 
 ### World surveys
 
-Every planet has a checklist of up to ten things to do. Open Missions (**J**) while you're on foot there to see it. Depending on the world it covers:
+Every planet has a checklist of up to a dozen things to do. Open Missions (**J**) while you're on foot there to see it. Depending on the world it covers:
 
 - cataloguing the wildlife, on the surface and underground
 - the cavern's heartstone
 - the reef's great pearl and everything that lives there
+- the skystone and every wind ring
 - landing three kinds of its fish
 - studying the titan
 - a dust run medal
@@ -331,6 +332,23 @@ Every planet has a checklist of up to ten things to do. Open Missions (**J**) wh
 - a job for the nomad camp
 
 Each line pays once and stays finished, even after caverns and reefs refill. Finish them all to master the world for credits, XP and a Legendary or Mythic item.
+
+### Sky isles
+
+Desert, jungle, volcanic, barren and crystal worlds have an updraft, marked **⇧**. Press **E** to ride it to a chain of isles above the clouds. Your crew and pet wait below. Each world's isles keep the same shape for good.
+
+**Flying.** Jump into a column of wind and your glider opens and lifts you. Press W to glide out. You fly where you look: down is fast and steep, up is slow and floaty. S brakes, A and D drift sideways, and Space (A on a gamepad, JUMP on touch) folds or opens the glider. Look well down to sink through an updraft when you want to land beside it.
+
+**Falling.** The clouds set you back where you last stood, for a tenth of your health. They never finish you off.
+
+What you'll find:
+
+- **The crown.** The highest isle, with a skystone worth credits and a good item. Three stormcrows guard it. They dive one at a time, and their eyes turn red first. Once you have the stone, the crown can carry you back to the first isle.
+- **Wind rings** on the glide between the main isles. Each gives a burst of speed, and flying them all pays a bonus.
+- **Side isles** with caches. There are also veins, a fossil, a painted wall and a healing spring.
+- **Sky life.** Five kinds, logged by getting close. Puffs bounce you high into the air, and you can hold on to the serpent for a ride right around the isles.
+
+What you take grows back after two hours of play.
 
 ### Reefs
 

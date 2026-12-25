@@ -5,6 +5,7 @@ import { campKit, raidCover } from './compound.js';
 import { propTransform, rockCover, stemCover, columnCover, coverGrid } from './cover.js';
 import { outcrop } from './outcrops.js';
 import { specimen, understory } from './understory.js';
+import { buildLift, hasSky } from './sky.js';
 import { buildBlueHole, hasReef } from './reef.js';
 import { placePools, buildPool, water as poolColor } from './fishing.js';
 import { groundMaterial, waterSurface, surfaceShadows } from './strata.js';
@@ -307,6 +308,16 @@ export function makeGroundEnv(game, sys, planet, site = null) {
       if (found[0]) {
         const p = { kind: 'hole', x: found[0].x, z: found[0].z, seed: holeRng.int(1, 1e9), revealed: true };
         occupied.push({ x: p.x, z: p.z, r: 8 }); buildBlueHole(scene, p, height, biome); env.pois.push(p);
+      }
+    }
+    // An updraft, on worlds with isles above the clouds.
+    if (hasSky(biome)) {
+      const liftRng = stream('lift'), found = [];
+      for (let i = 0; i < 6; i++) { const s = freeSpot(liftRng, 50, 9); if (s) found.push(s); }
+      found.sort((a, b) => Math.hypot(a.x - pad.x, a.z - pad.z) - Math.hypot(b.x - pad.x, b.z - pad.z));
+      if (found[0]) {
+        const p = { kind: 'lift', x: found[0].x, z: found[0].z, seed: liftRng.int(1, 1e9), revealed: true };
+        occupied.push({ x: p.x, z: p.z, r: 7 }); buildLift(scene, p, height, biome); env.pois.push(p);
       }
     }
     const permanent = boxes.length;

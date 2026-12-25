@@ -77,6 +77,10 @@ const fmtStat = (k, v) => ['moveSpeed', 'crit', 'luck'].includes(k) ? pct(v) : (
 function kindLabel(it) { return { sweapon: 'Ship weapon', missile: 'Missile launcher', shield: 'Ship shield', engine: 'Engine', reactor: 'Reactor', plating: 'Hull plating', pweapon: 'Personal weapon', suit: 'Suit', shieldgen: 'Personal shield', implant: 'Implant', skillchip: 'Datachip', medkit: 'Consumable' }[it.kind] || it.kind; }
 
 const HINTS = {
+  sky: {
+    kbm: '<b>WASD</b> move · <b>Space</b> jump, then open or fold the glider · <b>Mouse</b> steer: look down to dive, up to float · <b>S</b> brake · <b>E</b> interact · <b>LMB</b> fire · <b>R</b> reload · <b>H</b> medkit · <b>Esc</b> pause',
+    pad: '<b>L stick</b> move · <b>A</b> jump, then open or fold the glider · <b>R stick</b> steer: down to dive, up to float · <b>B</b> interact · <b>RT</b> fire · <b>X</b> reload · <b>D-pad ↓</b> medkit · <b>Back</b> menu',
+  },
   reef: {
     kbm: '<b>WASD</b> swim · <b>Mouse</b> look and steer · <b>Space</b> rise · <b>C</b> sink · <b>Shift</b> sprint · <b>E</b> interact · <b>LMB</b> fire · <b>R</b> reload · <b>H</b> medkit · <b>V</b> view · <b>I</b> inventory · <b>Esc</b> pause',
     pad: '<b>L stick</b> swim · <b>R stick</b> look and steer · <b>A</b> rise · <b>LB</b> sink · <b>L3</b> sprint · <b>B</b> interact · <b>RT</b> fire · <b>X</b> reload · <b>D-pad ↓</b> medkit · <b>Back</b> menu',
@@ -147,7 +151,7 @@ export class UI {
   // Bottom hint bar follows the device you're using.
   refreshHint() {
     if (this.mode !== 'space' && this.mode !== 'foot') return;
-    const dev = this.game.input.padActive ? 'pad' : 'kbm', kind = this.game.mode?.kind, set = ['cabin', 'concourse'].includes(kind) ? 'cabin' : kind === 'reef' ? 'reef' : this.mode, k = set + dev;
+    const dev = this.game.input.padActive ? 'pad' : 'kbm', kind = this.game.mode?.kind, set = ['cabin', 'concourse'].includes(kind) ? 'cabin' : ['reef', 'sky'].includes(kind) ? kind : this.mode, k = set + dev;
     if (this.hintKey === k) return; this.hintKey = k;
     $('#hint').innerHTML = HINTS[set][dev];
   }
@@ -298,9 +302,9 @@ export class UI {
     if (this.last.top === key + this.game.mode?.kind) return; this.last.top = key + this.game.mode?.kind;
     const sys = this.game.U.systems[P.systemId];
     const env=this.game.mode?.env;
-    const place=this.mode==='foot' && ['ground', 'cavern', 'reef'].includes(env?.type);
+    const place=this.mode==='foot' && ['ground', 'cavern', 'reef', 'sky'].includes(env?.type);
     if(place) {
-      $('#tl').innerHTML=`<div class="world">${esc(sys.name)} &nbsp; / &nbsp; ${env.type==='cavern' ? 'Cavern' : env.type==='reef' ? 'Reef' : esc(env.biome.name)}</div>
+      $('#tl').innerHTML=`<div class="world">${esc(sys.name)} &nbsp; / &nbsp; ${env.type==='cavern' ? 'Cavern' : env.type==='reef' ? 'Reef' : env.type==='sky' ? 'Sky isles' : esc(env.biome.name)}</div>
         <div class="sys">${esc(env.planet.name)}</div>
         <div class="journey">LV ${P.level} &nbsp; · &nbsp; ${fmt(P.credits)} cr${P.skillPoints?' &nbsp; · &nbsp; '+P.skillPoints+' SP':''}</div>
         <div class="xpbar"><i style="width:${Math.min(100,P.xp/xpForLevel(P.level)*100)}%"></i></div>`;

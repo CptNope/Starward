@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Sky isles
+
+- Ride an updraft from desert, jungle, volcanic, barren and crystal worlds to a chain of floating isles above the clouds. Every world now has a reef, a sky or both.
+- **Glide:** jump into the wind to rise, then point where you want to go. Look down to dive, up to float. Fall, and the clouds set you back where you last stood.
+- Five kinds of sky life: flocks, sail-backed drifters, puffs that bounce you, stormcrows, and a serpent you can ride right around the isles.
+- Wind rings on the glide between isles, caches on the side isles, and a skystone on the crown with stormcrows guarding it.
+- Two Codex collections, a captain's order, Next up entries and two new lines in the world survey.
+- New `tests/sky.mjs` and `tests/sky-test.py`, which flies every hop on several worlds.
+
 ## 0.10.0 — 2026-12-25 — Always something to do
 
 The biggest update so far. The war moves on its own, captains hail you, and every world now has caverns, wildlife, fishing, a skimmer and much more. Saves from 0.9.0 carry over.
