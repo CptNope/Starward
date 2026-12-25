@@ -3,7 +3,7 @@
 const LAYOUT = {
   space: [['fire', 'FIRE', 'rt', 'big'], ['msl', 'MSL', 'lt'], ['boost', 'BOOST', 5], ['use', 'USE', 0], ['tgt', 'TARGET', 3], ['cruise', 'CRUISE', 10]],
   cabin: [['use', 'USE', 1], ['heal', 'HEAL', 13], ['sprint', 'SPRINT', 10]],
-  foot: [['fire', 'FIRE', 'rt', 'big'], ['aim','AIM','lt'], ['sneak','SNEAK',4], ['jump', 'JUMP', 0], ['use', 'USE', 1], ['rel', 'RELOAD', 2], ['bash', 'BASH', 5], ['swap', 'SWAP', 3], ['heal', 'HEAL', 13], ['sprint', 'SPRINT', 10]],
+  foot: [['fire', 'FIRE', 'rt', 'big'], ['aim','AIM','lt'], ['sneak','SNEAK',4], ['jump', 'JUMP', 0], ['use', 'USE', 1], ['rel', 'RELOAD', 2], ['bash', 'BASH', 5], ['swap', 'SWAP', 3], ['call', 'SKIMMER', 15], ['heal', 'HEAL', 13], ['sprint', 'SPRINT', 10]],
 };
 
 export class Touch {
@@ -44,6 +44,8 @@ export class Touch {
     this.el.querySelector('[data-t=cabin]').hidden = kind !== 'ground' && kind !== 'space';
     const box = this.el.querySelector('#tbtns');
     box.innerHTML = LAYOUT[this.mode].map(([id, label, , big]) => `<button data-b="${id}" class="${big || ''}">${label}</button>`).join('');
+    this.callButton=box.querySelector('[data-b=call]');
+    if (this.callButton) this.callButton.hidden=true;
     this.sneakButton=box.querySelector('[data-b=sneak]');
     if (this.sneakButton && this.game.mode?.env?.peaceful) this.sneakButton.hidden=true;
     this.btn = {}; this.btnTouch = {};

@@ -300,6 +300,23 @@ Walk up to a calm grazer, critter or territorial animal and press **E** to offer
 
 Every landing has a **⛺ nomad camp**: tents around a fire and a family of one species. Rest by the fire to restore health and shields. The **camp elder** has a job: hunt a predator pack or a rampaging colossus, harvest plants, catalogue a species, or find a missing scout. Do it and return to the elder for credits, XP and often gear. Camp jobs count toward the Contractor career and contract orders. One of the nomads trades.
 
+### The skimmer
+
+A hover bike waits beside your ship on every world. Press **E** next to it to ride.
+
+| Action | Keyboard | Gamepad | Touch |
+| --- | --- | --- | --- |
+| Steer | WASD, relative to the camera | Left stick | Left thumb |
+| Boost (about 3 seconds) | Shift | L3 | SPRINT |
+| Hop | Space | A | JUMP |
+| Step off | E | B | USE |
+| Call it to you | X | D-pad right | SKIMMER |
+
+It drifts in turns and leaves the ground over a crest. You can shoot while riding. Hitting a hostile creature at speed hurts it, and calm animals scatter. Crew and pets catch up if you leave them far behind.
+
+- **Dust runs:** start at the green arch near the pad and ride the gates in order. Each medal pays once per world, and a better medal pays the difference. Every surface gold adds 3% to the skimmer's top speed, up to 15%.
+- **Starglass:** lines of glowing shards on every world. Each pays a little, and collecting them all pays a bonus and two Void Crystals. They grow back after up to two hours of play.
+
 ### Caverns
 
 Every landing has one cave mouth, marked **◗** on the HUD and radar. Walk up and press **E** to climb down. Each world's cavern keeps the same shape for good: an entrance, several halls and side chambers joined by tunnels, and a heart chamber at the bottom.
@@ -861,6 +878,7 @@ Use **C + WASD** for a measured walk around the cabin or settlement. Release C t
 | B | Enter cabin at landed hatch |
 | H | Medkit |
 | Q | Team orders |
+| X | Call the skimmer |
 | V | First / third person |
 
 ### Menus
@@ -880,7 +898,7 @@ Use **C + WASD** for a measured walk around the cabin or settlement. Release C t
 
 - **Left thumb:** steer (flying) or move (on foot).
 - **Right thumb:** drag for throttle and roll (flying) or to look (on foot).
-- Flight buttons include FIRE, MSL, BOOST, USE, TARGET and CRUISE. On foot, use FIRE, AIM, JUMP, USE, RELOAD, SWAP, HEAL, SPRINT, SNEAK and BASH.
+- Flight buttons include FIRE, MSL, BOOST, USE, TARGET and CRUISE. On foot, use FIRE, AIM, JUMP, USE, RELOAD, SWAP, HEAL, SPRINT, SNEAK, BASH and SKIMMER.
 - **Top right:** CABIN, VIEW (camera), MAP, GEAR, MENU.
 
 ### Gamepad (standard layout)
@@ -901,6 +919,7 @@ Use **C + WASD** for a measured walk around the cabin or settlement. Release C t
 | D-pad up | Cabin when stopped | Cabin at landed hatch |
 | D-pad down | — | Medkit |
 | D-pad left | — | Team orders |
+| D-pad right | — | Call the skimmer |
 | Back · Start | Inventory · pause | Inventory · pause |
 
 In menus, the D-pad or left stick moves the highlight, **A** selects, **B** goes back and **LB / RB** switch tabs. On the galaxy map the D-pad picks stars, the triggers zoom and **A** engages the jump drive.

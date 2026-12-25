@@ -436,6 +436,7 @@ body:has(#hud.seated) #fps{top:25px;bottom:auto;white-space:nowrap;font:11px mon
  font:700 11px system-ui;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap
 }
 #stealth i{display:block;margin-top:5px;height:3px;background:linear-gradient(to right,currentColor var(--sight),#476070 var(--sight))}
+#tbtns button[data-b=call]{position:absolute;right:216px;bottom:120px;font-size:9px;border-color:#7fe6ff}
 #tbtns button[data-b=sneak]{position:absolute;right:216px;bottom:60px;border-color:#79dcca}
 #tbtns button[data-b=sneak].active{color:#102033;background:#85e4ca}
 @media(max-height:520px){
@@ -445,6 +446,7 @@ body:has(#hud.seated) #fps{top:25px;bottom:auto;white-space:nowrap;font:11px mon
 .is-touch #hud[data-mode=foot] #bl{top:105px;bottom:auto;left:10px;padding:8px;width:222px}
 .is-touch #hud.surface #heading{top:52px;width:min(255px,40vw)}
 .is-touch #hud[data-mode=foot] #objective:not(:empty){right:10px;top:176px;font-size:11px;padding:5px 7px;max-width:185px}
+body.riding:not(.is-touch) #hud[data-mode=foot] #prompt{bottom:44px;font-variant-numeric:tabular-nums}
 .is-touch #hud[data-mode=foot] #prompt{top:58%;bottom:auto;font-size:12px;padding:5px 9px}
 @media(max-height:520px),(max-width:760px){
  #hud.surface:not(.home) #tl{top:7px;left:10px;padding:5px 9px;min-width:0;max-width:30vw}

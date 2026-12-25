@@ -85,8 +85,8 @@ const HINTS = {
     pad: '<b>L stick</b> steer · <b>R stick</b> roll / throttle · <b>RT</b> fire · <b>LT</b> missile · <b>RB</b> boost · <b>Y</b> target · <b>B</b> target ahead · <b>A</b> interact · <b>L3</b> cruise · <b>D-pad ↑</b> cabin · <b>R3</b> camera · <b>Back</b> menu · <b>Start</b> pause',
   },
   foot: {
-    kbm: '<b>WASD</b> move · <b>Mouse</b> look · <b>LMB</b> fire · <b>RMB</b> focus · <b>F</b> bash · <b>R</b> reload · <b>1/2</b> weapons · <b>Space</b> jump · <b>C</b> sneak · <b>Shift</b> sprint · <b>E</b> interact · <b>H</b> medkit · <b>Q</b> orders · <b>V</b> view · <b>I</b> inventory · <b>G</b> guide · <b>Esc</b> pause',
-    pad: '<b>L stick</b> move · <b>R stick</b> look · <b>RT</b> fire · <b>LT</b> focus · <b>LB</b> sneak · <b>RB</b> bash · <b>A</b> jump · <b>B</b> interact · <b>X</b> reload · <b>Y</b> swap · <b>L3</b> sprint · <b>R3</b> view · <b>D-pad ↓</b> medkit · <b>D-pad ←</b> orders · <b>Back</b> menu · <b>Start</b> pause',
+    kbm: '<b>WASD</b> move · <b>Mouse</b> look · <b>LMB</b> fire · <b>RMB</b> focus · <b>F</b> bash · <b>R</b> reload · <b>1/2</b> weapons · <b>Space</b> jump · <b>C</b> sneak · <b>Shift</b> sprint · <b>E</b> interact · <b>X</b> skimmer · <b>H</b> medkit · <b>Q</b> orders · <b>V</b> view · <b>I</b> inventory · <b>G</b> guide · <b>Esc</b> pause',
+    pad: '<b>L stick</b> move · <b>R stick</b> look · <b>RT</b> fire · <b>LT</b> focus · <b>LB</b> sneak · <b>RB</b> bash · <b>A</b> jump · <b>B</b> interact · <b>X</b> reload · <b>Y</b> swap · <b>L3</b> sprint · <b>R3</b> view · <b>D-pad ↓</b> medkit · <b>D-pad ←</b> orders · <b>D-pad →</b> skimmer · <b>Back</b> menu · <b>Start</b> pause',
   },
 };
 export class UI {

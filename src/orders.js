@@ -18,6 +18,8 @@ export const ORDERS = {
   meet: { text: n => `Answer ${n} hail${n > 1 ? 's' : ''} in space`, range: [1, 3] },
   drift: { text: n => `Investigate ${n} things adrift in space`, range: [2, 4] },
   race: { text: n => `Finish ${n} ring race${n > 1 ? 's' : ''} with a medal`, range: [1, 2] },
+  run: { text: n => `Win a medal on ${n} dust run${n > 1 ? 's' : ''}`, range: [1, 2] },
+  glass: { text: n => `Collect all the starglass on ${n} world${n > 1 ? 's' : ''}`, range: [1, 2] },
   delve: { text: n => `Reach the heart of ${n} cavern${n > 1 ? 's' : ''}`, range: [1, 2] },
   forage: { text: n => `Explore ${n} points of interest`, range: [3, 6] },
 };
