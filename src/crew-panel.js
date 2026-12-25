@@ -8,7 +8,7 @@ import { assign, checkIn, canCheckIn, duty, duties, gear, grades, issue, morale,
 import { command } from './away.js';
 import { stage, begin, closeChapter, storyOf, goalText, loyal, TRUST } from './crew-stories.js';
 
-export const fieldMode = game => game.modes.find(m => m.kind === 'ground' || m.kind === 'interior');
+export const fieldMode = game => game.modes.find(m => m.kind === 'cavern') || game.modes.find(m => m.kind === 'ground' || m.kind === 'interior');
 const role = c => NPC_ROLES.find(r => r.id === c.role);
 const post = c => c.posting ? 'Base' : c.wing ? 'Wing' : c.away ? 'Away' : 'Ship';
 function button(key, label, selected = false, disabled = false) {

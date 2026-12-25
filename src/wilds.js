@@ -88,12 +88,15 @@ export function poiBlips(mode, scale, blips) {
 // Nav markers for points of interest you've seen or had revealed, nearest few only.
 export function poiMarkers(mode) {
   const me = mode.me.pos, cam = mode.camera, out = [];
-  const list = (mode.env.pois || []).filter(o => o.pos && !(o.used && o.kind !== 'spring') && (o.revealed || o.pos.distanceTo(me) < 60))
-    .sort((a, b) => a.pos.distanceTo(me) - b.pos.distanceTo(me)).slice(0, 4);
+  const all = (mode.env.pois || []).filter(o => o.pos && !(o.used && o.kind !== 'spring') && (o.revealed || o.pos.distanceTo(me) < 60))
+    .sort((a, b) => a.pos.distanceTo(me) - b.pos.distanceTo(me));
+  // The cave mouth keeps its marker however many finds are closer.
+  const list = all.slice(0, 4), cave = all.find(o => o.kind === 'cave');
+  if (cave && !list.includes(cave)) list.push(cave);
   for (const o of list) {
     const v = o.pos.clone(); v.y += 2; v.project(cam);
     if (v.z >= 1) continue;
-    out.push({ name: POI[o.kind].mark + ' ' + (o.kind === 'forage' ? o.name : POI[o.kind].label.replace(/^(Search|Take|Touch|Rest at|Read) (the |an )?/, '')),
+    out.push({ name: POI[o.kind].mark + ' ' + (o.kind === 'forage' ? o.name : POI[o.kind].label.replace(/^(Search|Take|Touch|Rest at|Read|Harvest|Study|Climb down into) (the |an )?/, '').replace(/^./, c => c.toUpperCase())),
       d: Math.round(o.pos.distanceTo(me)), s: { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight }, c: POI[o.kind].color });
   }
   const camp = mode.env.camp;

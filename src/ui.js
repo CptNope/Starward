@@ -290,12 +290,12 @@ export class UI {
   top() {
     const P = this.game.player; if (!P) return;
     const key = `${P.level}|${P.xp}|${Math.round(P.credits)}|${P.skillPoints}|${P.systemId}`;
-    if (this.last.top === key) return; this.last.top = key;
+    if (this.last.top === key + this.game.mode?.kind) return; this.last.top = key + this.game.mode?.kind;
     const sys = this.game.U.systems[P.systemId];
     const env=this.game.mode?.env;
-    const place=this.mode==='foot' && env?.type==='ground';
+    const place=this.mode==='foot' && (env?.type==='ground' || env?.type==='cavern');
     if(place) {
-      $('#tl').innerHTML=`<div class="world">${esc(sys.name)} &nbsp; / &nbsp; ${esc(env.biome.name)}</div>
+      $('#tl').innerHTML=`<div class="world">${esc(sys.name)} &nbsp; / &nbsp; ${env.type==='cavern' ? 'Cavern' : esc(env.biome.name)}</div>
         <div class="sys">${esc(env.planet.name)}</div>
         <div class="journey">LV ${P.level} &nbsp; · &nbsp; ${fmt(P.credits)} cr${P.skillPoints?' &nbsp; · &nbsp; '+P.skillPoints+' SP':''}</div>
         <div class="xpbar"><i style="width:${Math.min(100,P.xp/xpForLevel(P.level)*100)}%"></i></div>`;

@@ -280,6 +280,16 @@ export function makeGroundEnv(game, sys, planet, site = null) {
       buildPoi(scene, p, height(p.x, p.z), boxes);
       p.survivor = p.kind === 'pod' && survivors.chance(0.4);
     }
+    // The way down: one cave mouth, a walk from the pad and always on the scanner.
+    const caveRng = stream('cavern'), mouths = [];
+    for (let i = 0; i < 6; i++) { const s = freeSpot(caveRng, 55, 9); if (s) mouths.push(s); }
+    mouths.sort((a, b) => Math.hypot(a.x - pad.x, a.z - pad.z) - Math.hypot(b.x - pad.x, b.z - pad.z));
+    if (mouths[0]) {
+      const p = { kind: 'cave', x: mouths[0].x, z: mouths[0].z, seed: caveRng.int(1, 1e9), revealed: true };
+      occupied.push({ x: p.x, z: p.z, r: 6 });
+      buildPoi(scene, p, height(p.x, p.z), boxes);
+      env.pois.push(p);
+    }
     const permanent = boxes.length;
     env.refreshBase = () => {
       if (env.shelter) retire(env.shelter);

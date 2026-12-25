@@ -170,6 +170,7 @@ export class OnFootMode {
     });
     for (const a of env.actors) this.addActor(a);
     if (env.type === 'ground') { this.life = buildAmbient(this.scene, env); spawnPet(this); }
+    else if (env.type === 'cavern') spawnPet(this);
     formSquads(this);
     placeDevices(this);
     this.party = deploy(this);
@@ -548,7 +549,7 @@ export class OnFootMode {
     this.sniffT = (this.sniffT ?? 40) - dt;
     if (this.sniffT <= 0) { this.sniffT = 60; const pet = this.actors.find(a => a.pet && a.alive); if (pet) petSniff(this, pet); }
     this.scanT = (this.scanT || 0) - dt;
-    if (this.scanT <= 0 && this.env.type === 'ground') { this.scanT = 0.5; scanWildlife(this); }
+    if (this.scanT <= 0 && this.env.roster) { this.scanT = 0.5; scanWildlife(this); }
     for (const a of this.actors) if (a.alive) {
       if (a.companion) updateCompanion(this, a, dt);
       else this.updateActor(a, dt);

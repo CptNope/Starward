@@ -14,6 +14,7 @@ import { POI } from './pois.js';
 import { KINDS } from './travelers.js';
 import { questLine } from './camps.js';
 import { HAPPENINGS } from './happenings.js';
+import { caveLog, caveKey } from './cavern.js';
 import { SPACE_KINDS, isLogged } from './spacelife.js';
 import { CURIOS } from './curios.js';
 import { limits, MEDALS } from './races.js';
@@ -52,11 +53,14 @@ export function suggestions(game) {
   }
 
   // On a planet: species still to log, places to explore, people to meet.
-  const foot = game.mode?.kind === 'ground' ? game.mode : null;
+  const foot = ['ground', 'cavern'].includes(game.mode?.kind) ? game.mode : null;
   if (foot?.env?.roster) {
     const env = foot.env, logged = env.roster.filter(sp => P.xeno?.[sp.key]).length;
     if (logged < env.roster.length) add(52, '◎', `Species here: ${logged}/${env.roster.length} catalogued`, 'Get within 14 m of an animal to log it', '#9fe8b0');
-    const me = foot.me.pos, open = (env.pois || []).filter(o => o.pos && !o.used && o.kind !== 'spring');
+    const me = foot.me.pos, open = (env.pois || []).filter(o => o.pos && !o.used && !['spring', 'cave', 'heart'].includes(o.kind));
+    const cave = (env.pois || []).find(o => o.kind === 'cave' && o.pos), heart = (env.pois || []).find(o => o.kind === 'heart' && !o.used);
+    if (cave && !caveLog(P, caveKey(env.sys, env.planet)).heart) add(45, '◗', 'Cavern below', `${Math.round(cave.pos.distanceTo(me))} m · a heartstone waits at the bottom`, '#ffc26a');
+    if (heart) add(60, '❖', 'Find the heartstone', foot.actors.some(a => a.guardian && a.alive) ? 'Something large sleeps beside it' : 'The guardian is down. Take it', '#ffc26a');
     if (open.length) {
       const o = open.reduce((a, b) => a.pos.distanceTo(me) < b.pos.distanceTo(me) ? a : b);
       add(46, POI[o.kind].mark, o.kind === 'forage' ? 'Harvest ' + o.name : POI[o.kind].label, `${Math.round(o.pos.distanceTo(me))} m · ${open.length} to explore here`, POI[o.kind].color);
@@ -174,6 +178,6 @@ export function suggestions(game) {
     add(30, '⌂', 'Pick up contracts', 'Dock at a station for its mission board', '#9fd8ff');
 
   // On a planet, what's around you matters more than what's a jump away.
-  if (game.mode?.kind === 'ground') for (const o of out) if (o.sys !== undefined && o.sys !== P.systemId) o.score -= 30;
+  if (foot) for (const o of out) if (o.sys !== undefined && o.sys !== P.systemId) o.score -= 30;
   return out.sort((a, b) => b.score - a.score);
 }

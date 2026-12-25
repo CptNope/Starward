@@ -71,6 +71,8 @@ export function soundscapeMix(m) {
       for (const site of env.sites) if (site.kind==='ruins')
         add('ruins',.19*clamp(1-distance(pos,site)/62)*level,.82,cutoff,balance(m,site));
     }
+  } else if (m.kind==='cavern') {
+    add('vent',.13,.42,420);
   } else if (m.kind==='cabin' || m.kind==='interior') {
     const wreck=env.ship?.derelict;
     add('vent',wreck ? .085:.19,wreck ? .64:1);
@@ -205,8 +207,8 @@ export class Soundscapes {
         this.load('services');
         this.load('decks');
       }
-      if (active?.kind==='ground') this.load('boots');
-      if (active?.kind==='ground' || active?.kind==='interior') {
+      if (active?.kind==='ground' || active?.kind==='cavern') this.load('boots');
+      if (active?.kind==='ground' || active?.kind==='interior' || active?.kind==='cavern') {
         this.load('recovery');
         this.load('counterplay');
         this.load('fangs');

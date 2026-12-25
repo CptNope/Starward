@@ -35,7 +35,7 @@ export function tryTame(mode, a, roll) {
 
 export function spawnPet(mode, at) {
   const P = mode.game.player, pet = P.pet;
-  if (!pet || mode.env.type !== 'ground') return null;
+  if (!pet || !['ground', 'cavern'].includes(mode.env.type)) return null;
   const pos = at || mode.me.pos.clone().add(new THREE.Vector3(2.5, 0, 2.5));
   const a = mode.addActor({ kind: 'creature', seed: pet.seed, plan: pet.plan, pack: -7, level: Math.max(1, P.level), team: 'p', aggro: 0,
     name: `${pet.name} the ${pet.species}`, scale: pet.scale, pos });
