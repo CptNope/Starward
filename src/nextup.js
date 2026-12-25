@@ -133,6 +133,8 @@ export function suggestions(game) {
 
   if (P.skillPoints) add(55, '★', `${P.skillPoints} skill point${P.skillPoints > 1 ? 's' : ''} to spend`, 'Press K', '#ffd34d');
 
+  const call = mode?.kind === 'space' && mode.encounter;
+  if (call && !call.over && call.told) add(97, '📡', `${call.s.name} is hailing you`, 'Press E within 900 m to answer', call.S.color, P.systemId);
   // Open space: unlogged animals, things adrift, then the local race. Only the first of these
   // ranks high, so they never crowd out the longer trails.
   if (game.mode?.kind === 'space' && mode.life && !mode.rift) {
