@@ -11,7 +11,7 @@ const G = {
   pirates: n => `Destroy ${n} pirate ships`, kills: n => `Destroy or disable ${n} hostile ships`, trade: n => `Sell ${n} units of commodities`,
   land: n => `Land on ${n} different planets`, board: n => `Board ${n} ships or wrecks`, event: n => `Resolve ${n} galaxy event${n > 1 ? 's' : ''}`,
   contract: n => `Complete ${n} contracts`, mine: n => `Break ${n} asteroids`, jump: n => `Visit ${n} different star systems`,
-  hunt: n => `Hunt ${n} alien creatures`, forage: n => `Explore ${n} points of interest on planets`,
+  hunt: n => `Hunt ${n} alien creatures`, forage: n => `Explore ${n} points of interest`,
 };
 // Two chapters of [kind, need, what they tell you, what they say after], then the showdown.
 export const STORIES = {

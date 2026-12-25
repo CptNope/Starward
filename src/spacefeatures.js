@@ -65,6 +65,15 @@ export function updateRocks(mode, dt) {
   }
 }
 
+// Push a point out of any planet, station or star it is too close to.
+export function clearOf(mode, pos, margin) {
+  const out = (at, r) => { _v.copy(pos).sub(at); if (_v.length() < r + margin) pos.copy(at).add((_v.lengthSq() < 1 ? _v.set(1, 0, 0) : _v).setLength(r + margin)); };
+  out(_w.set(0, 0, 0), mode.sunRadius || 0);
+  for (const p of mode.planets) out(p.pos, p.radius);
+  for (const s of mode.stations) out(s.pos, s.radius);
+  return pos;
+}
+
 // ---------------- Wingmen ----------------
 const FORMATION = [new THREE.Vector3(-55, 10, 45), new THREE.Vector3(55, 10, 45)];
 export function spawnWingmen(mode, Ship) {
