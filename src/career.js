@@ -62,6 +62,8 @@ export const codex = {
   spacelife: { name: 'Deep-space creatures', of: () => Object.keys(SPACE_NAMES), label: id => SPACE_NAMES[id] },
   curios: { name: 'Things found adrift', of: () => Object.keys(CURIO_NAMES), label: id => CURIO_NAMES[id] },
   races: { name: 'Ring race golds', goal: 5, label: id => id },
+  titans: { name: 'Titans met', goal: 6, label: id => id },
+  titansdown: { name: 'Titans brought down', goal: 3, label: id => id },
   legends: { name: 'Legendary fish', goal: 5, label: id => id },
   concourses: { name: 'Stations walked', goal: 8, label: id => id },
   arcade: { name: 'Rockfall records', goal: 4, label: id => id },

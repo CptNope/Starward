@@ -317,6 +317,16 @@ It drifts in turns and leaves the ground over a crest. You can shoot while ridin
 - **Dust runs:** start at the green arch near the pad and ride the gates in order. Each medal pays once per world, and a better medal pays the difference. Every surface gold adds 3% to the skimmer's top speed, up to 15%.
 - **Starglass:** lines of glowing shards on every world. Each pays a little, and collecting them all pays a bonus and two Void Crystals. They grow back after up to two hours of play.
 
+### Titans
+
+About a third of all worlds have a titan: a creature around 30 metres tall that walks a route of its own. You can see it from a long way off, and an orange marker shows you where it is. Each has its own name and always lives on the same world.
+
+- **Study it.** Get within 48 m. This pays once per titan.
+- **Climb it.** Press E at its feet. Take the amber growing on its back, enjoy the view, then press E again to climb down. The amber grows back after two hours of play.
+- **Fight it.** It is peaceful until you shoot it. Its hide shrugs off nearly everything, so aim for the four glowing knees. When all four are broken it drops for 13 seconds and the heart under its chest opens. If it gets back up, two knees glow again.
+
+In a fight, run out of the red rings before a foot or boulder lands. Jump the shockwave that follows a stamp, or be on the skimmer when it passes. Get more than 150 m away for a few seconds and the titan loses interest and heals. A beaten titan falls asleep, and walks again after two hours of play.
+
 ### Fishing
 
 Every world has up to three pools, marked **≈**, and each cavern has one more. One is already marked when you land, and you'll spot the others as you explore.

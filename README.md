@@ -35,6 +35,7 @@ Made by **[Jeremy Anderson Tech](https://jeremyanderson.tech/)**
 - **Find life between the stars.** Leviathans, void jellies, star rays and spark shoals drift through every system, and lurkers nest in the dangerous ones. Probes, wrecks, monuments, message buoys, reefs and comets wait to be found, and most systems have a ring race to win.
 - **Answer the call.** Captains fly up and hail you: refugees, smugglers, customs, defectors, duellists, a ship that asks riddles. Every one is a choice, and they remember it.
 - **Walk the stations.** Step off your ship onto a busy concourse with working shops, locals from every species, errands, an arcade cabinet and a window on the system.
+- **Meet a titan.** Some worlds have a creature 30 metres tall walking the horizon. Study it, climb onto its back, or break its knees and strike its heart.
 - **Go fishing.** Pools on every world and under it, with fish found nowhere else and a legend in each. Cook them, sell them or let them go.
 - **Ride the skimmer.** A hover bike waits on every world. Boost across the dunes, race the dust runs and sweep up lines of starglass.
 - **Go underground.** Every landing has a cavern below it, with its own creatures, glowing blooms, fossils, painted walls and a guarded heartstone at the bottom.

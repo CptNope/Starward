@@ -20,7 +20,7 @@ with sync_playwright() as pw:
     page.wait_for_function("()=>window.game && game.ui")
     page.evaluate("""()=>{game.ui.close(); game.newGame('RIDE','Captain',0); clearTimeout(game.welcome); window.P=game.player;
       window.land=(sys,i)=>{ while(game.modes.length>1) game.popFoot(game.mode); if(game.mode.sysId!==sys) game.startSpace(sys,{type:'warp'}); const s=game.mode; game.land(s,s.planets[i%s.planets.length].data); window.F=game.mode; F.endIntro?.(); F.playerHit=()=>{};
-        F.happenIn=1e9; for(const a of F.actors) if(!a.companion&&!a.pet) a.alive=false; F.actors=F.actors.filter(a=>a.alive); };
+        F.nextHappening=1e9; for(const a of F.actors) if(!a.companion&&!a.pet) a.alive=false; F.actors=F.actors.filter(a=>a.alive); };
       window.keys=new Set(); const I=game.input, d0=I.down.bind(I), p0=I.pressed.bind(I); I.down=k=>keys.has(k)||d0(k); window.tap=null; I.pressed=k=>k===tap||p0(k);
       window.step=(n,dt=1/60)=>{for(let i=0;i<n;i++){F.update(dt); tap=null;}};
       window.on=()=>{ F.me.pos.set(F.skimmer.pos.x+1.5,F.skimmer.pos.y,F.skimmer.pos.z); F.doInteract({type:'mount'}); };

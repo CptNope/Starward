@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Titans
+
+- About a third of all worlds have a titan: a creature around 30 metres tall that walks a route of its own and can be seen from far off. There are three kinds, each with a fixed name, colour and size for its world.
+- Leave one alone and it leaves you alone. Get close to study it, or climb onto its back for amber and the view.
+- Shoot it and it fights. Break the glowing growths on its knees to bring it down, then strike the heart under its chest. It stamps, sends out shockwaves you can jump and throws boulders if you keep your distance.
+- A beaten titan falls asleep and walks again after two hours of play. Running away ends the fight. No other planet event starts while you're fighting one.
+- Two Codex collections, a captain's order and Next up entries.
+- New `tests/titans.mjs` and `tests/titans-test.py`.
+
 ## Unreleased — Fishing
 
 - Up to three fishing pools on every world, and one in every cavern. Cast, strike when the float goes under, and reel without snapping the line. Works on keyboard, mouse, gamepad and touch.
