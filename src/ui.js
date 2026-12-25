@@ -25,6 +25,7 @@ import { nextUpHTML, logHTML, eventsHTML, warHTML, drawWorld, mapInfoHTML, comma
 import { enlist, resign } from './commission.js';
 import { travelerOptions, travelerTitle } from './travelers.js';
 import { makeQuest, questLine } from './camps.js';
+import { DRINKS, HANDS, BUST, HOUSE, STAKES, nightLine, tab, menu, drinkPrice, activeDrink, drink, rumorPrice, rumor, deal, hit, stand, total, payout, favour } from './cantina.js';
 import { shortageHere, PREMIUM } from './events.js';
 import { RNG, hashInts } from './rng.js';
 import { PRESETS, detectTier } from './quality.js';
@@ -699,14 +700,34 @@ export class UI {
     return `<div class="cols2"><div><h3>Available contracts</h3>${this.board.map(m => this.missionCard(m, false)).join('') || '<div class="empty pad">No more contracts today.</div>'}</div><div><h3>Your contracts <small>${P.missions.filter(m => !m.done).length}/5</small></h3>${P.missions.filter(m => !m.done).map(m => this.missionCard(m, true)).join('') || '<div class="empty pad">None yet.</div>'}</div></div>`;
   }
   st_bar() {
-    const g = this.game, P = g.player, st = this.station, U = g.U;
+    const g = this.game, P = g.player, st = this.station, U = g.U, level = U.systems[P.systemId].level;
     const day = Math.floor(P.time / 600);
     g.barCache = g.barCache || {};
     const key = `${P.systemId}:${st.id}:${day}`;
-    if (!g.barCache[key]) { const r = new RNG(hashInts(st.seed, day, 5)); const n = r.int(3, 5); g.barCache[key] = Array.from({ length: n }, () => genNPC(U, r, { faction: r.chance(0.6) ? st.faction : null, level: U.systems[P.systemId].level })); }
+    if (!g.barCache[key]) { const r = new RNG(hashInts(st.seed, day, 5)); const n = r.int(3, 5); g.barCache[key] = Array.from({ length: n }, () => genNPC(U, r, { faction: r.chance(0.6) ? st.faction : null, level })); }
     const npcs = g.barCache[key].filter(n => !P.crew.some(c => c.id === n.id));
     this.barNpcs = npcs;
-    return `<h3>The bar is quiet tonight</h3><div class="bar">${npcs.map(n => { const role = NPC_ROLES.find(r => r.id === n.role); return `<div class="crew"><b>${esc(n.name)}</b> <small>${esc(n.speciesName)} ${role.name} · Lv ${n.level} · ${n.traits.join(', ')}</small><div class="muted">${n.faction !== null ? esc(U.factions[n.faction].name) : 'Independent'} · Crew bonus: ${role.crew.label}</div>${this.barLine && this.barLine.id === n.id ? `<div class="say">${esc(this.barLine.text)}</div>` : ''}<button data-a="bartalk" data-v="${n.id}">Talk</button><button data-a="hire" data-v="${n.id}" ${P.credits >= n.hireCost && P.crew.length < crewCap(P) ? '' : 'disabled'}>Hire · ${fmt(n.hireCost)} cr</button></div>`; }).join('')}</div><div class="muted pad">Crew ${P.crew.length}/${crewCap(P)}. Bigger hulls and the Leadership skill hold more crew.</div>`;
+    const T = tab(P, P.systemId, st.id, day), patron = g.barCache[key][0], on = activeDrink(P), cost = drinkPrice(level), ask = rumorPrice(level);
+    g.favourCache ??= {};
+    const job = T.favour ? null : g.favourCache[key] ??= favour(U, P.systemId, st, day, patron);
+    this.favourJob = job;
+    const drinks = menu(st, day).map(d => `<button data-a="drink" data-v="${d.id}" ${P.credits >= cost ? '' : 'disabled'}>${esc(d.name)}<small>${d.label}</small></button>`).join('');
+    const counter = `<div class="crew"><b>At the counter</b> <small>${cost} cr each · lasts 15 minutes · one at a time</small><div class="teamrow">${drinks}</div>${on ? `<div class="up small">${esc(on.name)} · ${on.label} · ${Math.ceil((on.until - P.time) / 60)} min left</div>` : ''}</div>`;
+    const talk = `<div class="crew"><b>Table talk</b> <small>once a night</small>${T.rumor ? `<div class="say">${esc(T.rumor.text)}</div>${T.rumor.sys !== undefined ? `<button data-a="mapto" data-v="${T.rumor.sys}">Show on map</button>` : ''}` : `<div class="muted">Trade tips, star charts and stranger things.</div><button data-a="rumor" ${P.credits >= ask ? '' : 'disabled'}>Buy a round and listen · ${ask} cr</button>`}</div>`;
+    const dice = `<div class="crew"><b>Burnout</b> <small>dice · ${HANDS - T.hands} of ${HANDS} hands left tonight</small><div class="muted">Roll as often as you dare. Highest total wins, past ${BUST} you burn out. The house rolls to ${HOUSE}.</div>${STAKES.map(n => `<button data-a="dice" data-v="${n}" ${P.credits >= n && T.hands < HANDS ? '' : 'disabled'}>Bet ${n} cr</button>`).join('')}</div>`;
+    const fav = job ? `<div class="crew"><b>${esc(patron.name)} has a favour to ask</b> <small>${esc(patron.speciesName)}</small><div class="muted">${esc(job.desc)}</div><div class="gold">${fmt(job.reward.credits)} cr · ${job.reward.xp} xp · + gear</div><button data-a="favour">I’ll do it</button></div>` : '';
+    return `<h3>${esc(nightLine(st, day))}</h3><div class="bar">${counter}${talk}${dice}${fav}</div><h3>Looking for work</h3><div class="bar">${npcs.map(n => { const role = NPC_ROLES.find(r => r.id === n.role); return `<div class="crew"><b>${esc(n.name)}</b> <small>${esc(n.speciesName)} ${role.name} · Lv ${n.level} · ${n.traits.join(', ')}</small><div class="muted">${n.faction !== null ? esc(U.factions[n.faction].name) : 'Independent'} · Crew bonus: ${role.crew.label}</div>${this.barLine && this.barLine.id === n.id ? `<div class="say">${esc(this.barLine.text)}</div>` : ''}<button data-a="bartalk" data-v="${n.id}">Talk</button><button data-a="hire" data-v="${n.id}" ${P.credits >= n.hireCost && P.crew.length < crewCap(P) ? '' : 'disabled'}>Hire · ${fmt(n.hireCost)} cr</button></div>`; }).join('')}</div><div class="muted pad">Crew ${P.crew.length}/${crewCap(P)}. Bigger hulls and the Leadership skill hold more crew. Everyone has a story: see Crew.</div>`;
+  }
+  barTab() { const P = this.game.player; return tab(P, P.systemId, this.station.id, Math.floor(P.time / 600)); }
+  diceTable(h) {
+    const g = this.game, face = l => l.map(n => '⚀⚁⚂⚃⚄⚅'[n - 1]).join(' ');
+    const say = !h.over ? 'Roll again, or hold?' : h.result === 'win' ? `You win ${h.stake} cr.` : h.result === 'push' ? 'Level. You take your stake back.' : total(h.you) > BUST ? 'Burned out. The house takes it.' : 'The house has it.';
+    const T = this.barTab(), back = () => this.back();
+    const settle = () => { const n = payout(h); if (n) g.player.credits += n; g.save(false); };
+    this.dialog('Burnout', `Stake ${h.stake} cr · past ${BUST} burns out`, `<div class="dice"><div><small>You</small><b>${face(h.you)}</b><span>${total(h.you)}</span></div><div><small>House</small><b>${face(h.house)}</b><span>${total(h.house)}</span></div></div><p>${say}</p>`,
+      h.over ? [{ label: `Same again · ${h.stake} cr`, disabled: T.hands >= HANDS || g.player.credits < h.stake, fn: () => this.handlers.dice.call(this, h.stake) }, { label: 'Back to bar', fn: back }]
+        : [{ label: 'Roll', fn: () => { hit(h); if (h.over) settle(); this.diceTable(h); } }, { label: `Hold at ${total(h.you)}`, fn: () => { stand(h); settle(); this.diceTable(h); } }]);
+    this.modal = 'barTalk';
   }
   upgradeGear(it) {
     const g = this.game, P = g.player;
@@ -1144,6 +1165,36 @@ UI.prototype.handlers = {
   rename() { const el = $('.svc:nth-child(6) span', this.overlay) || $('.svc span', this.overlay); const P = this.game.player; const n = ['Wayfarer', 'Lucky Star', 'Night Heron', 'Ember Wake', 'Second Chance', 'Quiet Storm', 'Long Odds', 'Vagrant Sun'][Math.floor(Math.random() * 8)]; P.ship.name = n; this.toast(`Ship renamed: ${n}`, '#9fd8ff'); this.refresh(); },
   train() { const g = this.game, c = this.trainCost(); if (g.player.credits >= c) { g.addCredits(-c); g.player.bought = (g.player.bought || 0) + 1; g.player.skillPoints++; this.toast('+1 skill point', '#b766ff'); } this.refresh(); },
   save() { this.game.save(true); },
+  drink(id) {
+    const g = this.game, P = g.player, d = DRINKS.find(x => x.id === id), cost = drinkPrice(g.U.systems[P.systemId].level);
+    if (!d || P.credits < cost) return;
+    g.addCredits(-cost); drink(P, d); g.statsChanged(); g.save(false);
+    this.toast(`${d.name} · ${d.label} for 15 minutes`, '#ffd34d'); this.refresh();
+  },
+  rumor() {
+    const g = this.game, P = g.player, T = this.barTab(), cost = rumorPrice(g.U.systems[P.systemId].level);
+    if (T.rumor || P.credits < cost) return;
+    const R = rumor(g.U, P, this.station, Math.floor(P.time / 600));
+    if (!R.free) g.addCredits(-cost);
+    T.rumor = { text: R.text, sys: R.sys };
+    if (R.clue) g.precursorClue('The hauler’s bearing checks out');
+    for (const id of R.stars || []) if (!P.discovered.includes(id)) { P.discovered.push(id); g.progress('cartographer'); }
+    g.save(false); this.refresh();
+  },
+  dice(n) {
+    const g = this.game, P = g.player, T = this.barTab(), stake = +n;
+    if (!STAKES.includes(stake) || P.credits < stake || T.hands >= HANDS) return;
+    T.hands++; P.credits -= stake; g.save(false);
+    this.diceTable(deal(stake));
+  },
+  favour() {
+    const g = this.game, P = g.player, m = this.favourJob;
+    if (!m) return;
+    if (P.missions.filter(x => !x.done).length >= 5) return this.toast('Contract limit reached (5)', '#ff7a5a');
+    this.barTab().favour = true; this.favourJob = null;
+    P.missions.push(m); g.save(false);
+    this.toast(`Accepted: ${m.title}`, '#ffd34d'); this.refresh();
+  },
   bartalk(id) {
     const n=this.barNpcs.find(x=>x.id===id);
     if (!n) return;

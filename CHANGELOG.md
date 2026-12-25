@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — Bars and crew stories
+
+### Station bars
+- Three drinks a night, each a 15-minute bonus. One at a time.
+- Table talk: once a night, buy a real tip (a trade run at live prices, two undiscovered stars, or a Precursor clue).
+- Burnout, a push-your-luck dice game for credits: five hands a night, tuned to about even for the best strategy.
+- One patron a night has a favour that pays 35% over the mission board, plus gear.
+
+### Crew stories
+- Each of the eight crew roles has its own three-chapter story, unlocked at 10, 25 and 40% trust from the Crew page.
+- The last chapter is a showdown on the galaxy map. Finishing it makes that crew member loyal: full trust, double ship bonus and a new Codex collection, Crew stories finished.
+- Next up shows when someone wants to talk and how a chapter is going.
+- New `tests/cantina.mjs` and `tests/cantina-test.py`.
+
 ## Unreleased — Happenings on the surface
 
 - Something happens a minute or two after you land, then every 2.5–4 minutes, while you're on foot:
