@@ -131,7 +131,7 @@ export class UI {
     $('#spd').textContent='';
     $('#heading').removeAttribute('data-view');
     $('#heading').getContext('2d').clearRect(0,0,720,116);
-    this.hud.classList.toggle('home', this.game.mode?.kind === 'cabin');
+    this.hud.classList.toggle('home', ['cabin', 'concourse'].includes(this.game.mode?.kind));
     this.prompt(null);
     if (this.game.touch) this.game.touch.setMode(m);
     this.last = {};
@@ -144,7 +144,7 @@ export class UI {
     if (this.mode !== 'space' && this.mode !== 'foot') return;
     const dev = this.game.input.padActive ? 'pad' : 'kbm', k = this.mode + dev;
     if (this.hintKey === k) return; this.hintKey = k;
-    $('#hint').innerHTML = HINTS[this.game.mode?.kind === 'cabin' ? 'cabin' : this.mode][dev];
+    $('#hint').innerHTML = HINTS[['cabin', 'concourse'].includes(this.game.mode?.kind) ? 'cabin' : this.mode][dev];
   }
   // Same as Esc: step back out of whatever is open, or pause.
   back() {
@@ -639,11 +639,14 @@ export class UI {
 
   // ---------------- Station ----------------
   openStation(station, spaceMode, tab = 'market') {
+    // On foot, everything works at the counter except the shipyard, which needs your ship in front of you.
+    const afoot = this.game.mode?.kind === 'concourse';
+    if (afoot && tab === 'shipyard') return this.game.leaveConcourse(this.game.mode, 'shipyard');
     this.station = station; this.stationMode = spaceMode; this.stab = tab;
     const g = this.game, U = g.U, f = U.factions[station.faction];
     const tabs = [['market', 'Gear Market'], ['commodities', 'Commodities'], ['services', 'Services'], ['missions', 'Mission Board'], ...(U.factions[station.faction].ideology !== 'pirate' ? [['command', 'Command']] : []), ['bar', 'Bar'], ['workshop', 'Workshop'], ...(station.shipyard ? [['shipyard', 'Shipyard']] : []), ['inventory', 'Inventory']];
     const body = tab === 'inventory' ? this.tab_inventory() : this['st_' + tab]();
-    this.open('station', `<div class="panel big"><div class="st-head"><span class="sw" style="background:${hex(f.color)}"></span><div><div class="st-name">${esc(station.name)}</div><div class="muted">${esc(f.name)} · ${esc(g.U.systems[g.player.systemId].name)} · ${fmt(g.player.credits)} cr</div></div></div><div class="tabs">${tabs.map(([k, n]) => `<button data-a="stab" data-v="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('')}<button data-a="cabin">Cabin</button><button class="undock" data-a="undock">Undock ▸</button></div><div class="pbody">${body}</div></div>`);
+    this.open('station', `<div class="panel big"><div class="st-head"><span class="sw" style="background:${hex(f.color)}"></span><div><div class="st-name">${esc(station.name)}</div><div class="muted">${esc(f.name)} · ${esc(g.U.systems[g.player.systemId].name)} · ${fmt(g.player.credits)} cr</div></div></div><div class="tabs">${tabs.map(([k, n]) => `<button data-a="stab" data-v="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('')}${afoot ? '<button class="undock" data-a="undock">Back to the concourse ▸</button>' : '<button data-a="walk" class="walk">Walk the station</button><button data-a="cabin">Cabin</button><button class="undock" data-a="undock">Undock ▸</button>'}</div><div class="pbody">${body}</div></div>`);
   }
   stock(key, level, seed, n = 12) {
     const g = this.game; g.stockCache = g.stockCache || {};
@@ -1143,6 +1146,7 @@ UI.prototype.handlers = {
   mapto(v) { this.mapSel = +v; this.mapView = null; this.openMenu('galaxy'); },
   jump(v) { this.game.jump(+v); },
   cabin() { this.game.enterCabin(); },
+  walk() { this.game.walkStation(); },
   undock() { this.close(); },
   enlist() {
     const g = this.game, f = g.U.factions[this.station.faction], foes = enlist(g.U, g.player, f.id);
@@ -1160,7 +1164,7 @@ UI.prototype.handlers = {
   csellall(id) { this.game.tradeCommodity(id, -(this.game.player.cargo[id] || 0)); this.refresh(); },
   repair() { const g = this.game, c = this.repairCost(); if (g.player.credits >= c) { g.addCredits(-c); g.player.ship.hull = 1; g.statsChanged(true); } this.refresh(); },
   missiles() { const g = this.game, c = this.missileCost(); if (g.player.credits >= c) { g.addCredits(-c); g.player.ship.missiles = shipStats(g.player).missileCap; g.statsChanged(true); } this.refresh(); },
-  heal() { this.game.player.hp = 1; this.game.player.pshield = 1; this.refresh(); },
+  heal() { const m = this.game.mode; this.game.player.hp = 1; this.game.player.pshield = 1; if (m?.me) { m.me.hp = m.ps.hpMax; m.me.shield = m.ps.pShieldMax; } this.refresh(); },
   buymed() { const g = this.game; const c = 60 + g.U.systems[g.player.systemId].level * 10; if (g.player.credits >= c && g.player.inventory.length < 40) { g.addCredits(-c); g.giveItem({ id: 'i' + Math.random().toString(36).slice(2), kind: 'medkit', tier: 1, level: g.player.level, name: 'Medkit', heal: 40 + g.player.level * 8, value: 40, stats: {}, affixes: [], specials: [] }, true); } this.refresh(); },
   rename() { const el = $('.svc:nth-child(6) span', this.overlay) || $('.svc span', this.overlay); const P = this.game.player; const n = ['Wayfarer', 'Lucky Star', 'Night Heron', 'Ember Wake', 'Second Chance', 'Quiet Storm', 'Long Odds', 'Vagrant Sun'][Math.floor(Math.random() * 8)]; P.ship.name = n; this.toast(`Ship renamed: ${n}`, '#9fd8ff'); this.refresh(); },
   train() { const g = this.game, c = this.trainCost(); if (g.player.credits >= c) { g.addCredits(-c); g.player.bought = (g.player.bought || 0) + 1; g.player.skillPoints++; this.toast('+1 skill point', '#b766ff'); } this.refresh(); },

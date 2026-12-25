@@ -38,7 +38,7 @@ export class Music {
   pick(dt) {
     const g = this.game, m = g.mode;
     if (!m) return 'title';
-    if (g.ui.modal === 'station' || m.kind === 'cabin') return 'station';
+    if (g.ui.modal === 'station' || m.kind === 'cabin' || m.kind === 'concourse') return 'station';
     if (m.kind === 'space') {
       const p = m.player; let threat = false, capital = false;
       if (p && p.alive !== false) for (const s of m.ships) {

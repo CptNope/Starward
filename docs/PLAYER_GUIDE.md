@@ -491,6 +491,23 @@ Equipped gear can be upgraded and reforged in place. Both cost parts plus some c
 
 A station's shape tells you what it is before you read its name: a **Station** is a spinning wheel, a **Spire** a tall needle of stacked decks, a **Citadel** an armoured fortress with gun bastions, a **Dock** a shipyard with a hull on the slip, an **Exchange** a trade hub with cargo on its docking arms, an **Outpost** a cluster of pressurised cans and solar wings, and a **Haven** a base dug into an asteroid.
 
+### Walking the station
+
+While docked, choose **Walk the station** to step off your ship. The concourse has a counter for every service in the station menu, and they all work on foot. The shipyard takes you back to your berth first. Weapons stay aboard. Return through the dock gate.
+
+| On the concourse | What it does |
+| --- | --- |
+| Shop counters | Open that service. Pirate stations have no Command desk, and some stations have no shipyard. |
+| Locals | Talk, trade with some, or hire them. The crowd changes every ten minutes of play. |
+| Yellow **!** | A short errand: deliver a parcel, find something lost or ask three people a question. A new one comes up every half hour of play. An errand you accept waits for you. |
+| Rockfall cabinet | An arcade game. Beating the station's record pays a prize once per station. |
+| Notice board | Nearby systems. Reading it can add one to your map. |
+| Vending machine | Medkits |
+| Musician, mascot, plaque | For their own sake |
+| Great window | The view from the station. Your first look counts toward the Codex. |
+
+Off-duty crew may be sitting on the benches.
+
 ## Planets and exploration
 
 Fly close to a planet (the prompt tells you how far you have to go) and press **L**. A **survey map** of the landing zone opens, with settlements, pirate camps and ruins marked. Click anywhere on it to choose where to set down, or pick a site from the list. Your ship then dives into the atmosphere and you watch it settle onto the pad; press Space, E, Enter, click, or use the jump or interaction button to skip after the first moment. Terrain, props, outposts, wildlife and loot are all generated from the planet's seed.
