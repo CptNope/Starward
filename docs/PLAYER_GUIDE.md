@@ -238,6 +238,27 @@ Three to five curios drift in each system. New ones arrive every two hours of pl
 | Space reef | 3–5 Xeno Biomatter |
 | Comet | 2–4 Void Crystals |
 
+### Hails
+
+A minute or two after you arrive in a system, and every three to five minutes after that, a ship flies up and hails you. Fly within 900 m and press **E** to answer. They wait two and a half minutes. Nobody hails you in a fight, at a dock, in cruise or during a race.
+
+| Who | What it's about |
+| --- | --- |
+| Refugee ship | Give food, medicine or credits, or rob them |
+| Peddler | A small shop, or six parts for a mystery crate |
+| Customs patrol | Open the hold, bribe them or lie. Munitions, relics and smuggled luxury goods are contraband. |
+| Smuggler | Half-price luxury goods that customs will want, or a tip-off reward |
+| Toll collectors | Pay, talk them down or fight |
+| Defector | Protect them from pursuers, turn them in or stay out of it |
+| Duellist | Fight to 30% hull. Nobody dies and your hull is repaired. |
+| Drifting mind | Answer a riddle for good gear |
+| Survey ship | Pays for deep-space species, shares charts |
+| Travelling mechanic | Hull repairs in space, or free parts |
+| Gambler | Three pods, one prize |
+| Pilgrim ship | A bell, XP and sometimes a Precursor clue |
+
+People remember you. Someone you helped may return at least twenty minutes of play later with a gift. Someone you robbed or betrayed may return with two gunmen.
+
 ### Ring races
 
 About two thirds of systems have a course around their first world. Fly through the green gate to start, then take the gates in order. Cruise drive ends the run. Medal times are set for your own hull, so any ship can win gold. Each medal pays once per course, and a better medal pays the difference.

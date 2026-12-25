@@ -43,6 +43,7 @@ export function stars(p, id) {
   return t.step ? Math.max(0, Math.floor((count(p, id) - t.goals[2]) / t.step)) : 0;
 }
 
+const FOLK_NAMES = { refugees: 'Refugee ship', peddler: 'Peddler', customs: 'Customs patrol', smuggler: 'Smuggler', toll: 'Toll collectors', defector: 'Defector', duellist: 'Duellist', riddler: 'Drifting mind', scholar: 'Survey ship', mechanic: 'Travelling mechanic', gambler: 'Gambler', pilgrims: 'Pilgrim ship', friend: 'An old friend', grudge: 'Someone you wronged' };
 const SPACE_NAMES = { leviathan: 'Leviathan', jelly: 'Void jelly', ray: 'Star ray', shoal: 'Spark shoal', lurker: 'Lurker' };
 const CURIO_NAMES = { probe: 'Survey probe', wreck: 'Cold wreck', monument: 'Monument', buoy: 'Message buoy', cache: 'Smuggler cache', reef: 'Space reef', comet: 'Comet' };
 
@@ -61,6 +62,7 @@ export const codex = {
   spacelife: { name: 'Deep-space creatures', of: () => Object.keys(SPACE_NAMES), label: id => SPACE_NAMES[id] },
   curios: { name: 'Things found adrift', of: () => Object.keys(CURIO_NAMES), label: id => CURIO_NAMES[id] },
   races: { name: 'Ring race golds', goal: 5, label: id => id },
+  folk: { name: 'Captains met', of: () => Object.keys(FOLK_NAMES), label: id => FOLK_NAMES[id] },
   crew: { name: 'Crew stories finished', goal: 4, label: id => id },
 };
 

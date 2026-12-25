@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Captains who hail you
+
+- Ships now seek you out. A minute or two after you arrive, and every few minutes after that, one flies up and hails you.
+- Twelve kinds of visitor with 37 choices between them, plus two who come back because of what you did: friends with gifts, and people you wronged with gunmen.
+- **Duels** to 30% hull, where neither side can die. **Defectors** to protect from their old crew. **Contraband** that customs will search for.
+- A new Codex collection, Captains met, a captain's order for answering hails, and a Next up entry while someone is calling.
+- **Fixed:** the first hit on a derelict or an unaligned ship threw an error.
+- New `tests/encounters-test.py`.
+
 ## Unreleased — Life in open space
 
 - **Space creatures:** every system has two to four species of its own in open space: leviathans, void jellies, star rays, spark shoals and, in dangerous systems, lurkers. Scan them for the Xenobiologist track. Each peaceful herd has a gift.
