@@ -449,6 +449,8 @@ body:has(#hud.seated) #fps{top:25px;bottom:auto;white-space:nowrap;font:11px mon
 #reel{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);width:min(300px,70vw);padding:10px 14px;background:#091624e8;border:1px solid #2f5f7c;border-radius:8px;font-size:13px}
 #reel[hidden]{display:none}#reel div{display:flex;align-items:center;gap:10px;margin:4px 0}#reel span{width:34px;color:#a9c4d4}#reel i{flex:1;height:10px;background:#16293a;border-radius:5px;overflow:hidden}#reel b{display:block;height:100%;background:#7ff3ff}
 #reel div+div b{background:#7ee08a}#reel.hot div+div b{background:#ff5a5a}#reel p{margin:6px 0 0;text-align:center;font-weight:600;color:#dff4ff}#reel.run{border-color:#ffb347}#reel.run p{color:#ffb347}
+#titanbar{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);width:min(420px,56vw);text-align:center;font-size:12px;color:#ffd9a8;text-shadow:0 1px 3px #000}#titanbar[hidden]{display:none}#titanbar p{margin:0 0 4px;font-weight:700;font-size:15px}#titanbar i{display:block;height:9px;background:#1b1210cc;border:1px solid #a8623a;border-radius:5px;overflow:hidden}#titanbar b{display:block;height:100%;background:#ff8a4a}#titanbar.open b{background:#ffe07a}#titanbar span{display:block;margin-top:4px;letter-spacing:1px}
+.is-touch #titanbar{bottom:auto;top:22%}
 .is-touch #reel{bottom:auto;top:20%}
 .fishart{display:block;width:min(300px,100%);margin:0 auto}
 canvas.arcade{display:block;width:min(300px,78vw);height:auto;max-height:56vh;margin:0 auto 8px;border:2px solid #5a2f8a;border-radius:8px;touch-action:none}

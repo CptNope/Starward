@@ -28,6 +28,8 @@ export function updateHappenings(mode, dt) {
   if (env.type !== 'ground' || env.home || env.peaceful || mode.intro || !mode.me.alive) return;
   const H = mode.happening;
   if (H && !H.over) return step(mode, H, dt);
+  // One big thing at a time: nothing new starts during a titan fight, or just after.
+  if (['fight', 'kneel'].includes(mode.titan?.state)) { mode.nextHappening = Math.max(mode.nextHappening ?? 0, 25); return; }
   mode.nextHappening = (mode.nextHappening ?? 60 + mode.rng.range(0, 50)) - dt;
   if (mode.nextHappening > 0) return;
   mode.nextHappening = 150 + mode.rng.range(0, 90);

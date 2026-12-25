@@ -20,7 +20,7 @@ with sync_playwright() as pw:
     page.wait_for_function("()=>window.game && game.ui")
     page.evaluate("""()=>{game.ui.close(); game.newGame('ANGLE','Captain',0); clearTimeout(game.welcome); window.P=game.player;
       window.land=(sys,i)=>{ while(game.modes.length>1) game.popFoot(game.mode); game.ui.close(); if(game.mode.sysId!==sys) game.startSpace(sys,{type:'warp'}); const s=game.mode; game.land(s,s.planets[i%s.planets.length].data); window.F=game.mode; F.endIntro?.(); calm(F); };
-      window.calm=m=>{ m.happenIn=1e9; m.happening=null; for(const a of m.actors) if(!a.companion&&!a.pet) {a.alive=false; a.mesh.visible=false;} m.actors=m.actors.filter(a=>a.alive); };
+      window.calm=m=>{ m.nextHappening=1e9; m.happening=null; for(const a of m.actors) if(!a.companion&&!a.pet) {a.alive=false; a.mesh.visible=false;} m.actors=m.actors.filter(a=>a.alive); };
       window.keys=new Set(); window.tap=null; const I=game.input, d0=I.down.bind(I), p0=I.pressed.bind(I); I.down=k=>keys.has(k)||d0(k); I.pressed=k=>k===tap||p0(k);
       window.step=(n,dt=1/60)=>{for(let i=0;i<n;i++){F.update(dt); tap=null;}};
       window.pool=(k=0)=>F.env.pois.filter(p=>p.kind==='pool')[k];

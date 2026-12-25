@@ -1,5 +1,6 @@
 // Captain's log "Next up": a short, always-current list of things worth doing from where you
 // are. It reads the game state only; nothing here changes the save.
+import { titanLine, angry } from './titans.js';
 import { BIOMES } from './data.js';
 import { dist, getSystem } from './gen/universe.js';
 import { shipStats } from './player.js';
@@ -79,6 +80,7 @@ export function suggestions(game) {
     if (glass) add(20, '✦', 'Starglass', `${glass} of ${foot.glass.list.length} left on this world`, '#ffd98a');
     const pool = (env.pois || []).filter(o => o.kind === 'pool' && o.pos).sort((a, b) => a.pos.distanceTo(me) - b.pos.distanceTo(me))[0];
     if (pool) { const all = roster(env), left = all.filter(f => !caught(P, f)); if (left.length) add(left.length === 1 ? 44 : 22, '≈', left.length === 1 ? `${left[0].name} is in this water` : 'Fishing pool', `${Math.round(pool.pos.distanceTo(me))} m · ${all.length - left.length}/${all.length} caught`, '#7fd8ff'); }
+    if (foot.titan) { const T = foot.titan, L = titanLine(P, T); if (angry(T)) add(97, '◆', T.state === 'kneel' ? `Strike ${T.spec.name}’s heart` : `Break ${T.spec.name}’s knees`, 'Run from the red rings, jump the shockwave', '#ff8f5a'); else if (L) add(T.amber.visible ? 49 : 26, '◆', L[0], `${Math.round(T.pos.distanceTo(me))} m · ${L[1]}`, '#ffcf7a'); }
     const H = foot.happening;
     if (H && !H.over && H.label) { const T = HAPPENINGS[H.type]; add(96, T.mark, T.name, H.label, T.color); }
     const q = foot.campQuest, camp = env.camp;
