@@ -34,6 +34,7 @@ import { SpaceMode } from './space.js';
 import { OnFootMode } from './onfoot.js';
 import { makeCabin, cabinBlock } from './cabin.js';
 import { makeGroundEnv } from './ground.js';
+import { makeCavernEnv } from './cavern.js';
 import { makeInteriorEnv } from './interior.js';
 import { planetTexture, nebulaTexture, starfield, glowSprite, litMat, texJobs } from './models.js';
 import { Q, PRESETS, detectTier, FrameGovernor, applyPreset } from './quality.js';
@@ -555,6 +556,20 @@ class Game {
       this.audio.voice(1900,420,.44,.15,'noise');
     }
     this.comms.computer('interior');
+  }
+  // Down through a cave mouth and back. The surface waits underneath, just as you left it.
+  enterCavern(f) {
+    if (this.mode !== f || f.kind !== 'ground' || !f.me.alive) return;
+    f.savePlayer();
+    this.pushFoot(makeCavernEnv(this, f));
+    this.fadeSeat();
+    this.audio.voice(72, 40, 1.6, .12);
+  }
+  leaveCavern(f) {
+    if (this.mode !== f || f.kind !== 'cavern') return;
+    this.fadeSeat();
+    this.popFoot(f);
+    this.save(false);
   }
   pushFoot(env) {
     const f = new OnFootMode(this, env);

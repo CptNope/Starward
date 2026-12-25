@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Caverns
+
+- Every landing now has a cave mouth leading down to a walkable cavern: halls, side chambers and tunnels, with a heart chamber at the bottom. Each world's cavern has its own fixed shape.
+- Three species per world that live only underground, plus veins, caches, cave blooms, fossils, painted walls, springs and the occasional lost spacer.
+- A guardian sleeps beside the heartstone. Beat it to take the stone.
+- What you take stays gone until the cavern refills, every two hours of play. Leaving and coming back does not reset it.
+- Crew and pets follow you down. New Codex collection, captain's order and Next up entries.
+- New `tests/cavern.mjs` checks 400 cavern layouts, and `tests/cavern-test.py` plays one through.
+
 ## Unreleased — Captains who hail you
 
 - Ships now seek you out. A minute or two after you arrive, and every few minutes after that, one flies up and hails you.

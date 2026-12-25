@@ -86,6 +86,7 @@ export function travelerOptions(game, foot, actor, say, esc) {
     once('I’ll radio your people', () => {
       const cr = 150 + lvl * 60;
       game.addCredits(cr, 'rescue reward'); game.addXP(30 + lvl * 8, 'Spacer rescued');
+      if (foot.env.log) foot.env.log.rescued = true;
       actor.stationary = false; actor.traveler = null;
       say(`“You’re a lifesaver. My crew sent this for your trouble.” (+${cr} cr)`);
     });

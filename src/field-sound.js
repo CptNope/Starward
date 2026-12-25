@@ -43,6 +43,7 @@ export function shipSound(m,point,range) {
 }
 
 export function terrainUnderfoot(env,p) {
+  if (env.type==='cavern') return 'barren';
   if (env.type!=='ground' || Math.hypot(p.x-env.pad.x,p.z-env.pad.z)<15 ||
     env.sheltered?.(p) || env.towns.some(t=>Math.hypot(t.center.x-p.x,t.center.z-p.z)<19)) return 'metal';
   if (env.biome.water && p.y<env.waterY) return 'splash';

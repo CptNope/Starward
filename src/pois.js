@@ -4,8 +4,9 @@
 import * as THREE from 'three';
 import { mat, glowSprite as glow } from './models.js';
 import { COMMODITIES } from './gen/items.js';
+import { useCave } from './cavern.js';
 
-const FLORA = {
+export const FLORA = {
   desert: ['Dune lantern', 0xffb35a], ice: ['Frostbell', 0x8fe8ff], jungle: ['Glowcap', 0x7dff8a], volcanic: ['Emberroot', 0xff6a3a],
   toxic: ['Bilebloom', 0xc6ff4a], barren: ['Dustmoss', 0xd8c8a0], ocean: ['Tidepearl', 0x6ad5ff], crystal: ['Prism fern', 0xd59bff],
 };
@@ -16,6 +17,13 @@ export const POI = {
   shrine: { mark: '◬', color: '#7ff3ff', weight: 1.1, label: 'Touch the monolith' },
   spring: { mark: '≋', color: '#6ad5ff', weight: 1.2, label: 'Rest at the spring' },
   cairn: { mark: '⌂', color: '#ffd34d', weight: 1.1, label: 'Read the survey cairn' },
+  // One on every landing: the way down to the cavern.
+  cave: { mark: '◗', color: '#ffc26a', weight: 0, label: 'Climb down into the cavern' },
+  // These live in caverns.
+  heart: { mark: '❖', color: '#ffc26a', weight: 0, label: 'Take the heartstone' },
+  fungus: { mark: '❀', color: '#8dff9a', weight: 0, label: 'Harvest the cave bloom' },
+  fossil: { mark: '◠', color: '#e8dcc0', weight: 0, label: 'Study the fossil' },
+  mural: { mark: '▦', color: '#ffb86a', weight: 0, label: 'Study the painted wall' },
   // These two only appear during happenings.
   meteorite: { mark: '☄', color: '#ffb86a', weight: 0, label: 'Chip the meteorite' },
   fulgurite: { mark: 'ϟ', color: '#bfe0ff', weight: 0, label: 'Collect the fulgurite' },
@@ -82,6 +90,42 @@ export function buildPoi(scene, p, y, boxes) {
     rock.rotation.set(r() * 3, r() * 3, r() * 3);
     if (!hot) rock.scale.set(0.6, 1.6, 0.6);
     const glow = glowSprite(hot ? 0xff7a2a : 0xbfe0ff, hot ? 4 : 2.4, 0.7); glow.position.y = 0.8; g.add(glow);
+  } else if (p.kind === 'cave') {
+    // A rock hood over a dark mouth, facing away from the hill behind it.
+    const rock = mat(0x6a625c, { rough: 1, metal: 0 }), dark = new THREE.MeshBasicMaterial({ color: 0x040506 }), yaw = r() * 6.28;
+    g.rotation.y = yaw;
+    for (let i = 0; i < 11; i++) {
+      const a = -.25 + i / 10 * 3.64, k = .85 + r() * .4, o = add(new THREE.DodecahedronGeometry(k, 0), rock, Math.cos(a) * 3.3, Math.sin(a) * 3.3 + .1, -.2 - r() * .5);
+      o.rotation.set(r() * 3, r() * 3, r() * 3); o.scale.z = 1.5;
+    }
+    for (let i = 0; i < 7; i++) { const o = add(new THREE.DodecahedronGeometry(1.5 + r() * .8, 0), rock, (r() - .5) * 5, .4 + r() * 1.9, -3.4 - r() * 1.4); o.rotation.set(r() * 3, r() * 3, 0); }
+    add(new THREE.CircleGeometry(3.1, 24), dark, 0, .35, -.9);
+    const ramp = add(new THREE.CircleGeometry(2.1, 20), dark, 0, .07, .35); ramp.rotation.x = -Math.PI / 2; ramp.scale.y = .75;
+    for (const x of [-2.9, 2.9]) { add(new THREE.CylinderGeometry(.05, .07, 1.5, 5), mat(0x6a4a2a), x, .75, 1.5); add(new THREE.OctahedronGeometry(.2, 0), mat(0xffc26a, { emissive: 0xffa030, ei: 1.8 }), x, 1.65, 1.5); const l = glowSprite(0xffa040, 1.8, .7); l.position.set(x, 1.65, 1.5); g.add(l); }
+    const bx = p.x - Math.sin(yaw) * 2.4, bz = p.z - Math.cos(yaw) * 2.4;
+    boxes.push({ minX: bx - 1.9, maxX: bx + 1.9, minZ: bz - 1.9, maxZ: bz + 1.9, top: y + 3.4 });
+  } else if (p.kind === 'heart') {
+    for (let i = 0; i < 9; i++) { const o = add(new THREE.ConeGeometry(.22 + r() * .2, .8 + r() * 1.3, 5), mat(0x3a3038, { rough: .7 }), Math.cos(i * .7) * 1.25, .4, Math.sin(i * .7) * 1.25); o.rotation.set(Math.sin(i * .7) * .5, 0, -Math.cos(i * .7) * .5); }
+    const s = p.stone = new THREE.Group(); s.position.y = 1.75; g.add(s);
+    s.add(new THREE.Mesh(new THREE.IcosahedronGeometry(.62, 0), mat(0xffc26a, { emissive: 0xff9a30, ei: 1.5, rough: .2 })));
+    for (let i = 0; i < 6; i++) { const o = new THREE.Mesh(new THREE.OctahedronGeometry(.16, 0), mat(0xffe0a0, { emissive: 0xffc060, ei: 1.6 })); o.position.set(Math.cos(i * 1.05) * 1.05, Math.sin(i * 2) * .25, Math.sin(i * 1.05) * 1.05); o.scale.y = 2; s.add(o); }
+    s.add(glowSprite(0xffa040, 5.5, .6));
+  } else if (p.kind === 'fungus') {
+    const stem = mat(0xb9b2a4, { rough: .9 }), cap = mat(p.color, { emissive: p.color, ei: .75, rough: .6 });
+    for (let i = 0; i < 6; i++) { const a = i * 1.05 + r(), d = .2 + r() * .75, h = .5 + r() * 1.3, w = .22 + r() * .38; add(new THREE.CylinderGeometry(.06, .1, h, 6), stem, Math.cos(a) * d, h / 2, Math.sin(a) * d); add(new THREE.SphereGeometry(w, 12, 6, 0, 6.29, 0, 1.6), cap, Math.cos(a) * d, h - .05, Math.sin(a) * d).scale.y = .7; }
+    g.add(glowSprite(p.color, 3.4, .4));
+  } else if (p.kind === 'fossil') {
+    const bone = mat(0xd9cdb2, { rough: .85, metal: 0 }), slab = add(new THREE.CylinderGeometry(1.9, 2.1, .3, 9), mat(0x5a5048, { rough: 1, metal: 0 }), 0, .08, 0); slab.scale.z = .8;
+    for (let i = 0; i < 13; i++) { const t = i / 12, a = t * 4.4, d = 1.35 - t * .95; add(new THREE.DodecahedronGeometry(.16 - t * .09, 0), bone, Math.cos(a) * d, .3, Math.sin(a) * d * .8); if (i < 9 && i > 1) for (const k of [-1, 1]) { const rib = add(new THREE.TorusGeometry(.3 - t * .12, .03, 4, 8, 2), bone, Math.cos(a) * (d + k * .2), .24, Math.sin(a) * (d + k * .2) * .8); rib.rotation.y = -a; } }
+    const skull = add(new THREE.SphereGeometry(.3, 9, 7), bone, 1.42, .36, -.26); skull.scale.set(.8, .7, 1.5);
+  } else if (p.kind === 'mural') {
+    const face = add(new THREE.BoxGeometry(3.6, 2.9, .5), mat(0x6b5c50, { rough: 1, metal: 0 }), 0, 1.35, 0); face.rotation.z = .04; g.rotation.y = r() * 6.28;
+    const paint = [0xffa24a, 0xe8dcc0, 0xc85a3a].map(c => mat(c, { emissive: c, ei: .5, rough: 1, metal: 0 }));
+    for (const side of [.28, -.28]) {
+      add(new THREE.TorusGeometry(.5, .045, 5, 22), paint[0], -.85, 1.85, side);
+      for (let i = 0; i < 7; i++) add(new THREE.CircleGeometry(.07, 8), paint[1], -1.4 + i * .46, 2.55 - Math.sin(i * .5) * .2, side + Math.sign(side) * .02).rotation.y = side < 0 ? Math.PI : 0;
+      for (let i = 0; i < 5; i++) { add(new THREE.BoxGeometry(.06, .42, .03), paint[2], .1 + i * .3, 1.0 + (i % 2) * .05, side); add(new THREE.SphereGeometry(.07, 6, 5), paint[2], .1 + i * .3, 1.32 + (i % 2) * .05, side); }
+    }
   } else if (p.kind === 'cairn') {
     const stone = mat(0x8a8478, { rough: 0.95 });
     for (let i = 0; i < 3; i++) add(new THREE.DodecahedronGeometry(0.55 - i * 0.12, 0), stone, 0, 0.4 + i * 0.7, 0);
@@ -102,6 +146,8 @@ export function usePoi(mode, p) {
     mode.me.hp = mode.ps.hpMax; mode.me.shield = mode.ps.pShieldMax;
     return g.ui.toast('Rested at the spring · health and shields restored', '#6ad5ff');
   }
+  if (p.kind === 'cave') return g.enterCavern(mode);
+  if (['heart', 'fungus', 'fossil', 'mural'].includes(p.kind)) return useCave(mode, p);
   if (p.used) return;
   p.used = true;
   if (p.mesh && p.kind !== 'shrine' && p.kind !== 'pod' && p.kind !== 'cairn') p.mesh.visible = false;

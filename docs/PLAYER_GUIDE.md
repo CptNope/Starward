@@ -300,6 +300,23 @@ Walk up to a calm grazer, critter or territorial animal and press **E** to offer
 
 Every landing has a **⛺ nomad camp**: tents around a fire and a family of one species. Rest by the fire to restore health and shields. The **camp elder** has a job: hunt a predator pack or a rampaging colossus, harvest plants, catalogue a species, or find a missing scout. Do it and return to the elder for credits, XP and often gear. Camp jobs count toward the Contractor career and contract orders. One of the nomads trades.
 
+### Caverns
+
+Every landing has one cave mouth, marked **◗** on the HUD and radar. Walk up and press **E** to climb down. Each world's cavern keeps the same shape for good: an entrance, several halls and side chambers joined by tunnels, and a heart chamber at the bottom.
+
+| Find | What it does |
+| --- | --- |
+| Cave species | Three per world, found only underground. They count toward the Xenobiologist track. |
+| Cave bloom | 1–3 Xeno Biomatter |
+| Fossil | Credits and XP |
+| Painted wall | XP, and sometimes a Precursor clue |
+| Spring | Restores health and shields |
+| Veins and caches | Ore, void crystals, sometimes a relic, and gear one level above the surface |
+| Lost spacer | Sometimes someone needs rescuing |
+| Heartstone | Credits, XP and good gear. You can't take it while the guardian lives. |
+
+Crew and your pet come with you. To leave, return to the daylight at the entrance. Whatever you take stays gone for up to two hours of play, then the cavern fills again.
+
 ### Happenings
 
 A minute or two after you land, and every few minutes after that, something happens:
