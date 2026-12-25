@@ -37,6 +37,7 @@ import { recordCache, restoreCache, recordDefeat, recordMining } from './explora
 import { cacheLabel, cacheModel, collectCache } from './caches.js';
 import { genLoot } from './gen/items.js';
 import { Q } from './quality.js';
+import { updateFishing, stopFishing, fishingPrompt, swimPools } from './fishing.js';
 import { placeSkimmer, updateSkimmer, rideStep, riderPose, mount, dismount, mountable, callSkimmer, rideHud, rideMarks, glassBlips } from './skimmer.js';
 import { neutralMind, provoke, scanWildlife, creatureDrop, poiInteract, poiBlips, poiMarkers, usePoint, angryParent, wakeSurvivor } from './wilds.js';
 import { TEMPERS } from './fauna.js';
@@ -116,7 +117,7 @@ function hitProxy(a) {
 
 export class OnFootMode {
   constructor(game, env) {
-    this.game = game; this.U = game.U; this.env = env; this.kind = env.type; this.time = 0;
+    this.game = game; this.U = game.U; this.env = env; env.game = game; this.kind = env.type; this.time = 0;
     this.fallen = [];
     this.focus=this.recoil=this.gunKick=this.stride=0;
     this.actors = []; this.crates = []; this.opening = []; this.deposits = []; this.yaw = 0; this.pitch = -0.1; this.wIdx = 0;
@@ -268,6 +269,7 @@ export class OnFootMode {
   die() {
     if (!this.me.alive) return;
     this.me.alive = false;
+    if (this.fishing) stopFishing(this);
     if (this.riding) dismount(this);
     this.death = startFall(this.pmesh, 'DeathBack', this.env);
     this.climb=null;
@@ -400,6 +402,7 @@ export class OnFootMode {
       let mx = 0, mz = 0;
       if (inp.down('KeyW')) mz -= 1; if (inp.down('KeyS')) mz += 1; if (inp.down('KeyA')) mx -= 1; if (inp.down('KeyD')) mx += 1;
       if (gp) { mx += gp.lx; mz += gp.ly; }
+      if (this.fishing) mx = mz = 0;
       const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
       const steady=!!ps.weapons.length && (inp.mouse(2) || gp?.lt>.4);
       const sprint = !steady && (inp.down('ShiftLeft') || inp.gpDown(10));
@@ -414,7 +417,7 @@ export class OnFootMode {
       const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
       const vx = (mx * cos + mz * sin) * spd, vz = (-mx * sin + mz * cos) * spd;
       const oldX = me.pos.x, oldZ = me.pos.z;
-      const jump=inp.pressed('Space') || inp.gpPressed(0);
+      const jump=!this.fishing && (inp.pressed('Space') || inp.gpPressed(0));
       if (jump && !this.riding && me.onGround && !this.climb && !this.bashTime && !this.reloading)
         this.climb=edgeAt(env,me.pos,this.yaw);
       const climbing=this.climb;
@@ -455,7 +458,7 @@ export class OnFootMode {
       this.pmesh.rotation.y = this.yaw;
       const motion = climbing || this.riding ? {speed:0} : travel(this.pmesh, dt, me.pos.x-oldX, me.pos.z-oldZ);
       const moving = motion.speed > 0.05;
-      const firing = inp.mouse(0) || (gp && gp.rt > 0.4);
+      const firing = this.fishing ? false : inp.mouse(0) || (gp && gp.rt > 0.4);
       if (moving && me.onGround) {
         this.walkT=(this.walkT||0)+dt*motion.speed/9;
         if (!landed) footstep(this,dt*motion.speed,sprint);
@@ -480,7 +483,7 @@ export class OnFootMode {
           }
         }
         if (!this.reloading && !this.bashTime) {
-          if ((inp.pressed('KeyF') || inp.gpPressed(5)) && !env.peaceful && !this.riding) {
+          if ((inp.pressed('KeyF') || inp.gpPressed(5)) && !env.peaceful && !this.riding && !this.fishing) {
             this.silentStrike=silentTarget(this);
             this.bashTime = bashDuration;
           } else if (((inp.pressed('KeyR') || inp.gpPressed(2)) && w._mag < w.weapon.mag) || (firing && !this.fireCool && !w._mag)) {
@@ -513,8 +516,9 @@ export class OnFootMode {
         this.time-(this.lastFire ?? -9) > 1.2;
       animateCharacter(this.pmesh, dt, { ...motion, crouch:this.crouch, grounded:me.onGround || !!climbing, velocity:me.velY,
         climb:climbing, terrain:env.type==='ground' && !this.riding && !support(env,me.pos) ? env.height : null,
-        aim:w && !climbing ? (carry ? .3 : 1) : 0, pitch:this.pitch, weapon:w, kick:shoot ? 1 : 0,
+        aim:w && !climbing && !this.fishing ? (carry ? .3 : 1) : 0, pitch:this.pitch, weapon:w, kick:shoot ? 1 : 0,
         reload:this.reloadPhase, bash:this.bashPhase });
+      if (this.pmesh.userData.gun && !climbing && this.fishing !== this._rod) { this._rod = this.fishing; this.pmesh.userData.gun.visible = !this.fishing; }
       if (this.riding) riderPose(this);
       else if (this.skimmer && (inp.pressed('KeyX') || inp.gpPressed(15))) callSkimmer(this);
       if (climbing) {
@@ -543,11 +547,13 @@ export class OnFootMode {
       applyExposure(me, ps, env, this.time, dt, this.field);
       if (me.hp <= 0) { showDamage(this.pmesh,0); return this.die(); }
       // interact
-      this.interact = climbing ? null : this.findInteract();
+      const angling = !!this.fishing;
+      if (angling) updateFishing(this, dt);
+      this.interact = climbing || angling ? null : this.findInteract();
       if (this.interact && (inp.pressed('KeyE') || inp.gpPressed(1))) this.doInteract(this.interact);
       if (g.mode !== this || this.intro) return;
     }
-    updateSkimmer(this, dt);
+    updateSkimmer(this, dt); swimPools(this, dt);
     updateDevices(this);
     updateSquads(this);
     if (this.life) updateAmbient(this.life, dt, this.me.pos, this.env.height);
@@ -906,7 +912,7 @@ export class OnFootMode {
   }
   updateCamera(dt) {
     const me = this.me, cam = this.camera;
-    this.pmesh.visible = !this.fp; this.viewGun.visible = this.fp && !this.climb && this.ps.weapons.length > 0;
+    this.pmesh.visible = !this.fp; this.viewGun.visible = this.fp && !this.climb && !this.fishing && this.ps.weapons.length > 0;
     if (this.fp) {
       // eyes sit just below the top of the head; the view rifle bobs while walking and kicks when firing
       const h = this.pmesh.userData.height || 2.3;
@@ -956,7 +962,7 @@ export class OnFootMode {
     // On touch, the call button shows only when the bike is far off and nothing else wants the space.
     const call=this.game.touch.callButton;
     if (call) call.hidden=!this.skimmer || this.riding || !!device || !!strike || !!this.interact || !!edge || this.skimmer.calling || this.skimmer.pos.distanceTo(me.pos)<15;
-    ui.prompt(this.riding ? rideHud(this) : device || (strike ? bash+' · Silent takedown' : this.interact ? 'E · ' + (cabin ? 'Launch  /  ' + key + ' · Enter cabin' : this.interact.label) : edge ? jump + ' · Climb' : null));
+    ui.prompt(this.fishing ? fishingPrompt(this) : this.riding ? rideHud(this) : device || (strike ? bash+' · Silent takedown' : this.interact ? 'E · ' + (cabin ? 'Launch  /  ' + key + ' · Enter cabin' : this.interact.label) : edge ? jump + ' · Climb' : null));
     const bars = [];
     for (const a of this.actors) {
       const d = a.pos.distanceTo(me.pos); if (d > 45) continue;

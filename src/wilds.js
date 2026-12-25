@@ -65,10 +65,13 @@ export function creatureDrop(a) {
 }
 
 // ---------------- Points of interest ----------------
+import { REACH, poolLabel } from './fishing.js';
 export function poiInteract(mode, p, best, bd) {
   for (const o of mode.env.pois || []) {
     if ((o.used && o.kind !== 'spring') || !o.pos) continue;
     const d = Math.hypot(o.pos.x - p.x, o.pos.z - p.z);
+    // Fish from the bank: a pool is wide, so it reaches further than anything else.
+    if (o.kind === 'pool') { if (!best && d < REACH) best = { type: 'poi', poi: o, label: poolLabel(mode.env, o) }; continue; }
     if (d < Math.min(bd, 3.4)) { bd = d; best = { type: 'poi', poi: o, label: poiLabel(o) }; }
   }
   return best;
@@ -96,7 +99,7 @@ export function poiMarkers(mode) {
   for (const o of list) {
     const v = o.pos.clone(); v.y += 2; v.project(cam);
     if (v.z >= 1) continue;
-    out.push({ name: POI[o.kind].mark + ' ' + (o.kind === 'forage' ? o.name : POI[o.kind].label.replace(/^(Search|Take|Touch|Rest at|Read|Harvest|Study|Climb down into) (the |an )?/, '').replace(/^./, c => c.toUpperCase())),
+    out.push({ name: POI[o.kind].mark + ' ' + (o.kind === 'forage' ? o.name : o.kind === 'pool' ? 'Fishing pool' : POI[o.kind].label.replace(/^(Search|Take|Touch|Rest at|Read|Harvest|Study|Climb down into) (the |an )?/, '').replace(/^./, c => c.toUpperCase())),
       d: Math.round(o.pos.distanceTo(me)), s: { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight }, c: POI[o.kind].color });
   }
   const camp = mode.env.camp;

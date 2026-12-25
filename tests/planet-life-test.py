@@ -81,7 +81,7 @@ with sync_playwright() as pw:
         res = page.evaluate("""()=>{
           const m=F, P=game.player, out={};
           for (const p of m.env.pois) {
-            if (p.kind==='cave') continue; // leads underground: see cavern-test.py
+            if (p.kind==='cave'||p.kind==='pool') continue; // fishing-test.py covers pools; the cave leads underground: see cavern-test.py
             if (out[p.kind]) continue;
             m.me.pos.set(p.x+1, m.env.height(p.x+1,p.z), p.z);
             const it=m.findInteract(); if(it?.type!=='poi') { out[p.kind]='no prompt '+(it&&it.type); continue; }
