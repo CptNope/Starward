@@ -317,6 +317,25 @@ It drifts in turns and leaves the ground over a crest. You can shoot while ridin
 - **Dust runs:** start at the green arch near the pad and ride the gates in order. Each medal pays once per world, and a better medal pays the difference. Every surface gold adds 3% to the skimmer's top speed, up to 15%.
 - **Starglass:** lines of glowing shards on every world. Each pays a little, and collecting them all pays a bonus and two Void Crystals. They grow back after up to two hours of play.
 
+### Reefs
+
+Ocean, jungle, frozen, toxic, desert and crystal worlds have a blue hole, marked **◉**. Walk up and press **E** to dive. Your crew and pet wait at the top. Each world's reef keeps the same shape for good: a bright shelf under the hole, sloping down to a dark trench.
+
+**Swimming.** You swim where you look, so look down to dive. Space (A on a gamepad, JUMP on touch) rises and C (LB, SNEAK) sinks. Shift sprints.
+
+**Air.** You have 80 seconds, and sprinting uses it 1.6 times as fast. It refills at the surface and in the streams of bubbles from vents, shown in pale blue on the radar. When it runs low, the nearest vent gets a marker. With no air left you lose health until you breathe. Under a frozen world the surface is solid ice, so only the vents and the hole you came down will do.
+
+What you'll find:
+
+- **Life.** Nine kinds in every reef. Five are the same fish that live in that world's pools. Swim close to log each one, and meet all nine for a bonus.
+- **Rays.** Press E beside one to hold on. It circles the whole reef and comes up to breathe. Press E or Space to let go.
+- **Clams.** They open for a few seconds at a time. Take the pearl while they're open, and empty every clam for a bonus.
+- **The wreck.** Two caches lie around it. There are also veins, a fossil and a painted wall on the sea bed, and another cache in deep water.
+- **The great pearl.** It sits in the trench, worth credits and a good item. Three hunters circle it. They charge one at a time, and their eyes turn red first, so swim sideways. You can shoot them, or slip in and out. Taking the pearl wakes any that are left.
+- **Jellyfish** sting if you touch them.
+
+Leave by the light at the entrance. What you take grows back after two hours of play.
+
 ### Titans
 
 About a third of all worlds have a titan: a creature around 30 metres tall that walks a route of its own. You can see it from a long way off, and an orange marker shows you where it is. Each has its own name and always lives on the same world.

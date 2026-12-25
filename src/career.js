@@ -68,6 +68,8 @@ export const codex = {
   concourses: { name: 'Stations walked', goal: 8, label: id => id },
   arcade: { name: 'Rockfall records', goal: 4, label: id => id },
   runs: { name: 'Dust run golds', goal: 5, label: id => id },
+  reef: { name: 'Reef life', goal: 24, label: id => id },
+  pearls: { name: 'Great pearls', goal: 6, label: id => id },
   caverns: { name: 'Cavern hearts', goal: 10, label: id => id },
   folk: { name: 'Captains met', of: () => Object.keys(FOLK_NAMES), label: id => FOLK_NAMES[id] },
   crew: { name: 'Crew stories finished', goal: 4, label: id => id },

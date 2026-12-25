@@ -5,6 +5,7 @@ import { campKit, raidCover } from './compound.js';
 import { propTransform, rockCover, stemCover, columnCover, coverGrid } from './cover.js';
 import { outcrop } from './outcrops.js';
 import { specimen, understory } from './understory.js';
+import { buildBlueHole, hasReef } from './reef.js';
 import { placePools, buildPool, water as poolColor } from './fishing.js';
 import { groundMaterial, waterSurface, surfaceShadows } from './strata.js';
 import { buildVista } from './vistas.js';
@@ -297,6 +298,16 @@ export function makeGroundEnv(game, sys, planet, site = null) {
       occupied.push({ x: p.x, z: p.z, r: 6 });
       buildPool(scene, p, height, poolColor(env));
       env.pois.push(p);
+    }
+    // A blue hole, on worlds with a sea below them. Near the pad and always marked.
+    if (hasReef(biome)) {
+      const holeRng = stream('hole'), found = [];
+      for (let i = 0; i < 6; i++) { const s = freeSpot(holeRng, 50, 10); if (s) found.push(s); }
+      found.sort((a, b) => Math.hypot(a.x - pad.x, a.z - pad.z) - Math.hypot(b.x - pad.x, b.z - pad.z));
+      if (found[0]) {
+        const p = { kind: 'hole', x: found[0].x, z: found[0].z, seed: holeRng.int(1, 1e9), revealed: true };
+        occupied.push({ x: p.x, z: p.z, r: 8 }); buildBlueHole(scene, p, height, biome); env.pois.push(p);
+      }
     }
     const permanent = boxes.length;
     env.refreshBase = () => {

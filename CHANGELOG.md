@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Reefs
+
+- Dive. About three worlds in four have a blue hole near the pad, leading down to a reef of its own. Each kind of world has its own water, coral and sand.
+- Swim freely: go where you look, rise with Space, sink with C. You have 80 seconds of air. Refill it at the surface or in a stream of bubbles. Under ice, only the hole you came down is open.
+- Nine kinds of life in every reef: schools of that world's own fish, rays you can hold on to for a ride, glowing jellyfish, a giant that sings overhead and hunters in the trench. Meet them all for a bonus.
+- Clams that open and shut on their pearls, a wreck with caches, veins, fossils and painted walls, and a great pearl in the trench that wakes the hunters when you take it.
+- Two Codex collections, a captain's order and Next up entries. A reef refills after two hours of play.
+- New `tests/reef.mjs` and `tests/reef-test.py`.
+
 ## Unreleased — Titans
 
 - About a third of all worlds have a titan: a creature around 30 metres tall that walks a route of its own and can be seen from far off. There are three kinds, each with a fixed name, colour and size for its world.

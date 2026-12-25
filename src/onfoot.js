@@ -37,6 +37,7 @@ import { recordCache, restoreCache, recordDefeat, recordMining } from './explora
 import { cacheLabel, cacheModel, collectCache } from './caches.js';
 import { genLoot } from './gen/items.js';
 import { Q } from './quality.js';
+import { swimStep, swimPose, reefPrompt, useReef, reefMarks, reefBlips, endReef } from './reef.js';
 import { placeTitan, updateTitan, titanTargets, titanAims, titanPrompt, useTitan, hopOff, titanShake, titanMark, endTitan, angry } from './titans.js';
 import { updateFishing, stopFishing, fishingPrompt, swimPools } from './fishing.js';
 import { placeSkimmer, updateSkimmer, rideStep, riderPose, mount, dismount, mountable, callSkimmer, rideHud, rideMarks, glassBlips } from './skimmer.js';
@@ -271,6 +272,7 @@ export class OnFootMode {
   }
   die() {
     if (!this.me.alive) return;
+    this.ray = null;
     this.me.alive = false;
     if (this.fishing) stopFishing(this);
     if (this.perch) hopOff(this);
@@ -425,7 +427,8 @@ export class OnFootMode {
       if (jump && !this.riding && me.onGround && !this.climb && !this.bashTime && !this.reloading)
         this.climb=edgeAt(env,me.pos,this.yaw);
       const climbing=this.climb;
-      if (this.riding) rideStep(this, dt, mx, mz, sprint, jump);
+      if (env.swim) swimStep(this, dt, mx, mz, sprint);
+      else if (this.riding) rideStep(this, dt, mx, mz, sprint, jump);
       else if (this.perch) me.velY = 0;
       else if (climbing) {
         this.yaw=climbing.yaw;
@@ -524,6 +527,7 @@ export class OnFootMode {
         aim:w && !climbing && !this.fishing && !this.perch ? (carry ? .3 : 1) : 0, pitch:this.pitch, weapon:w, kick:shoot ? 1 : 0,
         reload:this.reloadPhase, bash:this.bashPhase });
       if (this.pmesh.userData.gun && !climbing && this.fishing !== this._rod) { this._rod = this.fishing; this.pmesh.userData.gun.visible = !this.fishing; }
+      if (env.swim) swimPose(this);
       if (this.riding) riderPose(this);
       else if (this.skimmer && !this.perch && (inp.pressed('KeyX') || inp.gpPressed(15))) callSkimmer(this);
       if (climbing) {
@@ -589,7 +593,7 @@ export class OnFootMode {
         this.fallen.splice(i,1);
       }
     }
-    const targets = [this.meProxy, ...this.actors.map(a => a.proxy), ...titanTargets(this)];
+    const targets = [this.meProxy, ...this.actors.map(a => a.proxy), ...titanTargets(this), ...(env.targets || [])];
     this.proj.update(dt, targets);
     if (this.death) return;
     for (const d of this.extracting) if (d.update(dt)) this.extracting.delete(d);
@@ -620,7 +624,7 @@ export class OnFootMode {
           coverEntry(cam.position,c,this.env.blocksShot)===Infinity) { bt = t; best = a; }
     }
     let part = null;
-    for (const p of titanAims(this)) {
+    for (const p of [...titanAims(this), ...(this.env.targets || []).filter(t => t.alive)]) {
       const toC = _v.copy(p.pos).sub(cam.position), t = toC.dot(dir);
       if (t < 0 || t > bt) continue;
       const tol = this.game.input.lastDevice === 'kbm' ? .4 : p.team === 'h' ? 1.2 + t * .06 : .4;
@@ -861,6 +865,7 @@ export class OnFootMode {
     if (this.env.pois) best = poiInteract(this, p, best, best ? bd : 3.4);
     if (this.env.camp?.pos && Math.hypot(this.env.camp.x - p.x, this.env.camp.z - p.z) < 3.2) best = { type: 'fire', label: 'Rest by the campfire' };
     if (!best || best.type === 'poi') for (const a of this.actors) if (tameable(a) && a.pos.distanceTo(p) < 3.6 + (a.mesh.userData.radius || 0)) { best = { type: 'tame', a, label: tameLabel(this.game.player, a) }; break; }
+    if (this.env.swim) return this.ray ? reefPrompt(this) : best || reefPrompt(this);
     return best || titanPrompt(this) || (mountable(this) ? { type: 'mount', label: 'Ride the skimmer' } : null);
   }
   doInteract(it) {
@@ -868,6 +873,7 @@ export class OnFootMode {
     if (this.env.home) this.env.use(this, it);
     else if (it.type === 'mount') mount(this);
     else if (it.type === 'titan') useTitan(this);
+    else if (it.type === 'reef') useReef(this, it);
     else if (it.type === 'dismount') dismount(this);
     else if (it.type === 'sabotage') beginSabotage(this,it.device);
     else if (it.type === 'exit') this.env.onExit(this);
@@ -942,7 +948,7 @@ export class OnFootMode {
       return;
     }
     const head = _v.copy(me.pos); head.y += 1.9-.22*(this.crouch||0);
-    const dist = this.env.type !== 'ground' ? 3.9 : this.perch ? 8 : this.riding ? 6.6 + Math.min(2.4, (this.skimmer.speed || 0) * .06) : 4.8;
+    const dist = this.env.swim ? (this.ray ? 8.5 : 5.2) : this.env.type !== 'ground' ? 3.9 : this.perch ? 8 : this.riding ? 6.6 + Math.min(2.4, (this.skimmer.speed || 0) * .06) : 4.8;
     const off = new THREE.Vector3(1.1, 0.45, dist);
     off.applyEuler(new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ'));
     const want = head.clone().add(off);
@@ -951,6 +957,7 @@ export class OnFootMode {
     const stop=coverEntry(head,want,this.env.blocksShot);
     const clear=stop===Infinity?L:Math.max(0,stop*L-.24);
     cam.position.copy(head).addScaledVector(step,clear);
+    if (this.env.swim) cam.position.y = Math.min(cam.position.y, -.35);
     cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
     cam.rotation.x += this.recoil;
   }
@@ -1023,13 +1030,14 @@ export class OnFootMode {
       for (const o of glassBlips(this)) dot(o.x, o.z, '#ffd98a');
       if (!this.riding) dot(this.skimmer.pos.x, this.skimmer.pos.z, '#7fe6ff');
     }
+    for (const [x, z, c] of reefBlips(this)) { const v = new THREE.Vector3(x - me.pos.x, 0, z - me.pos.z).applyAxisAngle(new THREE.Vector3(0, 1, 0), -this.yaw); if (v.length() < scale) blips.push({ x: v.x / scale, z: v.z / scale, y: 0, c }); }
     if (this.sneaking) deviceBlips(this,blips,scale);
     else if (local) blips.push(local.radar);
     ui.radar(blips);
   }
   titanStep(dt) { updateTitan(this, dt); }
   rideMarkers() {
-    return rideMarks(this).map(([name, pos, c, up]) => {
+    return [...rideMarks(this), ...reefMarks(this)].map(([name, pos, c, up]) => {
       const v = pos.clone(); v.y += up; v.project(this.camera);
       return v.z < 1 ? { name, d: Math.round(pos.distanceTo(this.me.pos)), s: { x: (v.x * .5 + .5) * innerWidth, y: (-v.y * .5 + .5) * innerHeight }, c } : null;
     }).filter(Boolean);
@@ -1072,7 +1080,7 @@ export class OnFootMode {
     this.game.ui.setMode('foot');
   }
   dispose() {
-    endTitan();
+    endTitan(); endReef();
     this.env.dispose?.();
     this.scene.traverse(o => { if (o.isGroup) o.userData.retired = true; });
     this.proj.clear(); disposeTree(this.scene);
