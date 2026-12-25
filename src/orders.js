@@ -23,6 +23,7 @@ export const ORDERS = {
   errand: { text: n => `Run ${n} errand${n > 1 ? 's' : ''} on station concourses`, range: [1, 2] },
   titan: { text: () => 'Study, climb or bring down a titan', range: [1, 1] },
   fish: { text: n => `Catch ${n} fish`, range: [2, 4] },
+  dive: { text: () => 'Bring up a great pearl from a reef', range: [1, 1] },
   delve: { text: n => `Reach the heart of ${n} cavern${n > 1 ? 's' : ''}`, range: [1, 2] },
   forage: { text: n => `Explore ${n} points of interest`, range: [3, 6] },
 };

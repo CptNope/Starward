@@ -37,6 +37,7 @@ import { makeGroundEnv } from './ground.js';
 import { digest } from './fishing.js';
 import { makeConcourse } from './concourse.js';
 import { makeCavernEnv } from './cavern.js';
+import { makeReefEnv } from './reef.js';
 import { makeInteriorEnv } from './interior.js';
 import { planetTexture, nebulaTexture, starfield, glowSprite, litMat, texJobs } from './models.js';
 import { Q, PRESETS, detectTier, FrameGovernor, applyPreset } from './quality.js';
@@ -569,6 +570,20 @@ class Game {
   }
   leaveCavern(f) {
     if (this.mode !== f || f.kind !== 'cavern') return;
+    this.fadeSeat();
+    this.popFoot(f);
+    this.save(false);
+  }
+  // Through a blue hole into the sea below. You go alone: the crew keeps watch at the edge.
+  enterReef(f) {
+    if (this.mode !== f || f.kind !== 'ground' || !f.me.alive) return;
+    f.savePlayer();
+    this.pushFoot(makeReefEnv(this, f));
+    this.fadeSeat();
+    this.audio.voice(900, 120, .9, .16, 'noise');
+  }
+  leaveReef(f) {
+    if (this.mode !== f || f.kind !== 'reef') return;
     this.fadeSeat();
     this.popFoot(f);
     this.save(false);

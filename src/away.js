@@ -44,7 +44,7 @@ function badge(c) {
 
 export function deploy(m) {
   m.order = 'follow';
-  if (m.env.home || m.env.peaceful) return [];
+  if (m.env.home || m.env.peaceful || m.env.solo) return [];
   return readyTeam(m.game.player).map((c, i) => {
     c.weapon ??= genItem(new RNG(c.seed), { kind: 'pweapon', level: c.level, tier: 1 });
     const side = i ? 1 : -1;
