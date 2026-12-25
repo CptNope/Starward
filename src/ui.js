@@ -1,3 +1,4 @@
+import { surveyHTML } from './world-survey.js';
 import { lines as spoken } from './voice-cues.js';
 import { appearancePanel } from './appearance-panel.js';
 import { crewView } from './crew-view.js';
@@ -550,7 +551,7 @@ export class UI {
   tab_missions() {
     const P = this.game.player;
     const act = P.missions.filter(m => !m.done);
-    return `<div class="cols2"><div>${logHTML(this.game, esc)}<h3>Active contracts <small>${act.length}/5</small></h3>${act.length ? act.map(m => this.missionCard(m, true)).join('') : '<div class="empty pad">Find contracts at station boards or inside planetary settlement halls.</div>'}
+    return `<div class="cols2"><div>${surveyHTML(this.game, esc)}${logHTML(this.game, esc)}<h3>Active contracts <small>${act.length}/5</small></h3>${act.length ? act.map(m => this.missionCard(m, true)).join('') : '<div class="empty pad">Find contracts at station boards or inside planetary settlement halls.</div>'}
       <div class="muted pad small">Use Track on local work to follow a gold marker on the surface, then return to the issuing hall for payment. Bounties and derelicts spawn when you arrive in the target system; raids and surveys need you to land (L) on the named planet. War contracts count ships of the named faction destroyed in that system.</div></div>
       <div>${ordersHTML(this.game, esc)}${rivalsHTML(this.game, esc)}${eventsHTML(this.game, esc)}</div></div>`;
   }

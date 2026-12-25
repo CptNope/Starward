@@ -3,7 +3,7 @@ import { ECOLOGY } from './ecology.js';
 import { TIERS, DAMAGE_TYPES, BIOMES, HULL_CLASSES, SKILLS, SKILL_TREES, SPECIALS, NPC_ROLES, IDEOLOGIES } from './data.js';
 import { COMMODITIES } from './gen/items.js';
 
-export const VERSION = '0.9.0';
+export const VERSION = '0.10.0';
 export const LINKS = {
   site: 'https://jeremyanderson.tech/',
   book: 'https://jeremyanderson.tech/book-a-call/',
@@ -92,6 +92,8 @@ export const GUIDE = [
     <p>Every landing has a <b>⛺ nomad camp</b>: tents around a fire and a family of one species. Rest by the fire to restore health and shields. The <b>camp elder</b> has a job: hunt a predator pack or a rampaging colossus, harvest plants, catalogue a species, or find a missing scout. Do it and return to the elder for credits, XP and often gear. One of the nomads trades.</p>
     <h4>Walking the station</h4>
     <p>When you're docked, choose <b>Walk the station</b> to step onto the concourse. Every service in the menu has a counter there. Meet the locals, who come from every species in the galaxy, and look for the yellow <b>!</b> near the dock gate for a quick errand. Beat the <b>Rockfall</b> arcade record for a prize, read the notice board, tip the musician, pet the mascot and look out of the great window. Weapons stay on your ship.</p>
+    <h4>World surveys</h4>
+    <p>Every planet has a checklist of things to do. Open <b>Missions</b> (<kbd>J</kbd>) while you're there to see it. Each line pays once and stays finished, even when the world refills. Finish them all to <b>master</b> the world for a big reward.</p>
     <h4>Reefs</h4>
     <p>Most worlds have a <b>◉ blue hole</b> near the pad. Press <kbd>E</kbd> to dive. You swim where you look; <kbd>Space</kbd> rises and <kbd>C</kbd> sinks. You go alone, with 80 seconds of <b>air</b>, and sprinting uses it faster. Breathe at the surface or in a stream of bubbles. Under ice, only the hole you came down is open.</p>
     <p>Swim close to each kind of creature to log it. Hold on to a <b>ray</b> with <kbd>E</kbd> for a tour of the reef. Take <b>pearls</b> from clams while they're open, search the wreck, and look for the <b>great pearl</b> in the trench. Hunters circle it: when one's eyes turn red it's about to charge, so swim sideways. Jellyfish sting.</p>

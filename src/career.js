@@ -68,6 +68,7 @@ export const codex = {
   concourses: { name: 'Stations walked', goal: 8, label: id => id },
   arcade: { name: 'Rockfall records', goal: 4, label: id => id },
   runs: { name: 'Dust run golds', goal: 5, label: id => id },
+  worlds: { name: 'Worlds mastered', goal: 5, label: id => id },
   reef: { name: 'Reef life', goal: 24, label: id => id },
   pearls: { name: 'Great pearls', goal: 6, label: id => id },
   caverns: { name: 'Cavern hearts', goal: 10, label: id => id },

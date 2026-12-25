@@ -35,6 +35,7 @@ Made by **[Jeremy Anderson Tech](https://jeremyanderson.tech/)**
 - **Find life between the stars.** Leviathans, void jellies, star rays and spark shoals drift through every system, and lurkers nest in the dangerous ones. Probes, wrecks, monuments, message buoys, reefs and comets wait to be found, and most systems have a ring race to win.
 - **Answer the call.** Captains fly up and hail you: refugees, smugglers, customs, defectors, duellists, a ship that asks riddles. Every one is a choice, and they remember it.
 - **Walk the stations.** Step off your ship onto a busy concourse with working shops, locals from every species, errands, an arcade cabinet and a window on the system.
+- **Master a world.** Every planet has a survey of things to do, from its wildlife to its deepest cavern. Finish the list for a big reward.
 - **Dive a reef.** Drop through a blue hole into a sea full of fish, ride a ray, rob the clams and bring up the great pearl before your air runs out.
 - **Meet a titan.** Some worlds have a creature 30 metres tall walking the horizon. Study it, climb onto its back, or break its knees and strike its heart.
 - **Go fishing.** Pools on every world and under it, with fish found nowhere else and a legend in each. Cook them, sell them or let them go.
@@ -51,6 +52,11 @@ Made by **[Jeremy Anderson Tech](https://jeremyanderson.tech/)**
 
 | | |
 |---|---|
+| ![A titan walking a desert world](docs/images/titan.jpg) | ![The view from a titan's back](docs/images/titan-back.jpg) |
+| ![A sunken wreck on a reef](docs/images/reef.jpg) | ![A giant singing overhead in the deep](docs/images/reef-giant.jpg) |
+| ![A cavern below the surface](docs/images/cavern.jpg) | ![Walking a station's concourse](docs/images/concourse.jpg) |
+| ![A dust run on the skimmer](docs/images/skimmer.jpg) | ![Fishing a pool on an ocean world](docs/images/fishing.jpg) |
+| ![Void jellies drifting past the ship](docs/images/space-life.jpg) | ![The survey checklist for a world](docs/images/world-survey.jpg) |
 | ![Flying from the Wayfarer's cockpit](docs/images/wayfarer-cockpit.jpg) | ![A misty valley on a grassland world](docs/images/valley-mist.jpg) |
 | ![The market square of a planetary settlement](docs/images/market-square.jpg) | ![A walk-in base with rooftop solar](docs/images/base-outside.jpg) |
 | ![Sneaking past a guard on a hostile deck](docs/images/stealth.jpg) | ![An enemy squad on an icy world](docs/images/squads.jpg) |
