@@ -24,6 +24,7 @@ export const ORDERS = {
   titan: { text: () => 'Study, climb or bring down a titan', range: [1, 1] },
   fish: { text: n => `Catch ${n} fish`, range: [2, 4] },
   dive: { text: () => 'Bring up a great pearl from a reef', range: [1, 1] },
+  soar: { text: () => 'Take a skystone from the crown of a sky', range: [1, 1] },
   delve: { text: n => `Reach the heart of ${n} cavern${n > 1 ? 's' : ''}`, range: [1, 2] },
   forage: { text: n => `Explore ${n} points of interest`, range: [3, 6] },
 };

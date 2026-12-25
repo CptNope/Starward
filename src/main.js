@@ -38,6 +38,7 @@ import { digest } from './fishing.js';
 import { makeConcourse } from './concourse.js';
 import { makeCavernEnv } from './cavern.js';
 import { makeReefEnv } from './reef.js';
+import { makeSkyEnv } from './sky.js';
 import { makeInteriorEnv } from './interior.js';
 import { planetTexture, nebulaTexture, starfield, glowSprite, litMat, texJobs } from './models.js';
 import { Q, PRESETS, detectTier, FrameGovernor, applyPreset } from './quality.js';
@@ -581,6 +582,20 @@ class Game {
     this.pushFoot(makeReefEnv(this, f));
     this.fadeSeat();
     this.audio.voice(900, 120, .9, .16, 'noise');
+  }
+  // Up through the clouds and back.
+  enterSky(f) {
+    if (this.mode !== f || f.kind !== 'ground' || !f.me.alive) return;
+    f.savePlayer();
+    this.pushFoot(makeSkyEnv(this, f));
+    this.fadeSeat();
+    this.audio.voice(160, 900, 1.2, .14, 'noise');
+  }
+  leaveSky(f) {
+    if (this.mode !== f || f.kind !== 'sky') return;
+    this.fadeSeat();
+    this.popFoot(f);
+    this.save(false);
   }
   leaveReef(f) {
     if (this.mode !== f || f.kind !== 'reef') return;

@@ -19,7 +19,7 @@ function history(p,env,write) {
     if (write) return env.ship.boarding ??= {};
     return env.ship.boarding;
   }
-  if (env.type==='cavern' || env.type==='reef') return env.log;
+  if (env.type==='cavern' || env.type==='reef' || env.type==='sky') return env.log;
   if (env.type==='ground') {
     const key=planetKey(env.sys,env.planet);
     if (write) return (p.explored ??= {})[key] ??= {};

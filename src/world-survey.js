@@ -3,6 +3,9 @@
 import { caught, fishRoster } from './fishing-rules.js';
 import { caveLog, caveKey, caveRoster } from './cavern.js';
 import { reefLog, reefKey, reefTally } from './reef.js';
+import { skyLog, skyKey } from './sky.js';
+import { planSky } from './sky-plan.js';
+import { hashInts } from './rng.js';
 import { genItem } from './gen/items.js';
 import { record } from './career.js';
 
@@ -23,6 +26,7 @@ export function surveyLines(game, g, at = g) {
     const saved = P.worlds?.[surveyKey(env)]?.reefSeen || [0, 9], [have, of] = at.kind === 'reef' ? reefTally(P, at.env) : saved;
     add('reef', 'Meet everything in the reef', have, of);
   }
+  if (poi('lift')) { const s = skyLog(P, skyKey(env.sys, env.planet)); add('crown', 'Take the skystone', Number(!!s.crown)); add('rings', 'Fly every wind ring', s.rings.length, g.skyRings ??= planSky(hashInts(env.planet.seed, 4176)).rings.length); }
   if (poi('pool')) { g.fishes ??= fishRoster(game.U, env.sys, env.planet, env.biome.id); add('fish', `Land ${FISH} kinds of its fish`, g.fishes.filter(f => caught(P, f)).length, FISH); }
   if (g.titan) add('titan', `Study ${P.titans?.[g.titan.spec.key]?.seen ? g.titan.spec.name : 'the titan'}`, Number(!!P.titans?.[g.titan.spec.key]?.seen));
   if (g.run) add('run', 'Win a dust run medal', Number((P.runs?.[g.run.key]?.medal || 0) > 0));
@@ -34,14 +38,14 @@ export function surveyLines(game, g, at = g) {
 }
 const groundOf = game => game.modes.find(m => m.kind === 'ground');
 export function surveyNow(game) {
-  const g = groundOf(game), at = game.mode; if (!g || !['ground', 'cavern', 'reef'].includes(at?.kind)) return null;
+  const g = groundOf(game), at = game.mode; if (!g || !['ground', 'cavern', 'reef', 'sky'].includes(at?.kind)) return null;
   const lines = surveyLines(game, g, at), n = lines.filter(l => l.done).length;
   return { lines, n, of: lines.length, name: g.env.planet.name, mastered: !!game.player.worlds?.[surveyKey(g.env)]?.mastered, next: lines.find(l => !l.done) };
 }
 // Checked about once a second: tick off what's newly done, and pay out.
 export function surveyTick(mode, dt) {
   if ((mode.surveyT = (mode.surveyT ?? 2) - dt) > 0) return; mode.surveyT = 1;
-  const game = mode.game, g = groundOf(game); if (!g || !['ground', 'cavern', 'reef'].includes(mode.kind) || !mode.me.alive) return;
+  const game = mode.game, g = groundOf(game); if (!g || !['ground', 'cavern', 'reef', 'sky'].includes(mode.kind) || !mode.me.alive) return;
   const P = game.player, key = surveyKey(g.env), lvl = g.env.level, book = P.worlds ??= {}, old = book[key], lines = surveyLines(game, g, mode);
   const fresh = lines.filter(l => l.done && !(old?.done || []).includes(l.id)), tally = mode.kind === 'reef' ? reefTally(P, mode.env) : null;
   if (!fresh.length && !(tally && tally[0] !== (old?.reefSeen?.[0] || 0))) return;

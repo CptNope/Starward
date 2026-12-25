@@ -24,6 +24,8 @@ export const POI = {
   pool: { mark: '≈', color: '#7fd8ff', weight: 0, label: 'Cast a line' },
   // The way down to the reef, on worlds that have a sea under them.
   hole: { mark: '◉', color: '#6ae0ff', weight: 0, label: 'Dive into the blue hole' },
+  // The way up, on worlds with isles above the clouds.
+  lift: { mark: '⇧', color: '#e8f4ff', weight: 0, label: 'Ride the updraft' },
   // These live in caverns.
   heart: { mark: '❖', color: '#ffc26a', weight: 0, label: 'Take the heartstone' },
   fungus: { mark: '❀', color: '#8dff9a', weight: 0, label: 'Harvest the cave bloom' },
@@ -154,6 +156,7 @@ export function usePoi(mode, p) {
   }
   if (p.kind === 'cave') return g.enterCavern(mode);
   if (p.kind === 'hole') return g.enterReef(mode);
+  if (p.kind === 'lift') return g.enterSky(mode);
   if (p.kind === 'pool') return cast(mode, p);
   if (['heart', 'fungus', 'fossil', 'mural'].includes(p.kind)) return useCave(mode, p);
   if (p.used) return;

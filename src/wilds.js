@@ -69,7 +69,7 @@ import { REACH, poolLabel } from './fishing.js';
 export function poiInteract(mode, p, best, bd) {
   for (const o of mode.env.pois || []) {
     if ((o.used && o.kind !== 'spring') || !o.pos) continue;
-    if (mode.env.swim && Math.abs(o.pos.y - p.y) > 4) continue;
+    if ((mode.env.swim || mode.env.glide) && Math.abs(o.pos.y - p.y) > 4) continue;
     const d = Math.hypot(o.pos.x - p.x, o.pos.z - p.z);
     // Fish from the bank: a pool is wide, so it reaches further than anything else.
     if (o.kind === 'pool') { if (!best && d < REACH) best = { type: 'poi', poi: o, label: poolLabel(mode.env, o) }; continue; }
@@ -95,12 +95,12 @@ export function poiMarkers(mode) {
   const all = (mode.env.pois || []).filter(o => o.pos && !(o.used && o.kind !== 'spring') && (o.revealed || o.pos.distanceTo(me) < 60))
     .sort((a, b) => a.pos.distanceTo(me) - b.pos.distanceTo(me));
   // The cave mouth keeps its marker however many finds are closer.
-  const list = all.slice(0, 4), cave = all.find(o => o.kind === 'cave'), hole = all.find(o => o.kind === 'hole');
-  for (const o of [cave, hole]) if (o && !list.includes(o)) list.push(o);
+  const list = all.slice(0, 4), cave = all.find(o => o.kind === 'cave'), hole = all.find(o => o.kind === 'hole'), lift = all.find(o => o.kind === 'lift');
+  for (const o of [cave, hole, lift]) if (o && !list.includes(o)) list.push(o);
   for (const o of list) {
     const v = o.pos.clone(); v.y += 2; v.project(cam);
     if (v.z >= 1) continue;
-    out.push({ name: POI[o.kind].mark + ' ' + (o.kind === 'forage' ? o.name : o.kind === 'pool' ? 'Fishing pool' : POI[o.kind].label.replace(/^(Search|Take|Touch|Rest at|Read|Harvest|Study|Climb down into|Dive into) (the |an )?/, '').replace(/^./, c => c.toUpperCase())),
+    out.push({ name: POI[o.kind].mark + ' ' + (o.kind === 'forage' ? o.name : o.kind === 'pool' ? 'Fishing pool' : POI[o.kind].label.replace(/^(Search|Take|Touch|Rest at|Read|Harvest|Study|Climb down into|Dive into|Ride) (the |an )?/, '').replace(/^./, c => c.toUpperCase())),
       d: Math.round(o.pos.distanceTo(me)), s: { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight }, c: POI[o.kind].color });
   }
   const camp = mode.env.camp;
