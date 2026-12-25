@@ -45,6 +45,7 @@ export function soundscapeMix(m) {
     add(id,volumes[id]*level*shore*presence*(.86+.24*weather),id==='crystal' ? drift*.68 : drift,cutoff);
     add(wet?'rain':'gust',(.018+.15*weather**2)*level,.82+.22*weather,cutoff);
     if (cover) add('vent',.09,.83);
+    if (m.riding) add('thrust',.1+Math.min(.2,m.skimmer.speed*.006),.75+m.skimmer.speed*.018,2600);
     if (m.intro) {
       const load=clamp((.73-m.intro.progress)/.41);
       add('thrust',.34*load,.81+.29*load);

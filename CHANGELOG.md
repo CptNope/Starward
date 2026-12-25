@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — The skimmer
+
+- A rideable hover bike waits by your ship on every world. It boosts, hops, drifts and takes off over crests, on keyboard, gamepad and touch. X calls it from anywhere.
+- **Dust runs:** a course of up to ten gates on most worlds, with bronze, silver and gold times. Each surface gold tunes the skimmer's top speed, up to 15%.
+- **Starglass:** up to 24 shards in curving lines on every world, with a bonus for collecting them all.
+- You can shoot while riding and ram hostile creatures. Calm animals scatter.
+- New Codex collection, two captain's orders and Next up entries.
+- New `tests/skimmer-test.py`, which rides a course on nine worlds.
+
 ## Unreleased — Caverns
 
 - Every landing now has a cave mouth leading down to a walkable cavern: halls, side chambers and tunnels, with a heart chamber at the bottom. Each world's cavern has its own fixed shape.

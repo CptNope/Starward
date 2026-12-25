@@ -37,6 +37,7 @@ import { recordCache, restoreCache, recordDefeat, recordMining } from './explora
 import { cacheLabel, cacheModel, collectCache } from './caches.js';
 import { genLoot } from './gen/items.js';
 import { Q } from './quality.js';
+import { placeSkimmer, updateSkimmer, rideStep, riderPose, mount, dismount, mountable, callSkimmer, rideHud, rideMarks, glassBlips } from './skimmer.js';
 import { neutralMind, provoke, scanWildlife, creatureDrop, poiInteract, poiBlips, poiMarkers, usePoint, angryParent, wakeSurvivor } from './wilds.js';
 import { TEMPERS } from './fauna.js';
 import { travelerTitle, strandedSpec } from './travelers.js';
@@ -144,6 +145,7 @@ export class OnFootMode {
     this.me.pos.copy(spawn.pos); this.yaw = spawn.yaw || 0;
     this.meProxy = { get alive() { return true && thisRef.me.alive; }, get pos() { return _v.copy(thisRef.me.pos).setY(thisRef.me.pos.y + 1.3); }, radius: 0.75, isPlayer: true, team: 'p', hit: (d, t, src) => this.playerHit(d, t, src) };
     const thisRef = this;
+    placeSkimmer(this, spawn);
     this.exit = spawn.exit;
     this.viewGun.visible = false;
     this.proj = new Projectiles(this.scene, {
@@ -266,6 +268,7 @@ export class OnFootMode {
   die() {
     if (!this.me.alive) return;
     this.me.alive = false;
+    if (this.riding) dismount(this);
     this.death = startFall(this.pmesh, 'DeathBack', this.env);
     this.climb=null;
     this.game.input.releaseLock();
@@ -412,10 +415,11 @@ export class OnFootMode {
       const vx = (mx * cos + mz * sin) * spd, vz = (-mx * sin + mz * cos) * spd;
       const oldX = me.pos.x, oldZ = me.pos.z;
       const jump=inp.pressed('Space') || inp.gpPressed(0);
-      if (jump && me.onGround && !this.climb && !this.bashTime && !this.reloading)
+      if (jump && !this.riding && me.onGround && !this.climb && !this.bashTime && !this.reloading)
         this.climb=edgeAt(env,me.pos,this.yaw);
       const climbing=this.climb;
-      if (climbing) {
+      if (this.riding) rideStep(this, dt, mx, mz, sprint, jump);
+      else if (climbing) {
         this.yaw=climbing.yaw;
         climbPosition(me.pos,climbing,climbing.progress+dt/climbDuration);
         me.velY=0;
@@ -438,7 +442,7 @@ export class OnFootMode {
         }
         if (env.ceiling && me.pos.y > env.ceiling - 2.4) { me.pos.y = env.ceiling - 2.4; me.velY = Math.min(0, me.velY); }
       }
-      this.sneaking=!!(quiet && !sprint && me.onGround && !climbing && !env.home && !env.peaceful);
+      this.sneaking=!!(quiet && !this.riding && !sprint && me.onGround && !climbing && !env.home && !env.peaceful);
       this.sprinting=sprint;
       this.crouch=THREE.MathUtils.damp(this.crouch||0,this.sneaking?1:0,14,dt);
       const landed=wasAirborne && me.onGround && falling < -4;
@@ -449,7 +453,7 @@ export class OnFootMode {
         noise(this,me.pos,13);
       }
       this.pmesh.rotation.y = this.yaw;
-      const motion = climbing ? {speed:0} : travel(this.pmesh, dt, me.pos.x-oldX, me.pos.z-oldZ);
+      const motion = climbing || this.riding ? {speed:0} : travel(this.pmesh, dt, me.pos.x-oldX, me.pos.z-oldZ);
       const moving = motion.speed > 0.05;
       const firing = inp.mouse(0) || (gp && gp.rt > 0.4);
       if (moving && me.onGround) {
@@ -476,7 +480,7 @@ export class OnFootMode {
           }
         }
         if (!this.reloading && !this.bashTime) {
-          if ((inp.pressed('KeyF') || inp.gpPressed(5)) && !env.peaceful) {
+          if ((inp.pressed('KeyF') || inp.gpPressed(5)) && !env.peaceful && !this.riding) {
             this.silentStrike=silentTarget(this);
             this.bashTime = bashDuration;
           } else if (((inp.pressed('KeyR') || inp.gpPressed(2)) && w._mag < w.weapon.mag) || (firing && !this.fireCool && !w._mag)) {
@@ -508,9 +512,11 @@ export class OnFootMode {
       const carry = sprint && moving && !shoot && !this.reloading && !this.bashTime &&
         this.time-(this.lastFire ?? -9) > 1.2;
       animateCharacter(this.pmesh, dt, { ...motion, crouch:this.crouch, grounded:me.onGround || !!climbing, velocity:me.velY,
-        climb:climbing, terrain:env.type==='ground' && !support(env,me.pos) ? env.height : null,
+        climb:climbing, terrain:env.type==='ground' && !this.riding && !support(env,me.pos) ? env.height : null,
         aim:w && !climbing ? (carry ? .3 : 1) : 0, pitch:this.pitch, weapon:w, kick:shoot ? 1 : 0,
         reload:this.reloadPhase, bash:this.bashPhase });
+      if (this.riding) riderPose(this);
+      else if (this.skimmer && (inp.pressed('KeyX') || inp.gpPressed(15))) callSkimmer(this);
       if (climbing) {
         if (me.onGround) this.climb=null;
         if (this.pmesh.userData.gun) this.pmesh.userData.gun.visible=me.onGround;
@@ -541,6 +547,7 @@ export class OnFootMode {
       if (this.interact && (inp.pressed('KeyE') || inp.gpPressed(1))) this.doInteract(this.interact);
       if (g.mode !== this || this.intro) return;
     }
+    updateSkimmer(this, dt);
     updateDevices(this);
     updateSquads(this);
     if (this.life) updateAmbient(this.life, dt, this.me.pos, this.env.height);
@@ -808,6 +815,7 @@ export class OnFootMode {
   findInteract() {
     const p = this.me.pos;
     if (this.env.home) return this.env.interaction(p);
+    if (this.riding) return { type: 'dismount', label: 'Step off' };
     const device=devicePrompt(this);
     if (device) return device;
     const fallen = this.party.find(a => !a.alive && a.pos.distanceTo(p) < 3.2);
@@ -833,11 +841,13 @@ export class OnFootMode {
     if (this.env.pois) best = poiInteract(this, p, best, best ? bd : 3.4);
     if (this.env.camp?.pos && Math.hypot(this.env.camp.x - p.x, this.env.camp.z - p.z) < 3.2) best = { type: 'fire', label: 'Rest by the campfire' };
     if (!best || best.type === 'poi') for (const a of this.actors) if (tameable(a) && a.pos.distanceTo(p) < 3.6 + (a.mesh.userData.radius || 0)) { best = { type: 'tame', a, label: tameLabel(this.game.player, a) }; break; }
-    return best;
+    return best || (mountable(this) ? { type: 'mount', label: 'Ride the skimmer' } : null);
   }
   doInteract(it) {
     const g = this.game;
     if (this.env.home) this.env.use(this, it);
+    else if (it.type === 'mount') mount(this);
+    else if (it.type === 'dismount') dismount(this);
     else if (it.type === 'sabotage') beginSabotage(this,it.device);
     else if (it.type === 'exit') this.env.onExit(this);
     else if (it.type === 'base') g.ui.openMenu('bases');
@@ -911,7 +921,7 @@ export class OnFootMode {
       return;
     }
     const head = _v.copy(me.pos); head.y += 1.9-.22*(this.crouch||0);
-    const dist = this.env.type !== 'ground' ? 3.9 : 4.8;
+    const dist = this.env.type !== 'ground' ? 3.9 : this.riding ? 6.6 + Math.min(2.4, (this.skimmer.speed || 0) * .06) : 4.8;
     const off = new THREE.Vector3(1.1, 0.45, dist);
     off.applyEuler(new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ'));
     const want = head.clone().add(off);
@@ -942,7 +952,11 @@ export class OnFootMode {
     const strike=!this.bashTime && silentTarget(this);
     const bash=this.game.touch.active?'BASH':this.game.input.padActive?'RB':'F';
     const device=deviceStatus(this);
-    ui.prompt(device || (strike ? bash+' · Silent takedown' : this.interact ? 'E · ' + (cabin ? 'Launch  /  ' + key + ' · Enter cabin' : this.interact.label) : edge ? jump + ' · Climb' : null));
+    document.body.classList.toggle('riding', !!this.riding);
+    // On touch, the call button shows only when the bike is far off and nothing else wants the space.
+    const call=this.game.touch.callButton;
+    if (call) call.hidden=!this.skimmer || this.riding || !!device || !!strike || !!this.interact || !!edge || this.skimmer.calling || this.skimmer.pos.distanceTo(me.pos)<15;
+    ui.prompt(this.riding ? rideHud(this) : device || (strike ? bash+' · Silent takedown' : this.interact ? 'E · ' + (cabin ? 'Launch  /  ' + key + ' · Enter cabin' : this.interact.label) : edge ? jump + ' · Climb' : null));
     const bars = [];
     for (const a of this.actors) {
       const d = a.pos.distanceTo(me.pos); if (d > 45) continue;
@@ -973,7 +987,7 @@ export class OnFootMode {
       if (!clear.some(overlaps)) clear.push(bar);
     }
     ui.worldBars(clear);
-    if (this.exit) { const v = this.exit.pos.clone(); v.y += 3; v.project(this.camera); ui.navMarkers([...(local?.markers || []), ...scoutMarkers(this), ...(this.env.pois ? poiMarkers(this) : []), ...[happeningMarker(this)].filter(Boolean), ...(v.z < 1 ? [{ name: this.exit.label.replace(/^.*?· /, ''), d: Math.round(this.exit.pos.distanceTo(me.pos)), s: { x: (v.x * .5 + .5) * innerWidth, y: (-v.y * .5 + .5) * innerHeight }, c: '#9fd8ff' }] : [])]); }
+    if (this.exit) { const v = this.exit.pos.clone(); v.y += 3; v.project(this.camera); ui.navMarkers([...(local?.markers || []), ...scoutMarkers(this), ...(this.env.pois ? poiMarkers(this) : []), ...this.rideMarkers(), ...[happeningMarker(this)].filter(Boolean), ...(v.z < 1 ? [{ name: this.exit.label.replace(/^.*?· /, ''), d: Math.round(this.exit.pos.distanceTo(me.pos)), s: { x: (v.x * .5 + .5) * innerWidth, y: (-v.y * .5 + .5) * innerHeight }, c: '#9fd8ff' }] : [])]); }
     const scale=this.sneaking?38:80;
     const blips = this.actors.filter(a=>a.alive && a.pos.distanceTo(me.pos)<scale).map(a=>{
       const rel=a.pos.clone().sub(me.pos).applyAxisAngle(new THREE.Vector3(0,1,0),-this.yaw);
@@ -982,9 +996,20 @@ export class OnFootMode {
         alert:a.target===me,watch:a.suspicion>0};
     });
     if (this.env.pois && !this.sneaking) poiBlips(this, scale, blips);
+    if (this.skimmer && !this.sneaking) {
+      const dot = (x, z, c) => { const dx = x - me.pos.x, dz = z - me.pos.z; if (Math.hypot(dx, dz) > scale) return; const v = new THREE.Vector3(dx, 0, dz).applyAxisAngle(new THREE.Vector3(0, 1, 0), -this.yaw); blips.push({ x: v.x / scale, z: v.z / scale, y: 0, c }); };
+      for (const o of glassBlips(this)) dot(o.x, o.z, '#ffd98a');
+      if (!this.riding) dot(this.skimmer.pos.x, this.skimmer.pos.z, '#7fe6ff');
+    }
     if (this.sneaking) deviceBlips(this,blips,scale);
     else if (local) blips.push(local.radar);
     ui.radar(blips);
+  }
+  rideMarkers() {
+    return rideMarks(this).map(([name, pos, c, up]) => {
+      const v = pos.clone(); v.y += up; v.project(this.camera);
+      return v.z < 1 ? { name, d: Math.round(pos.distanceTo(this.me.pos)), s: { x: (v.x * .5 + .5) * innerWidth, y: (-v.y * .5 + .5) * innerHeight }, c } : null;
+    }).filter(Boolean);
   }
   savePlayer() { const P = this.game.player; P.hp = Math.min(1, Math.max(0, this.me.hp / this.ps.hpMax)); P.pshield = this.me.shield / this.ps.pShieldMax; }
   showWeapon(item) {

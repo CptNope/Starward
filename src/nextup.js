@@ -15,6 +15,7 @@ import { KINDS } from './travelers.js';
 import { questLine } from './camps.js';
 import { HAPPENINGS } from './happenings.js';
 import { caveLog, caveKey } from './cavern.js';
+import { runLimits } from './skimmer.js';
 import { SPACE_KINDS, isLogged } from './spacelife.js';
 import { CURIOS } from './curios.js';
 import { limits, MEDALS } from './races.js';
@@ -65,6 +66,9 @@ export function suggestions(game) {
       const o = open.reduce((a, b) => a.pos.distanceTo(me) < b.pos.distanceTo(me) ? a : b);
       add(46, POI[o.kind].mark, o.kind === 'forage' ? 'Harvest ' + o.name : POI[o.kind].label, `${Math.round(o.pos.distanceTo(me))} m · ${open.length} to explore here`, POI[o.kind].color);
     }
+    const won = P.runs?.[foot.run?.key]?.medal || 0, glass = foot.glass?.list.filter(o => !o.got).length;
+    if (foot.run && won < 3) add(34, '◠', foot.run.name, `${won ? MEDALS[won] + ' held · ' : ''}Gold in ${runLimits(foot.run.length).gold.toFixed(0)} s on the skimmer`, '#7dffb0');
+    if (glass) add(20, '✦', 'Starglass', `${glass} of ${foot.glass.list.length} left on this world`, '#ffd98a');
     const H = foot.happening;
     if (H && !H.over && H.label) { const T = HAPPENINGS[H.type]; add(96, T.mark, T.name, H.label, T.color); }
     const q = foot.campQuest, camp = env.camp;
