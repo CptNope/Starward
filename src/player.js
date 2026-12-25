@@ -56,8 +56,10 @@ export function skillMods(p) {
     if (c.posting) continue;
     const role = NPC_ROLES.find(r => r.id === c.role);
     if (!role) continue;
-    m[role.crew.stat] = (m[role.crew.stat] || 0) + role.crew.v * (1 + c.level * 0.04) * crewMult;
+    m[role.crew.stat] = (m[role.crew.stat] || 0) + role.crew.v * (1 + c.level * 0.04) * crewMult * (c.story?.done ? 2 : 1);
   }
+  // A bar drink, until it wears off.
+  if (p.drink && (p.time || 0) < p.drink.until) m[p.drink.stat] = (m[p.drink.stat] || 0) + p.drink.v;
   return m;
 }
 

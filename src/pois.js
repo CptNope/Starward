@@ -16,11 +16,14 @@ export const POI = {
   shrine: { mark: '◬', color: '#7ff3ff', weight: 1.1, label: 'Touch the monolith' },
   spring: { mark: '≋', color: '#6ad5ff', weight: 1.2, label: 'Rest at the spring' },
   cairn: { mark: '⌂', color: '#ffd34d', weight: 1.1, label: 'Read the survey cairn' },
+  // These two only appear during happenings.
+  meteorite: { mark: '☄', color: '#ffb86a', weight: 0, label: 'Chip the meteorite' },
+  fulgurite: { mark: 'ϟ', color: '#bfe0ff', weight: 0, label: 'Collect the fulgurite' },
 };
 
 // Choose kinds and spots. `spot()` returns a free {x,z} away from camps, towns and the pad, or null.
 export function planPois(r, biome, count, spot) {
-  const out = [], kinds = Object.entries(POI).map(([k, v]) => [k, v.weight]);
+  const out = [], kinds = Object.entries(POI).filter(([, v]) => v.weight > 0).map(([k, v]) => [k, v.weight]);
   for (let i = 0; i < count; i++) {
     const at = spot();
     if (!at) continue;
@@ -71,6 +74,14 @@ export function buildPoi(scene, p, y, boxes) {
     add(new THREE.CircleGeometry(1.8, 20), new THREE.MeshBasicMaterial({ color: 0x6ad5ff, transparent: true, opacity: 0.7 }), 0, 0.06, 0).rotation.x = -Math.PI / 2;
     for (let i = 0; i < 6; i++) add(new THREE.DodecahedronGeometry(0.35 + r() * 0.2, 0), mat(0x6a6a72, { rough: 0.9 }), Math.cos(i) * 2, 0.15, Math.sin(i) * 2);
     const mist = glowSprite(0x9fe8ff, 4, 0.45); mist.position.y = 0.8; g.add(mist);
+  } else if (p.kind === 'meteorite' || p.kind === 'fulgurite') {
+    const hot = p.kind === 'meteorite';
+    add(new THREE.TorusGeometry(hot ? 2.2 : 1.1, hot ? 0.5 : 0.2, 6, 16), mat(0x2a2420, { rough: 1 }), 0, 0.1, 0).rotation.x = Math.PI / 2;
+    const rock = add(hot ? new THREE.IcosahedronGeometry(0.9, 0) : new THREE.OctahedronGeometry(0.45, 0),
+      hot ? mat(0x3a2e2a, { emissive: 0xff6a20, ei: 0.6, rough: 0.7 }) : mat(0xdcefff, { emissive: 0x9fd0ff, ei: 0.9, metal: 0.4, rough: 0.2 }), 0, hot ? 0.5 : 0.45, 0);
+    rock.rotation.set(r() * 3, r() * 3, r() * 3);
+    if (!hot) rock.scale.set(0.6, 1.6, 0.6);
+    const glow = glowSprite(hot ? 0xff7a2a : 0xbfe0ff, hot ? 4 : 2.4, 0.7); glow.position.y = 0.8; g.add(glow);
   } else if (p.kind === 'cairn') {
     const stone = mat(0x8a8478, { rough: 0.95 });
     for (let i = 0; i < 3; i++) add(new THREE.DodecahedronGeometry(0.55 - i * 0.12, 0), stone, 0, 0.4 + i * 0.7, 0);
@@ -101,6 +112,12 @@ export function usePoi(mode, p) {
     const got = g.addCargo(pick, n);
     g.addXP(4 + lvl, null);
     return g.ui.toast(got ? `Harvested ${p.name} · +${got} ${COMMODITIES.find(c => c.id === pick).name}` : 'Cargo hold full', got ? '#8dff9a' : '#ff7a5a');
+  }
+  if (p.kind === 'meteorite' || p.kind === 'fulgurite') {
+    const loot = p.kind === 'meteorite' ? [['ore', r.int(2, 4)], ['crystal', r.int(1, 2)], ...(r.chance(0.2) ? [['relic', 1]] : [])] : [['crystal', r.int(1, 2)]];
+    const got = loot.map(([id, n]) => [id, g.addCargo(id, n)]).filter(([, n]) => n);
+    g.addXP(6 + lvl * 2, null);
+    return g.ui.toast(got.length ? '+' + got.map(([id, n]) => `${n} ${COMMODITIES.find(c => c.id === id).name}`).join(', ') : 'Cargo hold full', got.length ? POI[p.kind].color : '#ff7a5a');
   }
   if (p.kind === 'pod') {
     mode.addCrate({ pos: p.pos.clone().add(new THREE.Vector3(1.6, -1, 0.6)), level: lvl + 1, locked: r.chance(0.3) ? 1 : 0 });

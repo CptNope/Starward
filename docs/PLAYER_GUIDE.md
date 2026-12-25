@@ -13,6 +13,7 @@
 5. [Boarding and capturing ships](#boarding-and-capturing-ships)
 6. [Signals and events](#signals-and-events)
     - [Planet life and the wilds](#planet-life-and-the-wilds)
+    - [Bars and crew stories](#bars-and-crew-stories)
     - [Living galaxy: war and events](#living-galaxy-war-and-events)
 7. [Asteroid mining](#asteroid-mining)
 8. [Capital ships](#capital-ships)
@@ -247,9 +248,38 @@ Walk up to a calm grazer, critter or territorial animal and press **E** to offer
 
 Every landing has a **⛺ nomad camp**: tents around a fire and a family of one species. Rest by the fire to restore health and shields. The **camp elder** has a job: hunt a predator pack or a rampaging colossus, harvest plants, catalogue a species, or find a missing scout. Do it and return to the elder for credits, XP and often gear. Camp jobs count toward the Contractor career and contract orders. One of the nomads trades.
 
+### Happenings
+
+A minute or two after you land, and every few minutes after that, something happens:
+
+| Happening | What to do |
+|---|---|
+| ☄ Meteor shower | Stones streak down nearby. Chip each meteorite for ore, crystal and sometimes a relic. |
+| ⬣ Crash landing | A ship comes down hard. Loot its two crates before the scavengers arrive. |
+| ☠ Apex predator | A huge, named hunter comes for you. Its trophy is Legendary or Mythic gear, biomatter and a Codex entry. |
+| ⚔ Camp under attack | Raiders hit the nomad camp. Drive them off for the elder's thanks. |
+| ϟ Lightning storm | The air thickens and lightning strikes around you. Step away from ground that starts to glow, then collect the fulgurite the strikes leave behind. |
+
 ### Travelers
 
 People of every species roam between the sites. **Xenobiologists** pay for species you've catalogued on their world, **hunters** buy biomatter at 1.5×, **prospectors** point you to finds, **pilgrims** share lore and sometimes a Precursor clue, and **wandering traders** sell gear. Each helps once per landing.
+
+## Bars and crew stories
+
+Every station bar has a different night every ten minutes of play.
+
+| At the bar | What you get |
+|---|---|
+| Drinks | Three on the menu, each a bonus for 15 minutes: ship damage, speed, personal damage, health, shield regeneration or loot quality. One at a time. |
+| Table talk | Buy a round once a night for a real tip: a trade run with actual prices, two undiscovered stars, or a Precursor clue. |
+| Burnout | Dice for credits. Roll as often as you dare; the highest total wins and past 15 you burn out. The house rolls to 12. Five hands a night. |
+| A favour | One patron has a job that pays 35% over the board, plus gear. |
+
+### Crew stories
+
+Everyone who signs on is carrying something. At 10, 25 and 40% trust they'll tell you a chapter of it: open **Crew** and choose **Hear them out**. The first two chapters set the crew a goal; the third is a showdown marked on the galaxy map, which doesn't use up a contract slot. Finish it and they're **loyal** for good: full trust and double their ship bonus. Each finished story also goes in the Codex. If you abandon the showdown you can pick up the trail again.
+
+Trust grows with field XP, and with checking in aboard your ship.
 
 ## Living galaxy: war and events
 

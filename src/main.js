@@ -19,6 +19,8 @@ import { ensureEvents, tickEvents, EVENTS, startEvent, shortageHere, deliver, PR
 import { ensureOrders, progressOrder, orderText, orderReward } from './orders.js';
 import { serving, addMerit, killMerit, requisition, warBonus, rankOf, resign } from './commission.js';
 import { makeRival, rivalDown } from './rivals.js';
+import { progressStories, finishStory, storyOf } from './crew-stories.js';
+import { soberUp } from './cantina.js';
 import { trail, addClue, nextBeacon, LORE, BEACONS, RIFT_AT, riftSystem, hasKey, removeBeacon } from './precursor.js';
 import { riftState, enterRift, leaveRift, bank, bankValue, tierMods, MODS, waves } from './rift.js';
 import { previewHull, transferHull } from './refit.js';
@@ -229,6 +231,7 @@ class Game {
   }
   orderProgress(kind, n = 1, key) {
     const P = this.player;
+    if (P) for (const c of progressStories(P, kind, n, key)) this.ui.toast(`${c.name} wants a word · open Crew`, '#ffd34d', { milestone: true });
     if (!P?.orders) return;
     const res = progressOrder(P, kind, n, key);
     for (const it of res.done) {
@@ -349,6 +352,7 @@ class Game {
     } else this.ui.toast('Left the Rift', '#b98bff');
     this.save(false);
   }
+  recordCodex(id, entry) { return record(this.player, id, entry); }
   codexNote(line) { if (line) { this.statsChanged(); this.ui.toast(line, '#ffd34d', { milestone: true }); } }
   // Every ship the player destroys or disables.
   onKill(s, hostile) {
@@ -762,6 +766,15 @@ class Game {
     this.announceXP(m.reward.xp,'Contract complete: '+m.title,level);
     if (m.reward.item) { const r = new RNG(Date.now()); this.giveItem(genItem(r, { level: m.level + 1, luck: 0.35 })); }
     this.orderProgress('contract');
+    if (m.story) {
+      const c = finishStory(p, m.story);
+      if (c) {
+        this.statsChanged();
+        this.ui.toast(`${c.name} · “${storyOf(c).end}”`, '#ffd34d', { milestone: true });
+        this.ui.toast(`${c.name} is loyal for good · ship bonus doubled`, '#7ee08a');
+        this.codexNote(record(p, 'crew', c.name));
+      }
+    }
     if (m.type === 'war') {
       const extra = Math.round(result.credits * warBonus(p, m.giver));
       if (extra) this.addCredits(extra, 'service bonus');
@@ -821,7 +834,7 @@ class Game {
         if (current === this.mode) current.update(dt);
         const second = Math.floor(this.player.time);
         this.player.time += dt;
-        if (Math.floor(this.player.time)!==second && !this.jumping && !ui.modal) { tickRoutes(this); this.worldTick(); this.ordersTick(); ui.nextUp(); }
+        if (Math.floor(this.player.time)!==second && !this.jumping && !ui.modal) { tickRoutes(this); this.worldTick(); this.ordersTick(); if (soberUp(this.player)) { this.statsChanged(); ui.toast('Your drink has worn off', '#9fd8ff'); } ui.nextUp(); }
         this.saveTimer -= dt; if (this.saveTimer <= 0) { this.saveTimer = 90; this.save(false); }
       }
       if (ui.crewView) ui.crewView.draw(dt);

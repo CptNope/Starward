@@ -85,8 +85,17 @@ export const GUIDE = [
     <p>Walk up to a calm grazer, critter or territorial animal and press <kbd>E</kbd> to offer it 2 Xeno Biomatter. Critters take to you most easily and territorial animals least; sneaking helps. A tamed pet gets a name, follows you, fights anything hostile near you, sniffs out a nearby point of interest every minute, and comes with you to every world you land on. You can keep one pet at a time. If it's knocked out, it's back on your next landing.</p>
     <h4>Nomad camps</h4>
     <p>Every landing has a <b>⛺ nomad camp</b>: tents around a fire and a family of one species. Rest by the fire to restore health and shields. The <b>camp elder</b> has a job: hunt a predator pack or a rampaging colossus, harvest plants, catalogue a species, or find a missing scout. Do it and return to the elder for credits, XP and often gear. One of the nomads trades.</p>
+    <h4>Happenings</h4>
+    <p>A minute or two after you land, and every few minutes after that, something happens:</p>
+    <ul><li><b>☄ Meteor shower</b> — stones streak down nearby. Chip each meteorite for ore, crystal and sometimes a relic.</li><li><b>⬣ Crash landing</b> — a ship comes down hard. Loot its two crates before the scavengers arrive.</li><li><b>☠ Apex predator</b> — a huge, named hunter comes for you. Its trophy is Legendary or Mythic gear, biomatter and a Codex entry.</li><li><b>⚔ Camp under attack</b> — raiders hit the nomad camp. Drive them off for the elder's thanks.</li><li><b>ϟ Lightning storm</b> — the air thickens and lightning strikes around you. Step away from ground that starts to glow, then collect the fulgurite the strikes leave behind.</li></ul>
     <h4>Travelers</h4>
     <p>People of every species roam between the sites. <b>Xenobiologists</b> pay for species you've catalogued on their world, <b>hunters</b> buy biomatter at 1.5×, <b>prospectors</b> point you to finds, <b>pilgrims</b> share lore and sometimes a Precursor clue, and <b>wandering traders</b> sell gear. Each helps once per landing.</p>` },
+  { id: 'bars', title: 'Bars & crew stories', html: () => `
+    <p>Every station bar has a different night every ten minutes of play.</p>
+    <ul><li><b>Drinks</b> — three on the menu, each a bonus for 15 minutes (ship damage, speed, personal damage, health, shield regeneration or loot quality). One at a time.</li><li><b>Table talk</b> — buy a round once a night for a real tip: a trade run with actual prices, two undiscovered stars, or a Precursor clue.</li><li><b>Burnout</b> — dice for credits. Roll as often as you dare; the highest total wins and past 15 you burn out. The house rolls to 12. Five hands a night.</li><li><b>A favour</b> — one patron has a job that pays 35% over the board, plus gear.</li></ul>
+    <h4>Crew stories</h4>
+    <p>Everyone who signs on is carrying something. At 10, 25 and 40% trust they'll tell you a chapter of it: open <b>Crew</b> and choose <b>Hear them out</b>. The first two chapters set the crew a goal; the third is a showdown marked on the galaxy map, which doesn't use up a contract slot. Finish it and they're <b>loyal</b> for good: full trust and double their ship bonus. Each finished story also goes in the Codex. If you abandon the showdown you can pick up the trail again.</p>
+    <p class="muted">Trust grows with field XP, and with checking in aboard your ship.</p>` },
   { id: 'galaxy', title: 'Living galaxy: war & events', html: () => `
     <p>The galaxy moves on every ten minutes of play (a war day), whether you're watching or not.</p>
     <h4>War fronts</h4>

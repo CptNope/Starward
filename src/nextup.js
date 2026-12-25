@@ -13,6 +13,8 @@ import { riftState } from './rift.js';
 import { POI } from './pois.js';
 import { KINDS } from './travelers.js';
 import { questLine } from './camps.js';
+import { HAPPENINGS } from './happenings.js';
+import { stage, storyOf, goalText } from './crew-stories.js';
 
 const ly = d => d < 0.1 ? 'here' : d.toFixed(1) + ' ly';
 const minutes = (p, e) => {
@@ -56,6 +58,8 @@ export function suggestions(game) {
       const o = open.reduce((a, b) => a.pos.distanceTo(me) < b.pos.distanceTo(me) ? a : b);
       add(46, POI[o.kind].mark, o.kind === 'forage' ? 'Harvest ' + o.name : POI[o.kind].label, `${Math.round(o.pos.distanceTo(me))} m · ${open.length} to explore here`, POI[o.kind].color);
     }
+    const H = foot.happening;
+    if (H && !H.over && H.label) { const T = HAPPENINGS[H.type]; add(96, T.mark, T.name, H.label, T.color); }
     const q = foot.campQuest, camp = env.camp;
     if (camp?.pos) {
       const d = Math.round(camp.pos.distanceTo(me));
@@ -117,6 +121,12 @@ export function suggestions(game) {
 
   const open = (P.orders?.list || []).filter(o => !o.done).sort((a, b) => b.got / b.need - a.got / a.need)[0];
   if (open) add(34 + 20 * open.got / open.need, '◇', `Order: ${orderText(open)}`, `${open.got}/${open.need} · ${minutesLeft(P)} min left`, '#ffd34d');
+
+  // One crew story at a time: someone waiting to talk beats a chapter in progress.
+  const tales = P.crew.map(c => ({ c, st: stage(P, c) }));
+  const wait = tales.find(t => ['ready', 'offer', 'lost'].includes(t.st)), going = tales.find(t => t.st === 'active');
+  if (wait) add(49, '☺', `${wait.c.name} wants a word`, 'Open Crew to hear their story', '#ffd34d');
+  else if (going) add(25 + 15 * going.c.story.got / going.c.story.need, '☺', `${going.c.name}: ${storyOf(going.c).title}`, `${goalText(going.c.story.kind, going.c.story.need)} · ${going.c.story.got}/${going.c.story.need}`, '#ffd34d');
 
   if (P.skillPoints) add(55, '★', `${P.skillPoints} skill point${P.skillPoints > 1 ? 's' : ''} to spend`, 'Press K', '#ffd34d');
 

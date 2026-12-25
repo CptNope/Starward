@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased — Bars and crew stories
+
+### Station bars
+- Three drinks a night, each a 15-minute bonus. One at a time.
+- Table talk: once a night, buy a real tip (a trade run at live prices, two undiscovered stars, or a Precursor clue).
+- Burnout, a push-your-luck dice game for credits: five hands a night, tuned to about even for the best strategy.
+- One patron a night has a favour that pays 35% over the mission board, plus gear.
+
+### Crew stories
+- Each of the eight crew roles has its own three-chapter story, unlocked at 10, 25 and 40% trust from the Crew page.
+- The last chapter is a showdown on the galaxy map. Finishing it makes that crew member loyal: full trust, double ship bonus and a new Codex collection, Crew stories finished.
+- Next up shows when someone wants to talk and how a chapter is going.
+- New `tests/cantina.mjs` and `tests/cantina-test.py`.
+
+## Unreleased — Happenings on the surface
+
+- Something happens a minute or two after you land, then every 2.5–4 minutes, while you're on foot:
+  - **Meteor shower:** 4–6 stones land nearby. Chip each for ore, crystal and sometimes a relic.
+  - **Crash landing:** a ship comes down 70–150 m away with two crates (one locked). Pirate scavengers arrive after 14 seconds.
+  - **Apex predator:** a huge, named predator (e.g. *Vondsond the Quiet Death*) with five times the health hunts you. It drops Legendary or Mythic gear, biomatter and credits, and goes in a new Codex collection, Apex predators slain.
+  - **Camp under attack:** four raiders hit the nomad camp. Clear them for credits, XP and a chance of gear.
+  - **Lightning storm:** 75 seconds of thick air and telegraphed strikes. Standing on a strike hurts. Strikes leave fulgurite to collect for crystal.
+- Running happenings show in Next up and as a HUD marker.
+- New `tests/happenings-test.py`.
+
 ## Unreleased — Pets, nomad camps and background life
 
 ### Pets
