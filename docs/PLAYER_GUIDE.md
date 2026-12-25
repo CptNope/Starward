@@ -317,6 +317,22 @@ It drifts in turns and leaves the ground over a crest. You can shoot while ridin
 - **Dust runs:** start at the green arch near the pad and ride the gates in order. Each medal pays once per world, and a better medal pays the difference. Every surface gold adds 3% to the skimmer's top speed, up to 15%.
 - **Starglass:** lines of glowing shards on every world. Each pays a little, and collecting them all pays a bonus and two Void Crystals. They grow back after up to two hours of play.
 
+### Fishing
+
+Every world has up to three pools, marked **≈**, and each cavern has one more. One is already marked when you land, and you'll spot the others as you explore.
+
+1. Stand at the edge and press **E** to cast. Moving stops you.
+2. Wait. When the float goes under, press **E** within about a second.
+3. Hold **E**, **Space** or fire to reel. Let go when the fish runs, or the line snaps. Don't let it go slack for long, or the fish gets away.
+
+| What to do with it | What you get |
+| --- | --- |
+| Cook it | Full health and a bonus for 15 minutes. It stacks with a bar drink. Rarer fish give a bigger bonus. |
+| Sell it | Credits, more for rare and heavy fish |
+| Let it go | XP |
+
+Each world has five fish found nowhere else, plus a **legendary** one that bites only after you've caught the other five. Caverns have three of their own, including a legend. A first catch counts toward the Xenobiologist track. A pool goes quiet after six catches and recovers within half an hour of play. Being attacked makes you drop the line.
+
 ### Caverns
 
 Every landing has one cave mouth, marked **◗** on the HUD and radar. Walk up and press **E** to climb down. Each world's cavern keeps the same shape for good: an entrance, several halls and side chambers joined by tunnels, and a heart chamber at the bottom.

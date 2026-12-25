@@ -10,6 +10,7 @@ import { cultureWord } from './gen/names.js';
 import { genItem } from './gen/items.js';
 import { buildPoi } from './pois.js';
 import { strandedSpec } from './travelers.js';
+import { buildPool } from './fishing.js';
 import { mineralState } from './exploration.js';
 import { record } from './career.js';
 import { Q } from './quality.js';
@@ -82,6 +83,8 @@ function populate(env, game, r) {
   sides.forEach((o, i) => i % 2 ? pack(critter, o, 3, 30 + i) : pack(warden, o, r.int(1, 2), 30 + i));
   pack(critter, heart, 2, 50);
   if (!log.heart) env.actors.push({ kind: 'creature', seed: warden.seed, plan: 'beast', level: level + 1, team: 'h', aggro: 13, alpha: true, guardian: true, name: warden.name, temper: 'predator', scale: 1.35, pack: 7, pos: new THREE.Vector3(heart.x + Math.cos(plan.heading) * 7, 0, heart.z + Math.sin(plan.heading) * 7) });
+  const pr = new RNG(hashInts(env.planet.seed, 6071)), wide = [...deep].sort((a, b) => b.r - a.r)[0], ps = plan.spot(pr, wide, 5.5, 5.2) || plan.spot(pr, heart, 6, 5.2);
+  if (ps) env.pois.push({ kind: 'pool', x: ps.x, z: ps.z, seed: pr.int(1, 1e9), n: 'c' });
   if (r.chance(.35) && !log.rescued) { const s = plan.spot(r, r.pick(sides.length ? sides : deep), 3); if (s) env.actors.push({ ...strandedSpec(game.U, r, level, v(s)), lost: true }); }
 }
 
@@ -191,6 +194,7 @@ function buildCavern(scene, env, r) {
   const rope = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, top - foot, 5), litMat({ color: 0xc8b48a })); rope.position.set(ex, (top + foot) / 2, ez); scene.add(rope);
 
   for (const p of env.pois) {
+    if (p.kind === 'pool') { buildPool(scene, p, plan.floor, env.glow); continue; }
     buildPoi(scene, p, plan.floor(p.x, p.z), []);
     if (p.used && ['fungus', 'heart'].includes(p.kind)) (p.stone || p.mesh).visible = false;
   }

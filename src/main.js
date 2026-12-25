@@ -34,6 +34,7 @@ import { SpaceMode } from './space.js';
 import { OnFootMode } from './onfoot.js';
 import { makeCabin, cabinBlock } from './cabin.js';
 import { makeGroundEnv } from './ground.js';
+import { digest } from './fishing.js';
 import { makeConcourse } from './concourse.js';
 import { makeCavernEnv } from './cavern.js';
 import { makeInteriorEnv } from './interior.js';
@@ -871,7 +872,7 @@ class Game {
         if (current === this.mode) current.update(dt);
         const second = Math.floor(this.player.time);
         this.player.time += dt;
-        if (Math.floor(this.player.time)!==second && !this.jumping && !ui.modal) { tickRoutes(this); this.worldTick(); this.ordersTick(); if (soberUp(this.player)) { this.statsChanged(); ui.toast('Your drink has worn off', '#9fd8ff'); } ui.nextUp(); }
+        if (Math.floor(this.player.time)!==second && !this.jumping && !ui.modal) { tickRoutes(this); this.worldTick(); this.ordersTick(); if (digest(this.player)) { this.statsChanged(); ui.toast('Your meal has worn off', '#9fd8ff'); } if (soberUp(this.player)) { this.statsChanged(); ui.toast('Your drink has worn off', '#9fd8ff'); } ui.nextUp(); }
         this.saveTimer -= dt; if (this.saveTimer <= 0) { this.saveTimer = 90; this.save(false); }
       }
       if (ui.crewView) ui.crewView.draw(dt);

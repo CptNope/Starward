@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — Fishing
+
+- Up to three fishing pools on every world, and one in every cavern. Cast, strike when the float goes under, and reel without snapping the line. Works on keyboard, mouse, gamepad and touch.
+- Five fish and a legendary for each world, and three more underground. The legend bites only after you've caught the rest.
+- Cook a catch for health and a 15-minute bonus, sell it, or let it go for XP.
+- A catch card with a portrait of each fish, a Codex collection for legends, a captain's order and Next up entries.
+- New `tests/fishing.mjs` and `tests/fishing-test.py`.
+
 ## Unreleased — Walk the station
 
 - Every station now has a walkable concourse. Choose Walk the station while docked.

@@ -16,6 +16,8 @@ import { questLine } from './camps.js';
 import { HAPPENINGS } from './happenings.js';
 import { caveLog, caveKey } from './cavern.js';
 import { runLimits } from './skimmer.js';
+import { roster } from './fishing.js';
+import { caught } from './fishing-rules.js';
 import { SPACE_KINDS, isLogged } from './spacelife.js';
 import { CURIOS } from './curios.js';
 import { limits, MEDALS } from './races.js';
@@ -64,7 +66,7 @@ export function suggestions(game) {
   if (foot?.env?.roster) {
     const env = foot.env, logged = env.roster.filter(sp => P.xeno?.[sp.key]).length;
     if (logged < env.roster.length) add(52, '◎', `Species here: ${logged}/${env.roster.length} catalogued`, 'Get within 14 m of an animal to log it', '#9fe8b0');
-    const me = foot.me.pos, open = (env.pois || []).filter(o => o.pos && !o.used && !['spring', 'cave', 'heart'].includes(o.kind));
+    const me = foot.me.pos, open = (env.pois || []).filter(o => o.pos && !o.used && !['spring', 'cave', 'heart', 'pool'].includes(o.kind));
     const cave = (env.pois || []).find(o => o.kind === 'cave' && o.pos), heart = (env.pois || []).find(o => o.kind === 'heart' && !o.used);
     if (cave && !caveLog(P, caveKey(env.sys, env.planet)).heart) add(45, '◗', 'Cavern below', `${Math.round(cave.pos.distanceTo(me))} m · a heartstone waits at the bottom`, '#ffc26a');
     if (heart) add(60, '❖', 'Find the heartstone', foot.actors.some(a => a.guardian && a.alive) ? 'Something large sleeps beside it' : 'The guardian is down. Take it', '#ffc26a');
@@ -75,6 +77,8 @@ export function suggestions(game) {
     const won = P.runs?.[foot.run?.key]?.medal || 0, glass = foot.glass?.list.filter(o => !o.got).length;
     if (foot.run && won < 3) add(34, '◠', foot.run.name, `${won ? MEDALS[won] + ' held · ' : ''}Gold in ${runLimits(foot.run.length).gold.toFixed(0)} s on the skimmer`, '#7dffb0');
     if (glass) add(20, '✦', 'Starglass', `${glass} of ${foot.glass.list.length} left on this world`, '#ffd98a');
+    const pool = (env.pois || []).filter(o => o.kind === 'pool' && o.pos).sort((a, b) => a.pos.distanceTo(me) - b.pos.distanceTo(me))[0];
+    if (pool) { const all = roster(env), left = all.filter(f => !caught(P, f)); if (left.length) add(left.length === 1 ? 44 : 22, '≈', left.length === 1 ? `${left[0].name} is in this water` : 'Fishing pool', `${Math.round(pool.pos.distanceTo(me))} m · ${all.length - left.length}/${all.length} caught`, '#7fd8ff'); }
     const H = foot.happening;
     if (H && !H.over && H.label) { const T = HAPPENINGS[H.type]; add(96, T.mark, T.name, H.label, T.color); }
     const q = foot.campQuest, camp = env.camp;

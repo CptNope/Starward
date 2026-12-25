@@ -60,6 +60,7 @@ export function skillMods(p) {
   }
   // A bar drink, until it wears off.
   if (p.drink && (p.time || 0) < p.drink.until) m[p.drink.stat] = (m[p.drink.stat] || 0) + p.drink.v;
+  if (p.meal && (p.time || 0) < p.meal.until) m[p.meal.stat] = (m[p.meal.stat] || 0) + p.meal.v;
   return m;
 }
 

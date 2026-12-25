@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mat, glowSprite as glow } from './models.js';
 import { COMMODITIES } from './gen/items.js';
 import { useCave } from './cavern.js';
+import { cast } from './fishing.js';
 
 export const FLORA = {
   desert: ['Dune lantern', 0xffb35a], ice: ['Frostbell', 0x8fe8ff], jungle: ['Glowcap', 0x7dff8a], volcanic: ['Emberroot', 0xff6a3a],
@@ -19,6 +20,8 @@ export const POI = {
   cairn: { mark: '⌂', color: '#ffd34d', weight: 1.1, label: 'Read the survey cairn' },
   // One on every landing: the way down to the cavern.
   cave: { mark: '◗', color: '#ffc26a', weight: 0, label: 'Climb down into the cavern' },
+  // Fishing: a few on each world and one below it.
+  pool: { mark: '≈', color: '#7fd8ff', weight: 0, label: 'Cast a line' },
   // These live in caverns.
   heart: { mark: '❖', color: '#ffc26a', weight: 0, label: 'Take the heartstone' },
   fungus: { mark: '❀', color: '#8dff9a', weight: 0, label: 'Harvest the cave bloom' },
@@ -147,6 +150,7 @@ export function usePoi(mode, p) {
     return g.ui.toast('Rested at the spring · health and shields restored', '#6ad5ff');
   }
   if (p.kind === 'cave') return g.enterCavern(mode);
+  if (p.kind === 'pool') return cast(mode, p);
   if (['heart', 'fungus', 'fossil', 'mural'].includes(p.kind)) return useCave(mode, p);
   if (p.used) return;
   p.used = true;

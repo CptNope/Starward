@@ -5,6 +5,7 @@ import { campKit, raidCover } from './compound.js';
 import { propTransform, rockCover, stemCover, columnCover, coverGrid } from './cover.js';
 import { outcrop } from './outcrops.js';
 import { specimen, understory } from './understory.js';
+import { placePools, buildPool, water as poolColor } from './fishing.js';
 import { groundMaterial, waterSurface, surfaceShadows } from './strata.js';
 import { buildVista } from './vistas.js';
 import { buildRuin } from './ruins.js';
@@ -288,6 +289,13 @@ export function makeGroundEnv(game, sys, planet, site = null) {
       const p = { kind: 'cave', x: mouths[0].x, z: mouths[0].z, seed: caveRng.int(1, 1e9), revealed: true };
       occupied.push({ x: p.x, z: p.z, r: 6 });
       buildPoi(scene, p, height(p.x, p.z), boxes);
+      env.pois.push(p);
+    }
+    // Still water, somewhere level.
+    const poolRng = stream('pools');
+    for (const p of placePools(poolRng, 3, () => freeSpot(poolRng, 35, 8), height)) {
+      occupied.push({ x: p.x, z: p.z, r: 6 });
+      buildPool(scene, p, height, poolColor(env));
       env.pois.push(p);
     }
     const permanent = boxes.length;
