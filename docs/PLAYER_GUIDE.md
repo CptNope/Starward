@@ -285,7 +285,7 @@ Each landing has around a dozen places to explore, marked on your radar and HUD 
 
 | Place | What it does |
 |---|---|
-| ❀ Plants | Harvest for rations, medical supplies or biomatter. |
+| ❀ Plants | Harvest for rations, medical supplies or biomatter, and often a seed. |
 | ⬣ Escape pod | A sealed supply locker, and sometimes a survivor to rescue. |
 | ◍ Nest | Eggs worth biomatter and sometimes a relic, but the parents come back. |
 | ◬ Monolith | Restores you, grants XP and can give a Precursor clue. |
@@ -809,9 +809,30 @@ Walk inside to escape ambient exposure. Enemies can still enter. Press **E**, co
 | Field shelter | 2 | 4 | Protected interior and 12 storage slots |
 | Cargo vault | 2 | 2 | Expand storage to 48 slots |
 | Solar array | 3 | 2 | Double indoor shield recovery and power a drill |
+| Grow beds | 3 | 2 | Requires solar. Six beds for growing seeds |
 | Ore drill | 4 | 4 | Requires solar. Collect one ore per 90 seconds of play, up to eight |
 
 The drill runs while you travel and stops when the hopper fills. Stored items stay on the planet through death, hull changes and reloads. Open Bases to locate the system. Fly to the marked planet, open its survey and choose **Land near my base**. To move house, empty the locker and collect the hopper before confirming dismantling. You get the construction parts back. Construction ore and uncollected drill output are lost.
+
+### Grow beds
+
+Every world has three plants of its own and a fourth in its cavern. Harvest ❀ plants and cave blooms to find their seeds. The first one you pick on a world always gives a seed.
+
+Walk up to a bed and press **E** to plant, water or harvest. Beds keep growing while you travel, and **Next up** tells you when something is ready.
+
+| Rarity | Grows in | Where it comes from |
+|---|---:|---|
+| Common | 8 min | The wild |
+| Uncommon | 13 min | The wild, caverns and crossing |
+| Rare | 20 min | The wild and crossing |
+| Legendary | 30 min | Crossing only |
+
+- **Water** a plant once to take a quarter off the time it has left. Crew posted at the base water whatever you plant.
+- **Cook** a ripe plant for a bonus that lasts 30 minutes, twice as long as a fish. Only one meal counts at a time.
+- **Sell** it for credits. Whether you cook or sell, you keep the seed.
+- **Cross** it with a different ripe plant to breed a hybrid seed. The plant you started from is used up and the other stays in its bed. The same pair always makes the same hybrid. It's at least as rare as its better parent, sometimes a step rarer, and more often so when the parents come from different worlds.
+
+Your pouch holds 18 kinds of seed. Dismantling a base puts its plants back in the pouch as seeds while there's room. The Codex keeps track of plants grown and hybrids bred.
 
 ### Crew posts and settlement resupply
 

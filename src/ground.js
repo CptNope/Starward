@@ -32,6 +32,7 @@ import { townsFor } from './settlements.js';
 import { buildTown } from './settlement-art.js';
 import { baseAt, baseFloor, inside } from './bases.js';
 import { baseWatch } from './base-watch.js';
+import { gardenView } from './garden.js';
 import { buildShelter } from './base-art.js';
 import { retire } from './loadout.js';
 import { dressLanding, buildLedges } from './landing.js';
@@ -224,6 +225,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
       weather(mode);
       water?.update(mode.time);
       env.watch.update(dt);
+      if (env.garden && Math.hypot(pos.x-env.base.x,pos.z-env.base.z)<60) env.garden.update(dt,env.base);
       for (const update of terminals) update(dt,pos);
     };
     env.dispose = () => {
@@ -325,6 +327,7 @@ export function makeGroundEnv(game, sys, planet, site = null) {
       if (env.shelter) retire(env.shelter);
       boxes.length = permanent;
       env.shelter = env.base ? buildShelter(scene,env.base,boxes) : null;
+      env.garden = env.base?.garden ? gardenView(env.shelter,env.base,game) : null;
       env.watch.sync();
     };
     env.refreshBase();

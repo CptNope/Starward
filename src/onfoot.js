@@ -43,6 +43,7 @@ import { swimStep, swimPose, reefPrompt, useReef, reefMarks, reefBlips, endReef 
 import { placeTitan, updateTitan, titanTargets, titanAims, titanPrompt, useTitan, hopOff, titanShake, titanMark, endTitan, angry } from './titans.js';
 import { updateFishing, stopFishing, fishingPrompt, swimPools } from './fishing.js';
 import { placeSkimmer, updateSkimmer, rideStep, riderPose, mount, dismount, mountable, callSkimmer, rideHud, rideMarks, glassBlips } from './skimmer.js';
+import { gardenPrompt, useBed } from './garden.js';
 import { neutralMind, provoke, scanWildlife, creatureDrop, poiInteract, poiBlips, poiMarkers, usePoint, angryParent, wakeSurvivor } from './wilds.js';
 import { TEMPERS } from './fauna.js';
 import { travelerTitle, strandedSpec } from './travelers.js';
@@ -851,6 +852,8 @@ export class OnFootMode {
     if (fallen && this.game.player.inventory.some(it => it.kind === 'medkit'))
       return { type: 'revive', a: fallen, label: 'Revive ' + fallen.npc.name + ' · 1 medkit' };
     if (this.exit && p.distanceTo(this.exit.pos) < this.exit.r) return { type: 'exit', label: this.exit.label };
+    const bed = gardenPrompt(this);
+    if (bed) return bed;
     if (this.env.sheltered?.(p)) return { type: 'base', label: 'Base storage and upgrades' };
     if (this.env.towns) {
       const local = localInteraction(this);
@@ -884,6 +887,7 @@ export class OnFootMode {
     else if (it.type === 'dismount') dismount(this);
     else if (it.type === 'sabotage') beginSabotage(this,it.device);
     else if (it.type === 'exit') this.env.onExit(this);
+    else if (it.type === 'bed') useBed(this, it.i);
     else if (it.type === 'base') g.ui.openMenu('bases');
     else if (it.type === 'revive') rescue(this, it.a);
     else if (it.type === 'dispatch' || it.type === 'supplier' || it.type === 'fieldwork') useLocal(this, it);

@@ -1,6 +1,7 @@
 // Caverns: every landing has a cave mouth. Inside are species that live nowhere else, veins,
 // caches and old things, and at the bottom a heartstone with something large asleep beside it.
 // A cavern keeps its shape for good. What's in it comes back after two hours of play.
+import { wildSeed } from './garden.js';
 import * as THREE from 'three';
 import { RNG, hashInts, clamp } from './rng.js';
 import { planCavern } from './cavern-plan.js';
@@ -108,7 +109,7 @@ export function useCave(mode, p) {
   if (p.kind === 'fungus') {
     const got = g.addCargo('bio', r.int(1, 3));
     if (!got) return;
-    p.mesh.visible = false; g.addXP(6 + lvl, null); g.ui.toast(`Harvested cave bloom · +${got} Xeno Biomatter`, '#8dff9a');
+    p.mesh.visible = false; g.addXP(6 + lvl, null); g.ui.toast(`Harvested cave bloom · +${got} Xeno Biomatter${wildSeed(mode, true)}`, '#8dff9a');
   } else if (p.kind === 'fossil') {
     const cr = 70 + lvl * 28; g.addCredits(cr, 'fossil record'); g.addXP(20 + lvl * 5, null);
     g.ui.toast(r.pick(['Something enormous, curled up as if asleep', 'It had wings, and nowhere down here to fly', 'Hundreds of small ones, all facing the same way', 'The bones are older than the planet’s oceans']), '#e8dcc0', { milestone: true });

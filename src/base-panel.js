@@ -4,13 +4,15 @@ import { cargoUsed, shipStats } from './player.js';
 import { PACK_LIMIT } from './refit.js';
 import { retire } from './loadout.js';
 import { operator, posts, shipment, changePost, launch, freeStock, freightStatus, manifest as cargoList } from './base-duty.js';
+import { gardenHTML } from './garden.js';
+import { ripeCount } from './garden-rules.js';
 import { modules, capacity, stored, affordable, inside, inspectSite, suggestSite, baseAction, hopper } from './bases.js';
 
 const cost = m => m.parts+' parts · '+m.ore+' Raw Ore';
 const button = (action,value,label,disabled=false,cls='') =>
   `<button data-a="${action}" data-v="${value}" class="${cls}" ${disabled ? 'disabled' : ''}>${label}</button>`;
 const buildButton = (id,p,b) => {
-  const m = modules[id], locked = id === 'drill' && !b.solar;
+  const m = modules[id], locked = ['drill','garden'].includes(id) && !b.solar;
   return `<div class="base-row"><div><b>${m.name}</b><div class="muted small">${id==='drill' && operator(p,b)?.posting.job==='engineer' ? 'Engineer · 1 Raw Ore per 60 seconds of play, up to 8' : m.effect}</div></div>
     ${b[id] ? '<span class="up">Online</span>' : button('upgrade',id,locked ? 'Needs solar' : cost(m),locked || !affordable(p,m))}</div>`;
 };
@@ -61,13 +63,13 @@ export function basesPage(game,esc) {
   const resources = `<span class="muted">${p.parts||0} parts · ${p.cargo.ore||0} Raw Ore available</span>`;
   const network = Object.values(p.bases||{}).map(a =>
     `<div class="base-row"><div><b>${esc(a.name)}</b> · ${esc(U.systems[a.system].name)}
-    <div class="muted small">${stored(a)} / ${capacity(a)} stored${a.drill ? ' · '+hopper(a,p.time,operator(p,a))+' / 8 ore ready' : ''}</div>${networkStatus(p,a,esc)}</div>
+    <div class="muted small">${stored(a)} / ${capacity(a)} stored${a.drill ? ' · '+hopper(a,p.time,operator(p,a))+' / 8 ore ready' : ''}${ripeCount(a,p.time) ? ' · <span class="up">'+ripeCount(a,p.time)+' to harvest</span>' : ''}</div>${networkStatus(p,a,esc)}</div>
     ${a===b ? '<span class="up">Here</span>' : button('mapto',a.system,'Map')}</div>`).join('');
   if (!here) {
     const local = b ? `<h3>${esc(b.name)} · ${Math.round(Math.hypot(mode.me.pos.x-b.x,mode.me.pos.z-b.z))} m</h3>
       <p>Walk inside to access storage and modules. The entrance faces ${['south','east','north','west'][b.turn]}.</p>
       ${button('routebase','',mode.trackBase ? 'Resume local guidance' : 'Track my base',false,'primary')}` :
-      `<h3>Field shelter · ${cost(modules.shelter)}</h3><p>${modules.shelter.effect}. Build one per planet. Expand with a vault, rooftop solar and an ore drill.</p>
+      `<h3>Field shelter · ${cost(modules.shelter)}</h3><p>${modules.shelter.effect}. Build one per planet. Expand with a vault, rooftop solar, grow beds and an ore drill.</p>
        <p>${resources}</p><p class="muted">Refine two Raw Ore into one part at the cabin fabricator. Find a clear, level site away from landing pads, trails and settlements.</p>
        ${ground ? button('site','start','Preview placement',false,'primary') : '<p class="gold">Land and finish touchdown to build.</p>'}`;
     return `<div class="base-grid"><section>${local}</section><section><h3>My bases</h3>${network || '<p class="muted">No bases built yet</p>'}
@@ -79,8 +81,9 @@ export function basesPage(game,esc) {
     <h3>${esc(b.name)} · Sheltered</h3>${resources}
     ${dutyPanel(p,b,esc)}
     <h3>Modules</h3>
-    ${['vault','solar','drill'].map(id=>buildButton(id,p,b)).join('')}
+    ${['vault','solar','garden','drill'].map(id=>buildButton(id,p,b)).join('')}
     ${b.drill ? '<div class="base-row">Hopper · '+ready+' / 8'+button('collect','','Collect ore',!ready || cargoUsed(p)>=shipStats(p).cargo)+'</div>' : ''}
+    ${gardenHTML(p,b,esc)}
     <p class="muted small">Each item or unit takes one slot. Max moves as much as fits. Changes save immediately.</p>
     ${button('scrapbase','',lock || 'Dismantle…',!!lock)}
     </section><section><h3>Base storage · ${stored(b)} / ${capacity(b)}</h3>${manifest(p,b,false,esc)}
@@ -191,10 +194,10 @@ export const baseHandlers = {
   routebase() { const m = this.game.mode; m.trackSupplier=null; m.trackBase = !m.trackBase; this.close(); },
   store(v) { apply(this,'store',v); },
   take(v) { apply(this,'take',v); },
-  upgrade(v) { if (['vault','solar','drill'].includes(v)) apply(this,v); },
+  upgrade(v) { if (['vault','solar','garden','drill'].includes(v)) apply(this,v); },
   collect() { apply(this,'collect'); },
   scrapbase() {
-    this.dialog('Dismantle this base?', '', 'Recover all construction parts. Raw Ore and any uncollected drill output will be lost.', [
+    this.dialog('Dismantle this base?', '', 'Recover all construction parts. Raw Ore and any uncollected drill output will be lost. Seeds from the grow beds go back in your pouch.', [
       { label:'Cancel',fn:()=>this.openMenu('bases') },
       { label:'Dismantle',fn:()=>apply(this,'remove') },
     ]);

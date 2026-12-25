@@ -39,6 +39,7 @@ Made by **[Jeremy Anderson Tech](https://jeremyanderson.tech/)**
 - **Fly between sky isles.** Ride an updraft above the clouds, open your glider and hop from isle to isle to the crown. Or hold on to the serpent.
 - **Dive a reef.** Drop through a blue hole into a sea full of fish, ride a ray, rob the clams and bring up the great pearl before your air runs out.
 - **Meet a titan.** Some worlds have a creature 30 metres tall walking the horizon. Study it, climb onto its back, or break its knees and strike its heart.
+- **Keep a garden.** Bring seeds home from every world, grow them at your base and cross them into hybrids nobody has seen.
 - **Go fishing.** Pools on every world and under it, with fish found nowhere else and a legend in each. Cook them, sell them or let them go.
 - **Ride the skimmer.** A hover bike waits on every world. Boost across the dunes, race the dust runs and sweep up lines of starglass.
 - **Go underground.** Every landing has a cavern below it, with its own creatures, glowing blooms, fossils, painted walls and a guarded heartstone at the bottom.
