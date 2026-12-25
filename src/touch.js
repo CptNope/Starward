@@ -40,7 +40,7 @@ export class Touch {
   refreshVisible() { this.el.style.display = this.active && this.game.mode && !this.game.mode.death && !this.game.ui.modal ? '' : 'none'; }
   setMode(m) {
     const kind = this.game.mode?.kind;
-    this.mode = kind === 'cabin' ? 'cabin' : m === 'foot' ? 'foot' : 'space';
+    this.mode = kind === 'cabin' || kind === 'concourse' ? 'cabin' : m === 'foot' ? 'foot' : 'space';
     this.el.querySelector('[data-t=cabin]').hidden = kind !== 'ground' && kind !== 'space';
     const box = this.el.querySelector('#tbtns');
     box.innerHTML = LAYOUT[this.mode].map(([id, label, , big]) => `<button data-b="${id}" class="${big || ''}">${label}</button>`).join('');

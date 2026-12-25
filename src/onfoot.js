@@ -939,7 +939,7 @@ export class OnFootMode {
     const local = this.env.towns ? localTarget(this) : null;
     ui.footHud({
       decoy: decoyStatus(this),
-      destination: squadWarning(this) || (this.env.sheltered?.(me.pos) ? 'Sheltered' + (this.env.base.solar ? ' · Shield recovery ×2' : '') : local?.hud),
+      destination: this.env.objective?.() || squadWarning(this) || (this.env.sheltered?.(me.pos) ? 'Sheltered' + (this.env.base.solar ? ' · Shield recovery ×2' : '') : local?.hud),
       hp: me.hp / ps.hpMax, shield: me.shield / ps.pShieldMax, hpTxt: `${Math.ceil(Math.max(0, me.hp))}/${Math.round(ps.hpMax)}`, shieldTxt: `${Math.ceil(me.shield)}/${Math.round(ps.pShieldMax)}`,
       weapon: this.env.home ? this.env.room(me.pos.z) : w ? w.name : 'Unarmed', tier: w ? w.tier : 0, ammo: w ? (this.reloading > 0 ? 'Reloading…' : `${w._mag ?? w.weapon.mag} / ${w.weapon.mag}`) : '',
       team: this.party.length ? orders[this.order] + ' · ' + this.party.map(a => a.alive ? Math.ceil(100 * a.hp / a.hpMax) + '%' : 'DOWN').join(' / ') : '',

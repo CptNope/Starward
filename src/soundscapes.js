@@ -72,6 +72,9 @@ export function soundscapeMix(m) {
       for (const site of env.sites) if (site.kind==='ruins')
         add('ruins',.19*clamp(1-distance(pos,site)/62)*level,.82,cutoff,balance(m,site));
     }
+  } else if (m.kind==='concourse') {
+    add('vent',.09,.9); add('port',.13,.92,5200);
+    for (const s of env.plan.shops) if (!s.shut) { const near=clamp(1-distance(m.me.pos,s)/11); add(s.id==='workshop'?'workshop':'bazaar',(s.id==='bar'?.24:.13)*near,1,1500+6500*near,balance(m,s)); }
   } else if (m.kind==='cavern') {
     add('vent',.13,.42,420);
   } else if (m.kind==='cabin' || m.kind==='interior') {

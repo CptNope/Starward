@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — Walk the station
+
+- Every station now has a walkable concourse. Choose Walk the station while docked.
+- A counter with a shopkeeper for each service, all working on foot. Pirate stations look and feel different.
+- About twenty people from across the galaxy walking, sitting and talking. You can talk to or hire them.
+- **Errands:** deliver a parcel, find something lost or ask around. A new one every half hour of play.
+- **Rockfall**, a playable arcade cabinet with a record to beat on every station.
+- A notice board, vending machine, musician, mascot, plaque and a great window showing the real system outside.
+- Two new Codex collections, a captain's order and Next up entries.
+- New `tests/concourse.mjs` and `tests/concourse-test.py`.
+
 ## Unreleased — The skimmer
 
 - A rideable hover bike waits by your ship on every world. It boosts, hops, drifts and takes off over crests, on keyboard, gamepad and touch. X calls it from anywhere.

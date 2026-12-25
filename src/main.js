@@ -34,6 +34,7 @@ import { SpaceMode } from './space.js';
 import { OnFootMode } from './onfoot.js';
 import { makeCabin, cabinBlock } from './cabin.js';
 import { makeGroundEnv } from './ground.js';
+import { makeConcourse } from './concourse.js';
 import { makeCavernEnv } from './cavern.js';
 import { makeInteriorEnv } from './interior.js';
 import { planetTexture, nebulaTexture, starfield, glowSprite, litMat, texJobs } from './models.js';
@@ -569,6 +570,27 @@ class Game {
     if (this.mode !== f || f.kind !== 'cavern') return;
     this.fadeSeat();
     this.popFoot(f);
+    this.save(false);
+  }
+  // Off the ship and onto the station deck. The station menu is the way in and the way back.
+  walkStation() {
+    const ui = this.ui, m = this.mode;
+    if (ui.modal !== 'station' || !m || m.kind !== 'space' || ui.stationMode !== m || this.jumping) return;
+    const station = ui.station;
+    ui.close();
+    m.savePlayerShip();
+    m.player.vel.set(0, 0, 0); m.player.throttle = 0;
+    this.pushFoot(makeConcourse(this, m, station));
+    this.fadeSeat();
+  }
+  leaveConcourse(f, tab = 'market') {
+    if (this.mode !== f || f.kind !== 'concourse') return;
+    const { station } = f.env;
+    this.ui.close();
+    this.fadeSeat();
+    const space = this.popFoot(f);
+    this.ui.sel = null;
+    this.ui.openStation(station, space, tab);
     this.save(false);
   }
   pushFoot(env) {

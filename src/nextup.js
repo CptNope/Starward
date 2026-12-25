@@ -53,6 +53,12 @@ export function suggestions(game) {
     add(id === P.systemId ? 80 : 24, '◉', id === P.systemId ? 'Void Rift gate in this system' : 'Void Rift at ' + U.systems[id].name, `${ly(d)} · best tier ${riftState(P).best}`, '#b98bff', id);
   }
 
+  const deck = game.mode?.kind === 'concourse' ? game.mode.env : null;
+  if (deck) {
+    const e = deck.errand;
+    if (!e.paid) add(e.on ? 92 : 70, '!', e.on ? deck.objective() : `${deck.folk.giver.name} needs a hand`, e.on ? 'On this concourse' : 'Near the dock gate', '#ffd34d');
+    if (!P.arcade?.[P.systemId + '/' + deck.station.id]) add(40, '▲', 'Beat the Rockfall record', 'The purple cabinet by the shops', '#ff8ae0');
+  }
   // On a planet: species still to log, places to explore, people to meet.
   const foot = ['ground', 'cavern'].includes(game.mode?.kind) ? game.mode : null;
   if (foot?.env?.roster) {
