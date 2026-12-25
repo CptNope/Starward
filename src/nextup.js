@@ -14,6 +14,9 @@ import { POI } from './pois.js';
 import { KINDS } from './travelers.js';
 import { questLine } from './camps.js';
 import { HAPPENINGS } from './happenings.js';
+import { SPACE_KINDS, isLogged } from './spacelife.js';
+import { CURIOS } from './curios.js';
+import { limits, MEDALS } from './races.js';
 import { stage, storyOf, goalText } from './crew-stories.js';
 
 const ly = d => d < 0.1 ? 'here' : d.toFixed(1) + ' ly';
@@ -39,7 +42,7 @@ export function suggestions(game) {
     if (ring) {
       const near = U.systems.reduce((a, b) => Math.hypot(b.x - ring.x, b.y - ring.y) < Math.hypot(a.x - ring.x, a.y - ring.y) ? b : a);
       const d = dist(here, U.systems[ring.id]);
-      add(ring.exact ? 48 - d : 26, '◬', `Precursor beacon ${trail(P).found.length + 1}/${BEACONS}`,
+      add(ring.exact ? Math.max(36, 48 - d) : 36, '◬', `Precursor beacon ${trail(P).found.length + 1}/${BEACONS}`,
         ring.exact ? `At ${U.systems[ring.id].name} · ${ly(d)}` : `Within ${ring.radius} ly of ${near.name} · scan anomalies to narrow it`, '#7ff3ff', ring.exact ? ring.id : near.id);
     }
   }
@@ -129,6 +132,18 @@ export function suggestions(game) {
   else if (going) add(25 + 15 * going.c.story.got / going.c.story.need, '☺', `${going.c.name}: ${storyOf(going.c).title}`, `${goalText(going.c.story.kind, going.c.story.need)} · ${going.c.story.got}/${going.c.story.need}`, '#ffd34d');
 
   if (P.skillPoints) add(55, '★', `${P.skillPoints} skill point${P.skillPoints > 1 ? 's' : ''} to spend`, 'Press K', '#ffd34d');
+
+  // Open space: unlogged animals, things adrift, then the local race. Only the first of these
+  // ranks high, so they never crowd out the longer trails.
+  if (game.mode?.kind === 'space' && mode.life && !mode.rift) {
+    const me = mode.player.pos, km = d => (d / 1000).toFixed(1) + ' km';
+    const h = mode.life.herds.filter(x => x.kind !== 'lurker' && !isLogged(P, x)).sort((a, b) => a.d - b.d)[0];
+    if (h) add(47, '◎', 'Unknown life signs', `${SPACE_KINDS[h.kind].label} · ${km(h.d)} · scan it with E`, h.T.color, P.systemId);
+    const adrift = mode.curios.filter(c => !c.taken).sort((a, b) => a.pos.distanceTo(me) - b.pos.distanceTo(me));
+    if (adrift.length) add(h ? 14 : 43, CURIOS[adrift[0].kind].mark, CURIOS[adrift[0].kind].label, `${km(adrift[0].pos.distanceTo(me))} · ${adrift.length} adrift in this system`, CURIOS[adrift[0].kind].color, P.systemId);
+    const won = P.races?.[P.systemId]?.medal || 0;
+    if (mode.race && won < 3) add(h || adrift.length ? 13 : 38, '◯', mode.race.name, `${won ? MEDALS[won] + ' held · ' : ''}Gold in ${limits(mode.race.length, mode.player.st.speed).gold.toFixed(0)} s`, '#7dffb0', P.systemId);
+  }
 
   // Unvisited worlds in this system, new biomes first.
   if (game.mode?.kind === 'space') {

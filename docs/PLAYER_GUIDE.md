@@ -12,6 +12,7 @@
 4. [Weapons](#weapons)
 5. [Boarding and capturing ships](#boarding-and-capturing-ships)
 6. [Signals and events](#signals-and-events)
+    - [Life in open space](#life-in-open-space)
     - [Planet life and the wilds](#planet-life-and-the-wilds)
     - [Bars and crew stories](#bars-and-crew-stories)
     - [Living galaxy: war and events](#living-galaxy-war-and-events)
@@ -210,6 +211,36 @@ Every system has **unknown signals**, shown as purple **?** markers and radar do
 | Battle | Two factions at war fighting it out. Watch, pick a side, or loot what is left. |
 
 Signals aren't saved: every visit to a system rolls new ones.
+
+## Life in open space
+
+Every system has its own species between the worlds. Follow a **Life signs** marker, fly close and press **E** to scan it (3 seconds). It counts toward the Xenobiologist track. Each herd then has one gift per visit.
+
+| Creature | What it does |
+| --- | --- |
+| Leviathan | Shield and energy recharge within 700 m. Ride its wake to restore both, plus 35% hull. It sometimes carries a Precursor clue. |
+| Void jelly | Sheds 2–4 Xeno Biomatter. |
+| Star ray | Keep pace with the flock for 10 seconds for XP and full energy. |
+| Spark shoal | Drops 2–4 Void Crystals. |
+| Lurker | Nests in dangerous systems and attacks within 1.3 km. You can lock on to it. Clearing the nest pays a bounty and sometimes a relic. |
+
+### Things adrift
+
+Three to five curios drift in each system. New ones arrive every two hours of play. Fly within 330 m and press **E**.
+
+| Curio | What you get |
+| --- | --- |
+| Survey probe | Credits, and one undiscovered star added to your map |
+| Cold wreck | Parts, sometimes cargo or gear |
+| Monument | XP and a Precursor clue |
+| Message buoy | A message from someone, and XP |
+| Smuggler cache | Good gear and credits. Outside your home system it may be a trap. |
+| Space reef | 3–5 Xeno Biomatter |
+| Comet | 2–4 Void Crystals |
+
+### Ring races
+
+About two thirds of systems have a course around their first world. Fly through the green gate to start, then take the gates in order. Cruise drive ends the run. Medal times are set for your own hull, so any ship can win gold. Each medal pays once per course, and a better medal pays the difference.
 
 ## Planet life and the wilds
 

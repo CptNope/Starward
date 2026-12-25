@@ -43,6 +43,9 @@ export function stars(p, id) {
   return t.step ? Math.max(0, Math.floor((count(p, id) - t.goals[2]) / t.step)) : 0;
 }
 
+const SPACE_NAMES = { leviathan: 'Leviathan', jelly: 'Void jelly', ray: 'Star ray', shoal: 'Spark shoal', lurker: 'Lurker' };
+const CURIO_NAMES = { probe: 'Survey probe', wreck: 'Cold wreck', monument: 'Monument', buoy: 'Message buoy', cache: 'Smuggler cache', reef: 'Space reef', comet: 'Comet' };
+
 // ---------------- Codex ----------------
 // Collections to fill. Each finished collection is worth two renown stars.
 export const codex = {
@@ -55,6 +58,9 @@ export const codex = {
   aces: { name: 'Aces brought down', goal: 5, label: id => id },
   fronts: { name: 'Fronts you helped decide', goal: 3, label: id => id },
   apex: { name: 'Apex predators slain', goal: 5, label: id => id },
+  spacelife: { name: 'Deep-space creatures', of: () => Object.keys(SPACE_NAMES), label: id => SPACE_NAMES[id] },
+  curios: { name: 'Things found adrift', of: () => Object.keys(CURIO_NAMES), label: id => CURIO_NAMES[id] },
+  races: { name: 'Ring race golds', goal: 5, label: id => id },
   crew: { name: 'Crew stories finished', goal: 4, label: id => id },
 };
 

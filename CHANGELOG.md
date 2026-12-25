@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — Life in open space
+
+- **Space creatures:** every system has two to four species of its own in open space: leviathans, void jellies, star rays, spark shoals and, in dangerous systems, lurkers. Scan them for the Xenobiologist track. Each peaceful herd has a gift.
+- **Lurkers** wake within 1.3 km, bite and peel away. Targeting, lead markers and missiles work on them. Clearing a nest pays a bounty.
+- **Curios:** three to five things adrift in every system (probe, wreck, monument, message buoy, smuggler cache, reef, comet), refreshed every two hours of play.
+- **Ring races** in about two thirds of systems, with bronze, silver and gold times set for your own hull. Each medal pays once per course.
+- Three new Codex collections, two new captain's orders, and Next up entries for all of it.
+- **Fixed:** flying up to an open Void Rift gate froze the game, because the gate had no on-screen prompt.
+- New `tests/space-life-test.py`.
+
 ## Unreleased — Bars and crew stories
 
 ### Station bars

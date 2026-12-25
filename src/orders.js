@@ -15,7 +15,9 @@ export const ORDERS = {
   mine: { text: n => `Break ${n} asteroids`, range: [8, 14] },
   jump: { text: n => `Visit ${n} different star systems`, range: [3, 5] },
   hunt: { text: n => `Hunt ${n} alien creatures`, range: [4, 8] },
-  forage: { text: n => `Explore ${n} points of interest on planets`, range: [3, 6] },
+  drift: { text: n => `Investigate ${n} things adrift in space`, range: [2, 4] },
+  race: { text: n => `Finish ${n} ring race${n > 1 ? 's' : ''} with a medal`, range: [1, 2] },
+  forage: { text: n => `Explore ${n} points of interest`, range: [3, 6] },
 };
 
 export const period = p => Math.floor((p.time || 0) / ORDER_PERIOD);
