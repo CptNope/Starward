@@ -44,7 +44,7 @@ Made by **[Jeremy Anderson Tech](https://jeremyanderson.tech/)**
 - **Ride the skimmer.** A hover bike waits on every world. Boost across the dunes, race the dust runs and sweep up lines of starglass.
 - **Go underground.** Every landing has a cavern below it, with its own creatures, glowing blooms, fossils, painted walls and a guarded heartstone at the bottom.
 - **Land on living worlds.** Eight biomes with their own terrain, weather, landmarks and hazards. Walk into **settlements** with contract halls, clinics, bazaars and supplier kiosks, earn standing in each town, explore ruins and raider compounds, mine seams and open relic vaults.
-- **Build a base.** Put a walk-in shelter on any planet, with storage, rooftop solar and an ore drill. Post a crew member there and run **courier supply routes** to nearby settlements.
+- **Build a base.** Put a walk-in shelter on any planet, with storage, rooftop solar, grow beds and an ore drill. Post a crew member there and run **courier supply routes** to nearby settlements.
 - **Walk your ship.** Every player hull has its own deck, from the Wayfarer's furnished cockpit, crew quarters and fabricator to a dreadnought's reactor hall. Landing gear, ramps and machinery move, and you can paint the hull and light the cabin.
 - **Fight on foot, or don't.** Sneak past guards, take them down silently, plant decoys and sabotage relays. Enemy squads flank, ambush and radio for help, commanders fire telegraphed volleys, and wildlife hunts in packs. Board and **capture ships**, or scrap them for salvage.
 - **Lead a crew.** Hire crew with faces, voices and moods. They eat, rest and work aboard, talk with you, fly as wingmen or join your away team with gear and orders.
@@ -57,6 +57,8 @@ Made by **[Jeremy Anderson Tech](https://jeremyanderson.tech/)**
 | ![A titan walking a desert world](docs/images/titan.jpg) | ![The view from a titan's back](docs/images/titan-back.jpg) |
 | ![A sunken wreck on a reef](docs/images/reef.jpg) | ![A giant singing overhead in the deep](docs/images/reef-giant.jpg) |
 | ![A cavern below the surface](docs/images/cavern.jpg) | ![Walking a station's concourse](docs/images/concourse.jpg) |
+| ![Gliding between sky isles](docs/images/sky-glide.jpg) | ![Holding on to a sky serpent](docs/images/sky-serpent.jpg) |
+| ![Grow beds in a base](docs/images/garden.jpg) | ![A ripe plant, ready to cook, sell or cross](docs/images/garden-card.jpg) |
 | ![A dust run on the skimmer](docs/images/skimmer.jpg) | ![Fishing a pool on an ocean world](docs/images/fishing.jpg) |
 | ![Void jellies drifting past the ship](docs/images/space-life.jpg) | ![The survey checklist for a world](docs/images/world-survey.jpg) |
 | ![Flying from the Wayfarer's cockpit](docs/images/wayfarer-cockpit.jpg) | ![A misty valley on a grassland world](docs/images/valley-mist.jpg) |
