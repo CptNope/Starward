@@ -186,6 +186,7 @@ export function suggestions(game) {
 
   const call = mode?.kind === 'space' && mode.encounter;
   if (call && !call.over && call.told) add(97, '📡', `${call.s.name} is hailing you`, 'Press E within 900 m to answer', call.S.color, P.systemId);
+  if (mode?.kind === 'space' && mode.ark && !mode.ark.log.done && !mode.rift) add(mode.ark.inside ? 90 : 48, '⬢', mode.ark.inside ? `Inside the ${mode.ark.name}` : `Ark adrift: the ${mode.ark.name}`, mode.ark.fire ? 'Get out!' : mode.ark.inside ? 'Reach the reactor and break its clamps' : `${(mode.ark.root.position.distanceTo(mode.player.pos) / 1000).toFixed(1)} km · fly inside and take its reactor`, '#ffb45a', P.systemId);
   // Open space: unlogged animals, things adrift, then the local race. Only the first of these
   // ranks high, so they never crowd out the longer trails.
   if (game.mode?.kind === 'space' && mode.life && !mode.rift) {

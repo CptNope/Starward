@@ -33,6 +33,7 @@ Made by **[Jeremy Anderson Tech](https://jeremyanderson.tech/)**
 - **Serve a flag, make enemies.** Enlist with a faction and climb from Recruit to Admiral. Pilots who beat you, and aces who get away, come back as rivals who hunt you down.
 - **Meet the locals.** Every world has its own alien ecology: herds that bolt, critters that scatter, territorial brutes, pack hunters and the odd colossus. Catalogue species for bounties, hunt for biomatter, tame a pet that follows you between worlds, take jobs from nomad camps, ride out meteor showers, lightning storms and apex predators, explore pods, nests, monoliths and springs, and meet travelers of every species.
 - **Find life between the stars.** Leviathans, void jellies, star rays and spark shoals drift through every system, and lurkers nest in the dangerous ones. Probes, wrecks, monuments, message buoys, reefs and comets wait to be found, and most systems have a ring race to win.
+- **Fly through a dead ark.** Thread the blades and bulkheads of a colony ship five kilometres long, tear out its reactor and outrun the fire to the far end.
 - **Answer the call.** Captains fly up and hail you: refugees, smugglers, customs, defectors, duellists, a ship that asks riddles. Every one is a choice, and they remember it.
 - **Walk the stations.** Step off your ship onto a busy concourse with working shops, locals from every species, errands, an arcade cabinet and a window on the system.
 - **Master a world.** Every planet has a survey of things to do, from its wildlife to its deepest cavern. Finish the list for a big reward.
@@ -58,6 +59,7 @@ Made by **[Jeremy Anderson Tech](https://jeremyanderson.tech/)**
 | ![A titan walking a desert world](docs/images/titan.jpg) | ![The view from a titan's back](docs/images/titan-back.jpg) |
 | ![A sunken wreck on a reef](docs/images/reef.jpg) | ![A giant singing overhead in the deep](docs/images/reef-giant.jpg) |
 | ![A cavern below the surface](docs/images/cavern.jpg) | ![Walking a station's concourse](docs/images/concourse.jpg) |
+| ![A colony ark adrift, with its habitat wheels](docs/images/ark.jpg) | ![Outrunning the reactor fire through an ark](docs/images/ark-fire.jpg) |
 | ![Turning mirrors to steer a beam of light in a temple](docs/images/temple-light.jpg) | ![The star vault at the end of a temple](docs/images/temple-vault.jpg) |
 | ![Gliding between sky isles](docs/images/sky-glide.jpg) | ![Holding on to a sky serpent](docs/images/sky-serpent.jpg) |
 | ![Grow beds in a base](docs/images/garden.jpg) | ![A ripe plant, ready to cook, sell or cross](docs/images/garden-card.jpg) |

@@ -240,7 +240,7 @@ Three to five curios drift in each system. New ones arrive every two hours of pl
 
 ### Hails
 
-A minute or two after you arrive in a system, and every three to five minutes after that, a ship flies up and hails you. Fly within 900 m and press **E** to answer. They wait two and a half minutes. Nobody hails you in a fight, at a dock, in cruise or during a race.
+A minute or two after you arrive in a system, and every three to five minutes after that, a ship flies up and hails you. Fly within 900 m and press **E** to answer. They wait two and a half minutes. Nobody hails you in a fight, at a dock, in cruise, inside an ark or during a race.
 
 | Who | What it's about |
 | --- | --- |
@@ -258,6 +258,27 @@ A minute or two after you arrive in a system, and every three to five minutes af
 | Pilgrim ship | A bell, XP and sometimes a Precursor clue |
 
 People remember you. Someone you helped may return at least twenty minutes of play later with a gift. Someone you robbed or betrayed may return with two gunmen.
+
+### Arks
+
+Dead colony ships, more than five kilometres long, and hollow from end to end. The home system always has one adrift, and about two in five other systems do. Look for **⬢ Ark** within 16 km, or in Next up. A new one drifts in every two hours of play.
+
+**Going in.** Fly through the lit ring at either end. Cruise and outside fire can't reach you in there, and your wing waits outside. Thirteen gates stand in the way, six before the reactor and seven after it:
+
+| Gate | How to pass |
+|---|---|
+| Bulkhead | One round hole, rimmed in green. It's rarely in the middle. |
+| Blades | Two or three arms turning slowly. Go between them, away from the hub. |
+| Shutter | Opens and closes every five seconds or so. The rim is green while it's safe. |
+| Slot | A long gap that turns. The middle is always open. |
+
+Hitting one bounces you back and costs a little shield. The **Gate** marker shows where to aim.
+
+**The reactor.** Four clamps hold it, and they shoot back. Break them all, fly up to it and press **E**.
+
+**Getting out.** Four seconds later it blows, and fire runs down the tunnel both ways. Its speed is a share of your own hull's, so a freighter has the same chance as a scout. If it catches you it burns your shield and most of your hull, but never the whole ship. Leave by either end.
+
+**What it pays.** Credits, up to half as much again for the distance you keep from the fire, plus parts, XP and a good item. Twelve green canisters along the tunnel each give a part and credits, with a bonus for all of them. Somebody aboard also left a note.
 
 ### Ring races
 

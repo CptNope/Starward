@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased — Precursor temples
+## Unreleased — Arks and temples
+
+### Arks
+
+- Dead colony ships more than five kilometres long, adrift at home and in about two in five other systems. Fly inside.
+- Thirteen gates to thread: offset bulkheads, spinning blades, shutters and turning slots.
+- Break four clamps to free the reactor, then outrun the fire to either end. The fire's speed is set by your own hull, so every ship has a fair chance.
+- Pay goes up with the distance you keep from the fire. Twelve canisters to collect, and a note from somebody aboard.
+- A Codex collection, a captain's order and Next up entries.
+- New `tests/arks.mjs` and `tests/arks-test.py`, which flies the whole run in four hulls with the real controls.
+
+### Precursor temples
 
 - About half of all worlds have a **temple**: a stone gate, three sealed halls and a vault of stars. Nothing in there fights you.
 - Four kinds of puzzle: steer a beam with mirrors, repeat the pillars' song, cross a floor that isn't all there, and line up dials that turn each other.

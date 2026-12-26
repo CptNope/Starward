@@ -23,6 +23,7 @@ import { placeGate, updateRift } from './rift.js';
 import { frontAt, frontLabel } from './war.js';
 import { buildLife, updateLife, lifeInteract, giveGift, SPACE_KINDS, SCAN_TIME, isLogged } from './spacelife.js';
 import { placeCurios, updateCurios, curioNear, useCurio, CURIOS } from './curios.js';
+import { placeArk, updateArk, arkTargets, arkInteract, grabCore, arkText, arkMarks, arkEpilogue } from './ark.js';
 import { placeRace, updateRace } from './races.js';
 import { startEncounter, SCENE_IDS, updateEncounter, answerable, answer, flyVisitor } from './encounters.js';
 
@@ -231,7 +232,7 @@ export class SpaceMode {
     startEvent(this);
     if (this.arrival.type === 'warp') this.hunters();
     this.precursorSites();
-    buildLife(this); placeCurios(this); placeRace(this);
+    buildLife(this); placeCurios(this); placeRace(this); placeArk(this);
     spawnWingmen(this, Ship);
     for (let i = this.rng.int(1, 3); i > 0; i--) spawnSignal(this, false);
     this.signalTimer = this.rng.range(60, 110);
@@ -382,6 +383,9 @@ export class SpaceMode {
   canHit(owner, t) {
     if (!owner || owner === t) return false;
     if (t.truce > this.time && owner.truce > this.time) return false;
+    // The hull is between you and everyone outside it.
+    if (this.ark?.inside && t.isPlayer && !owner.arkPart) return false;
+    if (owner.arkPart) return !!t.isPlayer;
     if (t.rock) return !!(owner.isPlayer || owner.ally);
     if (owner.isPlayer) return !t.ally;
     if (owner.ally) return !t.isPlayer && !t.ally;
@@ -496,20 +500,20 @@ export class SpaceMode {
       this.collideBodies(s, dt);
     }
     for (const st of this.stations) if (st.spin) st.mesh.rotation.y += st.spin * dt; // habitat rings turn slowly
-    this.proj.update(dt, this.rocks.length || this.life?.beasts.length ? this.ships.concat(this.rocks, this.life?.beasts || []) : this.ships);
+    this.proj.update(dt, this.rocks.length || this.life?.beasts.length || this.ark?.inside ? this.ships.concat(this.rocks, this.life?.beasts || [], arkTargets(this)) : this.ships);
     this.ships = this.ships.filter(s => s.alive || s.isPlayer);
     if (this.rocks.length && this.rocks.some(r => !r.alive)) this.rocks = this.rocks.filter(r => r.alive);
     updateRocks(this, dt);
     updateSignals(this, dt);
     updateEvent(this, dt);
-    this.raceStep(dt);
+    this.raceStep(dt); updateArk(this, dt);
     if (this.riftGate) this.riftGate.ring.rotation.z += dt * 0.3;
     if (this.rift) {
       const out = updateRift(this, dt);
       if (out === 'cleared') g.riftCleared(this); else if (out === 'exit') g.riftExit(this);
       this.updateCrates(dt); this.updateCamera(dt); this.updateHud(); return;
     }
-    updateLife(this, dt); updateCurios(this, dt); updateEncounter(this, dt);
+    updateLife(this, dt); updateCurios(this, dt); updateEncounter(this, dt); arkEpilogue(this, dt);
     this.signalTimer -= dt;
     if (this.signalTimer <= 0) { this.signalTimer = this.rng.range(70, 130); if (this.signals.filter(s => !s.resolved).length < 3) spawnSignal(this, true); }
     this.updateCrates(dt);
@@ -663,7 +667,7 @@ export class SpaceMode {
     return out;
   }
   // Everything the targeting computer can lock: ships plus any lurkers that are awake.
-  foes() { const b = this.life?.beasts; return b?.length && !this.rift ? this.ships.concat(b.filter(x => x.alive && x.state !== 'idle')) : this.ships; }
+  foes() { if (this.ark?.inside) return arkTargets(this, 640); const b = this.life?.beasts; return b?.length && !this.rift ? this.ships.concat(b.filter(x => x.alive && x.state !== 'idle')) : this.ships; }
   nearestHostile(d) {
     let best = null, bd = d;
     for (const s of this.foes()) { if (s.isPlayer || s.ally || !s.alive || s.disabled || !this.isHostileToPlayer(s)) continue; const x = s.pos.distanceTo(this.player.pos); if (x < bd) { bd = x; best = s; } }
@@ -708,6 +712,7 @@ export class SpaceMode {
   }
   findInteract() {
     const p = this.player;
+    if (this.ark?.inside) return arkInteract(this);
     for (const st of this.stations) if (st.pos.distanceTo(p.pos) < st.radius + 260) return { type: 'dock', st };
     if (!this.rift && answerable(this)) return { type: 'answer' };
     for (const sig of this.signals) if (sig.mesh && sig.pos.distanceTo(p.pos) < (sig.beacon ? 400 : 320)) return { type: 'scan', sig };
@@ -740,6 +745,7 @@ export class SpaceMode {
     } else if (it.type === 'hail') g.ui.hail(this, it.ship);
     else if (it.type === 'rift') g.riftGateDialog(this);
     else if (it.type === 'answer') answer(this);
+    else if (it.type === 'ark') grabCore(this);
     else if (it.type === 'curio') useCurio(this, it.c);
     else if (it.type === 'gift') giveGift(this, it.h);
     else if (it.type === 'life') { this.lifeScan = { h: it.h, t: 0 }; g.audio.ui(); }
@@ -951,8 +957,8 @@ export class SpaceMode {
     const ui = this.game.ui, p = this.player;
     const it = this.interactTarget;
     const prompts = { dock: (x) => `E · Dock at ${x.st.data.name}`, board: (x) => `E · ${x.ship.derelict ? 'Explore' : 'Board'} ${x.ship.name}`, hail: (x) => `E · Hail ${x.ship.name}`, land: (x) => `L · Land on ${x.pl.data.name}`, approach: (x) => `Fly closer to land on ${x.pl.data.name} · ${Math.max(0, Math.round((x.pl.pos.distanceTo(p.pos) - x.pl.radius - LAND_RANGE) / 10) * 10)} m`, scan: () => 'E · Scan anomaly',
-      answer: () => `E · Answer ${this.encounter.s.name}`, rift: () => 'E · Enter the Void Rift', curio: (x) => `E · ${CURIOS[x.c.kind].verb}`, life: (x) => `E · Scan the ${SPACE_KINDS[x.h.kind].label.toLowerCase()}`, gift: (x) => `E · ${x.h.T.gift}` };
-    ui.prompt(this.descent ? `Descending to ${this.descent.pl.data.name}…` : this.jumpSpool ? `Jump drive spooling… ${Math.ceil(this.jumpSpool.t)}` : this.scan ? `Scanning anomaly… ${Math.min(99, Math.round(this.scan.t / 5 * 100))}%` : this.lifeScan ? `Scanning… ${Math.min(99, Math.round(this.lifeScan.t / SCAN_TIME * 100))}%` : this.race?.at >= 0 && (!it || it.type === 'approach' || it.type === 'land') ? `Gate ${this.race.at + 1}/${this.race.gates.length} · ${this.race.t.toFixed(1)} s` : it ? prompts[it.type]?.(it) : null);
+      answer: () => `E · Answer ${this.encounter.s.name}`, rift: () => 'E · Enter the Void Rift', ark: () => 'E · Tear the reactor loose', curio: (x) => `E · ${CURIOS[x.c.kind].verb}`, life: (x) => `E · Scan the ${SPACE_KINDS[x.h.kind].label.toLowerCase()}`, gift: (x) => `E · ${x.h.T.gift}` };
+    ui.prompt(this.ark?.inside && !it && !this.jumpSpool ? arkText(this) : this.descent ? `Descending to ${this.descent.pl.data.name}…` : this.jumpSpool ? `Jump drive spooling… ${Math.ceil(this.jumpSpool.t)}` : this.scan ? `Scanning anomaly… ${Math.min(99, Math.round(this.scan.t / 5 * 100))}%` : this.lifeScan ? `Scanning… ${Math.min(99, Math.round(this.lifeScan.t / SCAN_TIME * 100))}%` : this.race?.at >= 0 && (!it || it.type === 'approach' || it.type === 'land') ? `Gate ${this.race.at + 1}/${this.race.gates.length} · ${this.race.t.toFixed(1)} s` : it ? prompts[it.type]?.(it) : null);
     ui.spaceHud({
       hull: p.hull / p.st.hullMax, shield: p.shield / p.st.shieldMax, energy: p.energy / p.st.energyMax,
       hullTxt: `${Math.ceil(p.hull)}/${Math.round(p.st.hullMax)}`, shieldTxt: `${Math.ceil(p.shield)}/${Math.round(p.st.shieldMax)}`,
@@ -1011,12 +1017,15 @@ export class SpaceMode {
       const me = this.game.player;
       for (const h of this.life?.herds || []) if (h.kind !== 'lurker' && h.d < 9000 && (!isLogged(me, h) || h.d < 3500)) marks.push({ name: isLogged(me, h) ? h.sp.name : 'Life signs', d: h.d, s: this.project(h.pos), c: h.T.color });
       for (const c of this.curios || []) { const d = c.pos.distanceTo(p.pos); if (!c.taken && (d < 7000 || c.marked)) marks.push({ name: CURIOS[c.kind].mark + ' ' + CURIOS[c.kind].label, d, s: this.project(c.pos), c: CURIOS[c.kind].color }); }
+      for (const k of arkMarks(this)) marks.push({ ...k, s: this.project(k.pos) });
       const e = this.encounter; if (e && !e.over && e.s.alive) marks.push({ name: '📡 ' + e.s.name, d: e.s.pos.distanceTo(p.pos), s: this.project(e.s.pos), c: e.S.color });
       if (this.duel) marks.push({ name: '⚔ Duel', d: this.duel.s.pos.distanceTo(p.pos), s: this.project(this.duel.s.pos), c: '#ff9f6b' });
       if (this.guarding?.v.alive) marks.push({ name: '◈ Protect ' + this.guarding.name, d: this.guarding.v.pos.distanceTo(p.pos), s: this.project(this.guarding.v.pos), c: '#7ee08a' });
       if (this.race) { const at = this.race.pts[Math.max(0, this.race.at)], d = at.distanceTo(p.pos); if (this.race.at >= 0 || d < 9000) marks.push({ name: this.race.at >= 0 ? '◯ Gate ' + (this.race.at + 1) : '◯ Ring race', d, s: this.project(at), c: '#7dffb0' }); }
     }
     if (this.front && this.battleAt && this.ships.some(s => s.alive && s.warSide)) marks.push({ name: '⚔ Front line', d: this.battleAt.distanceTo(p.pos), s: this.project(this.battleAt), c: '#ffb05a' });
+    // Nothing outside shows through the hull.
+    if (this.ark?.inside) { marks.length = 0; for (const k of arkMarks(this)) marks.push({ ...k, s: this.project(k.pos) }); }
     ui.navMarkers(marks);
   }
   project(pos) {
