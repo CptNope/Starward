@@ -25,6 +25,7 @@ export const ORDERS = {
   fish: { text: n => `Catch ${n} fish`, range: [2, 4] },
   dive: { text: () => 'Bring up a great pearl from a reef', range: [1, 1] },
   soar: { text: () => 'Take a skystone from the crown of a sky', range: [1, 1] },
+  temple: { text: () => 'Open the star vault of a temple', range: [1, 1] },
   delve: { text: n => `Reach the heart of ${n} cavern${n > 1 ? 's' : ''}`, range: [1, 2] },
   grow: { text: n => `Harvest ${n} plant${n > 1 ? 's' : ''} from a base garden`, range: [1, 3] },
   forage: { text: n => `Explore ${n} points of interest`, range: [3, 6] },

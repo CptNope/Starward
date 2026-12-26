@@ -302,9 +302,9 @@ export class UI {
     if (this.last.top === key + this.game.mode?.kind) return; this.last.top = key + this.game.mode?.kind;
     const sys = this.game.U.systems[P.systemId];
     const env=this.game.mode?.env;
-    const place=this.mode==='foot' && ['ground', 'cavern', 'reef', 'sky'].includes(env?.type);
+    const place=this.mode==='foot' && ['ground', 'cavern', 'reef', 'sky', 'temple'].includes(env?.type);
     if(place) {
-      $('#tl').innerHTML=`<div class="world">${esc(sys.name)} &nbsp; / &nbsp; ${env.type==='cavern' ? 'Cavern' : env.type==='reef' ? 'Reef' : env.type==='sky' ? 'Sky isles' : esc(env.biome.name)}</div>
+      $('#tl').innerHTML=`<div class="world">${esc(sys.name)} &nbsp; / &nbsp; ${env.type==='cavern' ? 'Cavern' : env.type==='reef' ? 'Reef' : env.type==='sky' ? 'Sky isles' : env.type==='temple' ? 'Temple' : esc(env.biome.name)}</div>
         <div class="sys">${esc(env.planet.name)}</div>
         <div class="journey">LV ${P.level} &nbsp; · &nbsp; ${fmt(P.credits)} cr${P.skillPoints?' &nbsp; · &nbsp; '+P.skillPoints+' SP':''}</div>
         <div class="xpbar"><i style="width:${Math.min(100,P.xp/xpForLevel(P.level)*100)}%"></i></div>`;

@@ -61,6 +61,10 @@ with sync_playwright() as pw:
       go(sysId); const q=meet('mechanic'); for(let i=0;i<3200&&!q.over;i++) step(1); return {hostile,left:q.over,calm:!m.isHostileToPlayer(q.s)}; }""")
     assert all(res.values()), res
 
+    # A battered ship can still duel: it doesn't lose the stake before a shot is fired.
+    res = page.evaluate("""()=>{ go(sysId); stock(); const e=meet('duellist'); m.player.hull=m.player.st.hullMax*.2; const h=m.player.hull; m.doInteract({type:'answer'}); press(0); game.ui.close(); m.player.hit=()=>{}; step(30); const on=!!m.duel?.on; delete m.player.hit; m.player.hull=h; e.s.hit(1e6,'kinetic',{owner:m.player}); step(1); return {on,over:!m.duel,alive:e.s.alive}; }""")
+    assert all(res.values()), res
+
     # Duels: neither side can die, winning pays, losing costs the stake and nothing else.
     res = page.evaluate("""()=>{ const run=win=>{ go(sysId); stock(); const e=meet('duellist'); m.doInteract({type:'answer'}); const cr=P.credits; press(0); game.ui.close(); step(30); const on=!!m.duel?.on, foe=m.target===e.s;
         const h=m.player.hull; if(win) e.s.hit(1e6,'kinetic',{owner:m.player}); else m.player.hit(1e6,'kinetic',{owner:e.s}); const alive=e.s.alive&&m.player.alive; step(1);

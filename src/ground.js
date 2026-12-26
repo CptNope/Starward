@@ -7,6 +7,8 @@ import { outcrop } from './outcrops.js';
 import { specimen, understory } from './understory.js';
 import { buildLift, hasSky } from './sky.js';
 import { buildBlueHole, hasReef } from './reef.js';
+import { buildGate } from './temple.js';
+import { hasTemple } from './temple-plan.js';
 import { placePools, buildPool, water as poolColor } from './fishing.js';
 import { groundMaterial, waterSurface, surfaceShadows } from './strata.js';
 import { buildVista } from './vistas.js';
@@ -320,6 +322,17 @@ export function makeGroundEnv(game, sys, planet, site = null) {
       if (found[0]) {
         const p = { kind: 'lift', x: found[0].x, z: found[0].z, seed: liftRng.int(1, 1e9), revealed: true };
         occupied.push({ x: p.x, z: p.z, r: 7 }); buildLift(scene, p, height, biome); env.pois.push(p);
+      }
+    }
+    // A Precursor temple, on about half of all worlds.
+    if (hasTemple(planet)) {
+      const gateRng = stream('temple'), found = [];
+      for (let i = 0; i < 8; i++) { const s = freeSpot(gateRng, 60, 11); if (s) found.push(s); }
+      const tilt = s => { const h = [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]].map(([x, z]) => height(s.x + x, s.z + z)); return Math.max(...h) - Math.min(...h); };
+      found.sort((a, b) => tilt(a) - tilt(b));
+      if (found[0]) {
+        const p = { kind: 'temple', x: found[0].x, z: found[0].z, seed: gateRng.int(1, 1e9), revealed: true };
+        occupied.push({ x: p.x, z: p.z, r: 9 }); buildGate(scene, p, height, biome, boxes); env.pois.push(p);
       }
     }
     const permanent = boxes.length;

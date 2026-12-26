@@ -1,6 +1,7 @@
 // Captain's log "Next up": a short, always-current list of things worth doing from where you
 // are. It reads the game state only; nothing here changes the save.
 import { skyLog, skyKey, skyTally } from './sky.js';
+import { templeLog, templeKey, goal } from './temple.js';
 import { BEDS, ripeCount } from './garden-rules.js';
 import { surveyNow } from './world-survey.js';
 import { titanLine, angry } from './titans.js';
@@ -68,6 +69,7 @@ export function suggestions(game) {
   }
   const S = surveyNow(game);
   if (S && !S.mastered && S.next) add(S.of - S.n <= 2 ? 57 : 30, '☑', `World survey: ${S.n}/${S.of}`, S.next.label, '#ffd98a');
+  if (game.mode?.kind === 'temple') add(72, '◈', goal(game.mode.env, game.mode), 'Stuck? Ask for help at the sealed door', '#7ff3ff');
   if (game.mode?.kind === 'sky') {
     const env = game.mode.env, [n, of] = skyTally(P, env), left = env.rings.filter(o => !o.got).length;
     if (!env.stone.taken) add(66, '❖', 'Take the skystone', 'Follow the updrafts to the highest isle', '#bfe8ff');
@@ -90,12 +92,14 @@ export function suggestions(game) {
   if (foot?.env?.roster) {
     const env = foot.env, logged = env.roster.filter(sp => P.xeno?.[sp.key]).length;
     if (logged < env.roster.length) add(52, '◎', `Species here: ${logged}/${env.roster.length} catalogued`, 'Get within 14 m of an animal to log it', '#9fe8b0');
-    const me = foot.me.pos, open = (env.pois || []).filter(o => o.pos && !o.used && !['spring', 'cave', 'heart', 'pool', 'hole', 'lift'].includes(o.kind));
+    const me = foot.me.pos, open = (env.pois || []).filter(o => o.pos && !o.used && !['spring', 'cave', 'heart', 'pool', 'hole', 'lift', 'temple'].includes(o.kind));
     const cave = (env.pois || []).find(o => o.kind === 'cave' && o.pos), heart = (env.pois || []).find(o => o.kind === 'heart' && !o.used);
     if (cave && !caveLog(P, caveKey(env.sys, env.planet)).heart) add(45, '◗', 'Cavern below', `${Math.round(cave.pos.distanceTo(me))} m · a heartstone waits at the bottom`, '#ffc26a');
     const hole = (env.pois || []).find(o => o.kind === 'hole' && o.pos);
     const lift = (env.pois || []).find(o => o.kind === 'lift' && o.pos);
     if (lift && !skyLog(P, skyKey(env.sys, env.planet)).crown) add(42, '⇧', 'Updraft', `${Math.round(lift.pos.distanceTo(me))} m · isles above the clouds, and a skystone`, '#e8f4ff');
+    const gate = (env.pois || []).find(o => o.kind === 'temple' && o.pos);
+    if (gate && !templeLog(P, templeKey(env.sys, env.planet)).vault) add(44, '◈', 'Precursor temple', `${Math.round(gate.pos.distanceTo(me))} m · three sealed halls and a vault of stars`, '#7ff3ff');
     if (hole && !reefLog(P, reefKey(env.sys, env.planet)).pearl) add(43, '◉', 'Blue hole', `${Math.round(hole.pos.distanceTo(me))} m · a reef and a great pearl below`, '#6ae0ff');
     if (heart) add(60, '❖', 'Find the heartstone', foot.actors.some(a => a.guardian && a.alive) ? 'Something large sleeps beside it' : 'The guardian is down. Take it', '#ffc26a');
     if (open.length) {

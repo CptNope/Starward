@@ -166,7 +166,9 @@ function chase(c) {
 }
 function startDuel(c, stake) {
   c.mode.encounter.over = true;
-  c.mode.duel = { s: c.s, stake, wait: 1.2, hull: c.mode.player.hull, lvl: c.lvl };
+  // Start with a battered hull and your own line drops with it, so nobody loses on the first frame.
+  const p = c.mode.player, yieldAt = Math.min(p.st.hullMax * .3, p.hull * .5);
+  c.mode.duel = { s: c.s, stake, wait: 1.2, hull: p.hull, yieldAt, lvl: c.lvl };
 }
 
 // ---------------- In-system ----------------
@@ -265,7 +267,7 @@ function updateDuel(mode, dt) {
     if ((D.wait -= dt) <= 0) { s.visitor = false; s.aggro.add(p); s.target = p; s.state = 'attack'; mode.target = s; D.on = true; g.ui.toast(`Duel! First to 30% hull yields`, '#ff9f6b', { milestone: true }); }
     return;
   }
-  const won = s.hull <= s.st.hullMax * .3, lost = p.hull <= p.st.hullMax * .3 || s.pos.distanceTo(p.pos) > 6000;
+  const won = s.hull <= s.st.hullMax * .3, lost = p.hull <= D.yieldAt || s.pos.distanceTo(p.pos) > 6000;
   if (!won && !lost) return;
   mode.duel = null;
   s.aggro.clear(); s.target = null; s.truce = p.truce = mode.time + 8; s.visitor = true; leave(mode, [s]);

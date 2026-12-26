@@ -27,6 +27,8 @@ export const POI = {
   hole: { mark: '◉', color: '#6ae0ff', weight: 0, label: 'Dive into the blue hole' },
   // The way up, on worlds with isles above the clouds.
   lift: { mark: '⇧', color: '#e8f4ff', weight: 0, label: 'Ride the updraft' },
+  // A Precursor temple, on about half of all worlds.
+  temple: { mark: '◈', color: '#7ff3ff', weight: 0, label: 'Enter the temple' },
   // These live in caverns.
   heart: { mark: '❖', color: '#ffc26a', weight: 0, label: 'Take the heartstone' },
   fungus: { mark: '❀', color: '#8dff9a', weight: 0, label: 'Harvest the cave bloom' },
@@ -158,6 +160,7 @@ export function usePoi(mode, p) {
   if (p.kind === 'cave') return g.enterCavern(mode);
   if (p.kind === 'hole') return g.enterReef(mode);
   if (p.kind === 'lift') return g.enterSky(mode);
+  if (p.kind === 'temple') return g.enterTemple(mode);
   if (p.kind === 'pool') return cast(mode, p);
   if (['heart', 'fungus', 'fossil', 'mural'].includes(p.kind)) return useCave(mode, p);
   if (p.used) return;
