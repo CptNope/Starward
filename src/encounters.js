@@ -246,7 +246,7 @@ export function updateEncounter(mode, dt) {
   mode.encounterIn = (mode.encounterIn ?? mode.rng.range(75, 130)) - (busy(mode) ? 0 : dt);
   if (mode.encounterIn <= 0) { mode.encounterIn = mode.rng.range(190, 310); startEncounter(mode); }
 }
-const busy = m => !m.player.alive || m.descent || m.duel || m.guarding || m.jumpSpool || m.cruise > .1 || m.race?.at >= 0 || m.enemiesNear(4000) || (m.event && !m.event.over) || m.stations.some(s => s.pos.distanceTo(m.player.pos) < s.radius + 500);
+const busy = m => !m.player.alive || m.descent || m.duel || m.guarding || m.jumpSpool || m.cruise > .1 || m.race?.at >= 0 || m.ark?.inside || m.enemiesNear(4000) || (m.event && !m.event.over) || m.stations.some(s => s.pos.distanceTo(m.player.pos) < s.radius + 500);
 
 // A visitor flies up, matches your speed and waits a few hundred metres off.
 const _t = new THREE.Vector3();

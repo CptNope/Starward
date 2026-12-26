@@ -104,6 +104,7 @@ export function wingTarget(mode, s) {
 }
 export function flyFormation(mode, s, dt) {
   const p = mode.player;
+  if (mode.ark?.inside) { s.throttle = 0; s.boosting = false; return; } // they wait outside
   const want = _w.copy(FORMATION[s.slot % 2]).applyQuaternion(p.quat).add(p.pos);
   const d = want.distanceTo(s.pos);
   if (mode.cruise > 0.3 || d > 3500) { s.pos.copy(want); s.quat.copy(p.quat); s.vel.copy(p.vel); return; }

@@ -61,6 +61,7 @@ export const codex = {
   apex: { name: 'Apex predators slain', goal: 5, label: id => id },
   spacelife: { name: 'Deep-space creatures', of: () => Object.keys(SPACE_NAMES), label: id => SPACE_NAMES[id] },
   curios: { name: 'Things found adrift', of: () => Object.keys(CURIO_NAMES), label: id => CURIO_NAMES[id] },
+  arks: { name: 'Arks escaped', goal: 5, label: id => id },
   races: { name: 'Ring race golds', goal: 5, label: id => id },
   titans: { name: 'Titans met', goal: 6, label: id => id },
   titansdown: { name: 'Titans brought down', goal: 3, label: id => id },
