@@ -36,6 +36,7 @@ Made by **[Jeremy Anderson Tech](https://jeremyanderson.tech/)**
 - **Answer the call.** Captains fly up and hail you: refugees, smugglers, customs, defectors, duellists, a ship that asks riddles. Every one is a choice, and they remember it.
 - **Walk the stations.** Step off your ship onto a busy concourse with working shops, locals from every species, errands, an arcade cabinet and a window on the system.
 - **Master a world.** Every planet has a survey of things to do, from its wildlife to its deepest cavern. Finish the list for a big reward.
+- **Open a temple.** Bend light with mirrors, repeat the song of the pillars, trust the right stones and line up the dials to reach a vault with your own galaxy overhead.
 - **Fly between sky isles.** Ride an updraft above the clouds, open your glider and hop from isle to isle to the crown. Or hold on to the serpent.
 - **Dive a reef.** Drop through a blue hole into a sea full of fish, ride a ray, rob the clams and bring up the great pearl before your air runs out.
 - **Meet a titan.** Some worlds have a creature 30 metres tall walking the horizon. Study it, climb onto its back, or break its knees and strike its heart.
@@ -57,6 +58,7 @@ Made by **[Jeremy Anderson Tech](https://jeremyanderson.tech/)**
 | ![A titan walking a desert world](docs/images/titan.jpg) | ![The view from a titan's back](docs/images/titan-back.jpg) |
 | ![A sunken wreck on a reef](docs/images/reef.jpg) | ![A giant singing overhead in the deep](docs/images/reef-giant.jpg) |
 | ![A cavern below the surface](docs/images/cavern.jpg) | ![Walking a station's concourse](docs/images/concourse.jpg) |
+| ![Turning mirrors to steer a beam of light in a temple](docs/images/temple-light.jpg) | ![The star vault at the end of a temple](docs/images/temple-vault.jpg) |
 | ![Gliding between sky isles](docs/images/sky-glide.jpg) | ![Holding on to a sky serpent](docs/images/sky-serpent.jpg) |
 | ![Grow beds in a base](docs/images/garden.jpg) | ![A ripe plant, ready to cook, sell or cross](docs/images/garden-card.jpg) |
 | ![A dust run on the skimmer](docs/images/skimmer.jpg) | ![Fishing a pool on an ocean world](docs/images/fishing.jpg) |

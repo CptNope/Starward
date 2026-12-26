@@ -325,6 +325,7 @@ Every planet has a checklist of up to a dozen things to do. Open Missions (**J**
 - the cavern's heartstone
 - the reef's great pearl and everything that lives there
 - the skystone and every wind ring
+- the temple's star vault
 - landing three kinds of its fish
 - studying the titan
 - a dust run medal
@@ -332,6 +333,23 @@ Every planet has a checklist of up to a dozen things to do. Open Missions (**J**
 - a job for the nomad camp
 
 Each line pays once and stays finished, even after caverns and reefs refill. Finish them all to master the world for credits, XP and a Legendary or Mythic item.
+
+### Precursor temples
+
+About half of all worlds have a temple, marked **◈**. Press **E** at the gate to go in. You go alone, and nothing in there fights you. Three sealed halls stand in a line, each with one of four puzzles:
+
+| Hall | What to do |
+|---|---|
+| Light | Turn the mirrors until the beam reaches the crystal. Some mirrors are only there to distract you. |
+| Echo | Touch the listening stone, then touch the pillars in the order they played. Three notes, then four, then five. Each pillar has its own colour, sign and note. |
+| Steps | Stand at the edge and watch which stones light up, then cross on those. A false stone puts you back at the edge and does no harm. |
+| Dials | Point all five needles up. Turning a stone turns its neighbours too. |
+
+**Help.** Press **E** at a sealed door and the temple brings you one step closer. You can ask as often as you like. Each time takes 8% off the vault's credits, up to 40%.
+
+**The star vault** is behind the last door: your own galaxy hangs overhead, with systems you've visited shining brighter and a gold ring around where you are now. Take the tablet for credits, XP, a good item and often a Precursor clue, and open the two caches. There are twelve tablets, and you find them in order wherever you go.
+
+Halls you've opened stay open if you leave. After two hours of play the temple shifts: the halls are the same but the puzzles are new.
 
 ### Sky isles
 

@@ -43,6 +43,7 @@ import { swimStep, swimPose, reefPrompt, useReef, reefMarks, reefBlips, endReef 
 import { placeTitan, updateTitan, titanTargets, titanAims, titanPrompt, useTitan, hopOff, titanShake, titanMark, endTitan, angry } from './titans.js';
 import { updateFishing, stopFishing, fishingPrompt, swimPools } from './fishing.js';
 import { placeSkimmer, updateSkimmer, rideStep, riderPose, mount, dismount, mountable, callSkimmer, rideHud, rideMarks, glassBlips } from './skimmer.js';
+import { templePrompt, useTemple, templeMarks } from './temple.js';
 import { gardenPrompt, useBed } from './garden.js';
 import { neutralMind, provoke, scanWildlife, creatureDrop, poiInteract, poiBlips, poiMarkers, usePoint, angryParent, wakeSurvivor } from './wilds.js';
 import { TEMPERS } from './fauna.js';
@@ -874,6 +875,7 @@ export class OnFootMode {
     if (this.env.camp?.pos && Math.hypot(this.env.camp.x - p.x, this.env.camp.z - p.z) < 3.2) best = { type: 'fire', label: 'Rest by the campfire' };
     if (!best || best.type === 'poi') for (const a of this.actors) if (tameable(a) && a.pos.distanceTo(p) < 3.6 + (a.mesh.userData.radius || 0)) { best = { type: 'tame', a, label: tameLabel(this.game.player, a) }; break; }
     if (this.env.swim) return this.ray ? reefPrompt(this) : best || reefPrompt(this);
+    if (this.env.temple) return best || templePrompt(this);
     if (this.env.glide) return this.ray ? skyPrompt(this) : best || skyPrompt(this);
     return best || titanPrompt(this) || (mountable(this) ? { type: 'mount', label: 'Ride the skimmer' } : null);
   }
@@ -884,6 +886,7 @@ export class OnFootMode {
     else if (it.type === 'titan') useTitan(this);
     else if (it.type === 'reef') useReef(this, it);
     else if (it.type === 'sky') useSky(this, it);
+    else if (it.type === 'temple') useTemple(this, it);
     else if (it.type === 'dismount') dismount(this);
     else if (it.type === 'sabotage') beginSabotage(this,it.device);
     else if (it.type === 'exit') this.env.onExit(this);
@@ -1058,7 +1061,7 @@ export class OnFootMode {
   }
   titanStep(dt) { updateTitan(this, dt); }
   rideMarkers() {
-    return [...rideMarks(this), ...reefMarks(this), ...skyMarks(this)].map(([name, pos, c, up]) => {
+    return [...rideMarks(this), ...reefMarks(this), ...skyMarks(this), ...templeMarks(this)].map(([name, pos, c, up]) => {
       const v = pos.clone(); v.y += up; v.project(this.camera);
       return v.z < 1 ? { name, d: Math.round(pos.distanceTo(this.me.pos)), s: { x: (v.x * .5 + .5) * innerWidth, y: (-v.y * .5 + .5) * innerHeight }, c } : null;
     }).filter(Boolean);

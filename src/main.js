@@ -34,6 +34,7 @@ import { SpaceMode } from './space.js';
 import { OnFootMode } from './onfoot.js';
 import { makeCabin, cabinBlock } from './cabin.js';
 import { makeGroundEnv } from './ground.js';
+import { makeTempleEnv } from './temple.js';
 import { digest } from './fishing.js';
 import { makeConcourse } from './concourse.js';
 import { makeCavernEnv } from './cavern.js';
@@ -593,6 +594,20 @@ class Game {
   }
   leaveSky(f) {
     if (this.mode !== f || f.kind !== 'sky') return;
+    this.fadeSeat();
+    this.popFoot(f);
+    this.save(false);
+  }
+  // Into a Precursor temple and out again.
+  enterTemple(f) {
+    if (this.mode !== f || f.kind !== 'ground' || !f.me.alive) return;
+    f.savePlayer();
+    this.pushFoot(makeTempleEnv(this, f));
+    this.fadeSeat();
+    this.audio.voice(60, 38, 2, .16);
+  }
+  leaveTemple(f) {
+    if (this.mode !== f || f.kind !== 'temple') return;
     this.fadeSeat();
     this.popFoot(f);
     this.save(false);

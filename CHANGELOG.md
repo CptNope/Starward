@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — Precursor temples
+
+- About half of all worlds have a **temple**: a stone gate, three sealed halls and a vault of stars. Nothing in there fights you.
+- Four kinds of puzzle: steer a beam with mirrors, repeat the pillars' song, cross a floor that isn't all there, and line up dials that turn each other.
+- Every puzzle can be solved, and you can ask for help at any sealed door for a small cut of the reward.
+- The **star vault** shows your own galaxy overhead, and has one of twelve tablets the Precursors left behind.
+- Halls stay open if you leave. The puzzles change every two hours of play.
+- A Codex collection, a captain's order, Next up entries and a new line in the world survey.
+- Fixed: accepting a duel with your hull already under 30% lost you the stake straight away.
+- New `tests/temple.mjs`, which solves thousands of each puzzle, and `tests/temple-test.py`, which plays whole temples.
+
 ## 0.11.0 — 2026-12-25 — Gardens and sky isles
 
 Float between islands above the clouds, and bring seeds home to grow at your base. Saves from 0.10.0 carry over.
