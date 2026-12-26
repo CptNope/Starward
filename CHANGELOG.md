@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased — Gardens and sky isles
+## 0.11.0 — 2026-12-25 — Gardens and sky isles
+
+Float between islands above the clouds, and bring seeds home to grow at your base. Saves from 0.10.0 carry over.
 
 ### Gardens
 
