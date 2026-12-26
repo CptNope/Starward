@@ -26,6 +26,7 @@ export const ORDERS = {
   dive: { text: () => 'Bring up a great pearl from a reef', range: [1, 1] },
   soar: { text: () => 'Take a skystone from the crown of a sky', range: [1, 1] },
   delve: { text: n => `Reach the heart of ${n} cavern${n > 1 ? 's' : ''}`, range: [1, 2] },
+  grow: { text: n => `Harvest ${n} plant${n > 1 ? 's' : ''} from a base garden`, range: [1, 3] },
   forage: { text: n => `Explore ${n} points of interest`, range: [3, 6] },
 };
 
@@ -37,7 +38,8 @@ export function ensureOrders(p, seed) {
   const now = period(p);
   if (p.orders?.period === now && Array.isArray(p.orders.list)) return false;
   const r = new RNG(hashInts(hashStr('orders:' + seed), now, p.level || 1));
-  const kinds = r.shuffle(Object.keys(ORDERS)).slice(0, 3);
+  const garden = Object.values(p.bases || {}).some(b => b.garden);
+  const kinds = r.shuffle(Object.keys(ORDERS).filter(k => k !== 'grow' || garden)).slice(0, 3);
   p.orders = { period: now, bonus: false, seen: [], list: kinds.map(kind => {
     const [a, b] = ORDERS[kind].range;
     return { kind, need: r.int(a, b), got: 0, done: false };

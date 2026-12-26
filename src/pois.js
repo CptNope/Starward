@@ -6,6 +6,7 @@ import { mat, fuse, glowSprite as glow } from './models.js';
 import { COMMODITIES } from './gen/items.js';
 import { useCave } from './cavern.js';
 import { cast } from './fishing.js';
+import { wildSeed } from './garden.js';
 
 export const FLORA = {
   desert: ['Dune lantern', 0xffb35a], ice: ['Frostbell', 0x8fe8ff], jungle: ['Glowcap', 0x7dff8a], volcanic: ['Emberroot', 0xff6a3a],
@@ -168,7 +169,8 @@ export function usePoi(mode, p) {
     const pick = r.pick(['food', 'med', 'bio']), n = r.int(1, 3);
     const got = g.addCargo(pick, n);
     g.addXP(4 + lvl, null);
-    return g.ui.toast(got ? `Harvested ${p.name} · +${got} ${COMMODITIES.find(c => c.id === pick).name}` : 'Cargo hold full', got ? '#8dff9a' : '#ff7a5a');
+    const seed = wildSeed(mode);
+    return g.ui.toast(got ? `Harvested ${p.name} · +${got} ${COMMODITIES.find(c => c.id === pick).name}${seed}` : `Cargo hold full${seed}`, got || seed ? '#8dff9a' : '#ff7a5a');
   }
   if (p.kind === 'meteorite' || p.kind === 'fulgurite') {
     const loot = p.kind === 'meteorite' ? [['ore', r.int(2, 4)], ['crystal', r.int(1, 2)], ...(r.chance(0.2) ? [['relic', 1]] : [])] : [['crystal', r.int(1, 2)]];

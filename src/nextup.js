@@ -1,6 +1,7 @@
 // Captain's log "Next up": a short, always-current list of things worth doing from where you
 // are. It reads the game state only; nothing here changes the save.
 import { skyLog, skyKey, skyTally } from './sky.js';
+import { BEDS, ripeCount } from './garden-rules.js';
 import { surveyNow } from './world-survey.js';
 import { titanLine, angry } from './titans.js';
 import { BIOMES } from './data.js';
@@ -80,6 +81,10 @@ export function suggestions(game) {
     if (n < of) add(60, '◎', `Reef life: ${n}/${of} met`, 'Swim up close to each kind', '#9fe8b0');
     if (clams) add(54, '◒', 'Pearls', `${clams} clams left. Grab when they open`, '#ffd6ee');
   }
+  // The garden: something ripe is worth a trip, and seeds want a bed.
+  const plots = Object.values(P.bases || {}).filter(b => b.garden), ready = plots.map(b => [b, ripeCount(b, P.time || 0)]).filter(([, n]) => n).sort((a, b) => dist(here, U.systems[a[0].system]) - dist(here, U.systems[b[0].system]))[0];
+  if (ready) { const [b, n] = ready, d = dist(here, U.systems[b.system]); add(d < .1 ? 58 : 50 - Math.min(20, d), '❀', `Garden ready on ${b.name}`, `${n} plant${n > 1 ? 's' : ''} to harvest or cross · ${ly(d)}`, '#9fe8b0', b.system); }
+  else if (P.seeds?.length) { const b = plots.find(b => b.system === P.systemId && (b.beds || []).filter(Boolean).length < BEDS); if (b) add(41, '❀', `Plant a seed on ${b.name}`, 'There’s an empty bed at your base', '#9fe8b0', b.system); else if (!plots.length) add(23, '❀', 'You have seeds to plant', Object.keys(P.bases || {}).length ? 'Add solar and grow beds to your base' : 'Build a base, then add solar and grow beds', '#9fe8b0'); }
   // On a planet: species still to log, places to explore, people to meet.
   const foot = ['ground', 'cavern'].includes(game.mode?.kind) ? game.mode : null;
   if (foot?.env?.roster) {

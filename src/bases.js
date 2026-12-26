@@ -3,11 +3,13 @@ import { PACK_LIMIT } from './refit.js';
 import { COMMODITIES } from './gen/items.js';
 import { baseKey, operator, shipment, drillPeriod, freeStock } from './base-duty.js';
 import { nearTrail } from './trails.js';
+import { addSeed } from './garden-rules.js';
 
 export const modules = {
   shelter: { name: 'Field shelter', parts: 2, ore: 4, effect: 'Weather protection and 12 shared storage slots' },
   vault: { name: 'Cargo vault', parts: 2, ore: 2, effect: 'Expand storage to 48 slots' },
   solar: { name: 'Solar array', parts: 3, ore: 2, effect: 'Double shield recovery indoors and power a drill' },
+  garden: { name: 'Grow beds', parts: 3, ore: 2, effect: 'Six beds for seeds you find in the wild. Grow, cook, sell and cross them' },
   drill: { name: 'Ore drill', parts: 4, ore: 4, effect: 'Extract 1 Raw Ore per 90 seconds of play, up to 8' },
 };
 export { baseKey } from './base-duty.js';
@@ -89,7 +91,7 @@ export function baseAction(game, action, value) {
   const { player: p, mode } = game, { env } = mode;
   if (mode.kind !== 'ground' || mode.intro || mode.me.hp <= 0) return 'Finish landing first';
   const key = baseKey(env.sys.id,env.planet.id), old = p.bases?.[key];
-  const before = { cargo: p.cargo, inventory: p.inventory, bases: p.bases, parts: p.parts };
+  const before = { cargo: p.cargo, inventory: p.inventory, bases: p.bases, parts: p.parts, seeds: p.seeds };
   const next = { cargo: {...p.cargo}, inventory: [...p.inventory], bases: {...p.bases}, parts: p.parts || 0 };
   let b;
   if (action === 'shelter') {
@@ -104,7 +106,7 @@ export function baseAction(game, action, value) {
   const build = Object.hasOwn(modules,action);
   if (build) {
     const m = modules[action];
-    if (b[action] || (action === 'drill' && !b.solar)) return 'Check installed modules';
+    if (b[action] || (['drill', 'garden'].includes(action) && !b.solar)) return 'Check installed modules';
     if (!affordable(p,m)) return 'Need more parts or Raw Ore';
     next.parts -= m.parts;
     next.cargo.ore -= m.ore;
@@ -116,6 +118,7 @@ export function baseAction(game, action, value) {
     if (operator(p,b)) return 'Recall your base crew first';
     if (stored(b)) return 'Empty storage before dismantling';
     next.parts += Object.entries(modules).reduce((sum,[id,m]) => sum + (id === 'shelter' || b[id] ? m.parts : 0), 0);
+    for (const bed of b.beds || []) if (bed) { const pouch = { seeds: next.seeds || p.seeds }; if (addSeed(pouch,bed.s)) next.seeds = pouch.seeds; }
     b = null;
   } else if (action === 'collect') {
     const worker = operator(p,b);

@@ -1,6 +1,18 @@
 # Changelog
 
-## Unreleased — Sky isles
+## Unreleased — Gardens and sky isles
+
+### Gardens
+
+- **Grow beds** for your base: six beds under the side windows, for 3 parts and 2 ore once you have solar. Plants keep growing while you travel.
+- **Seeds** from ❀ plants in the wild and cave blooms below ground. Every world has four plants found nowhere else.
+- Water them once to speed them up, or let posted crew do it. Cook the harvest for a 30-minute bonus or sell it, and keep the seed either way.
+- **Cross** two plants to breed a hybrid with its own name, shape and colours. The same pair always gives the same one, and legendary plants only come from crossing.
+- Two Codex collections, a captain's order and Next up entries.
+- New `tests/garden.mjs` and `tests/garden-test.py`.
+
+### Sky isles
+
 
 - Ride an updraft from desert, jungle, volcanic, barren and crystal worlds to a chain of floating isles above the clouds. Every world now has a reef, a sky or both.
 - **Glide:** jump into the wind to rise, then point where you want to go. Look down to dive, up to float. Fall, and the clouds set you back where you last stood.

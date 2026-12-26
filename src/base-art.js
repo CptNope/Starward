@@ -92,6 +92,18 @@ export function buildShelter(scene, base, boxes) {
   box(steel,6.62,-0.48,0,2.9,1.36,3.3); solid(6.62,0,2.9,3.3,base.drill ? 4.5 : 0.2);
   box(rust,6.62,0.23,0,2.78,0.08,3.16);
   if (base.drill) fixture(root,'drill',placement(6.62,0.27,0,2.76,4.3,2.7));
+  // Grow beds under the side windows, with lamps above them.
+  if (base.garden) for (const k of [-1,1]) {
+    solid(k*4.15,1.25,1.1,5.1,0.72);
+    box(steel,k*4.15,0.33,1.25,1.1,0.66,5.1);
+    box(0x3a2a1e,k*4.15,0.7,1.25,0.92,0.08,4.92);
+    box(rust,k*3.6,0.6,1.25,0.07,0.22,5.14);
+    for (const z of [0.4,2.1]) box(pearl,k*4.15,0.73,z,1.1,0.09,0.09);
+    for (const z of [-0.45,1.25,2.95]) box(cyan,k*3.55,0.4,z,0.03,0.07,0.5,true);
+    box(dark,k*4.15,3.2,1.25,0.5,0.1,5);
+    box(0xe9a8ff,k*4.15,3.13,1.25,0.3,0.05,4.8,true);
+    for (const z of [-1,3.5]) box(dark,k*4.15,3.55,z,0.05,0.7,0.05);
+  }
   bake(shell);
   return root;
 }

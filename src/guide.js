@@ -200,6 +200,11 @@ export const GUIDE = [
     <ul><li><b>Vault</b> · 2 parts and 2 ore expand the locker to 48 slots.</li>
     <li><b>Solar</b> · 3 parts and 2 ore double shield recovery inside.</li>
     <li><b>Drill</b> · After solar, spend 4 parts and 4 ore. Collect one ore per 90 seconds of play, or 60 with an engineer, up to eight. The drill runs while you travel.</li></ul>
+    <h2>Grow beds</h2>
+    <p>With solar running, 3 parts and 2 ore add six beds. Harvest ❀ plants in the wild and cave blooms below ground to find seeds; every world has three plants of its own and one more in its cavern. Walk up to a bed and press <kbd>E</kbd> to plant, water or harvest.</p>
+    <ul><li>Plants take 8 to 30 minutes of play and keep growing while you travel. Watering once takes a quarter off the time left. Posted crew water for you.</li>
+    <li><b>Cook</b> a ripe plant for a bonus that lasts 30 minutes, or <b>sell</b> it. You always keep the seed.</li>
+    <li><b>Cross</b> two different ripe plants to breed a hybrid. The same pair always gives the same one, and it can be rarer than both parents. Legendary plants only come from crossing.</li></ul>
     <p>Open Bases to find the system. Fly to the planet marked Base and choose <b>Land near my base</b>. Storage stays on that world, even after death. Empty the locker and collect the hopper before dismantling. Only parts are refunded.</p>` },
   { id: 'resupply', title: 'Base crew & resupply', html: () => `
     <p>Hire crew in a bar and leave a healthy member on Ship duty. Inside your shelter press <kbd>N</kbd>, choose Post and select one duty. They keep their berth and gear, and their ship bonus pauses. Talk to them or recall them here.</p>

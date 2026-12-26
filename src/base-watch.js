@@ -46,6 +46,8 @@ export function baseWatch(scene,game,env) {
     }
   }
   let root, mesh, drone, cargo, worker, job, t, stop, wait, inbound;
+  // Grow beds line the walls, so crew keep to the middle of the room.
+  const spot = i => { const [x,z,yaw] = stops[job][i]; return [env.base.garden ? THREE.MathUtils.clamp(x,-2.9,2.9) : x,z,yaw]; };
   function sync() {
     const b = env.base;
     if (root) retire(root);
@@ -63,7 +65,7 @@ export function baseWatch(scene,game,env) {
     cabin.rotation.y = b.turn*Math.PI/2;
     root.add(cabin); cabin.add(mesh);
     t = stop = 0; wait = 7;
-    const [x,z] = stops[job][0];
+    const [x,z] = spot(0);
     mesh.position.set(x,0,z);
     members.set(worker,{mesh});
     drone = fixture(root,'courier',placement(0,0,0,3.25,1.99,1.8));
@@ -77,7 +79,7 @@ export function baseWatch(scene,game,env) {
     if (!worker) return;
     t += dt;
     if ((wait-=dt)<=0) { stop = (stop+1)%3; wait = 8; }
-    const [x,z,yaw] = stops[job][stop], pos = mesh.position;
+    const [x,z,yaw] = spot(stop), pos = mesh.position;
     const oldX=pos.x, oldZ=pos.z;
     const dx=x-oldX, dz=z-oldZ, d=Math.hypot(dx,dz);
     const speed = d>0.01 ? 1.65 : 0;
